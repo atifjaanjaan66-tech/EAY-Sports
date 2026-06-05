@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react'
 import { motion } from 'framer-motion'
-import { Play, Pause, Volume2, VolumeX, Sparkles, ChevronRight, Zap, Scissors, Wind, Cpu } from 'lucide-react'
+import { Play, Pause, Volume2, VolumeX, Sparkles, ChevronRight, Zap, Scissors, Wind, Cpu, X } from 'lucide-react'
 import { COLORS, GRADIENTS, SPACING, BTN } from '../../config/theme'
 
 export const VideoShowcase = ({ showcaseVideos }) => {
@@ -8,6 +8,9 @@ export const VideoShowcase = ({ showcaseVideos }) => {
   const [isMuted1, setIsMuted1] = useState(true)
   const [isPlaying2, setIsPlaying2] = useState(true)
   const [isMuted2, setIsMuted2] = useState(true)
+
+  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [modalActiveTab, setModalActiveTab] = useState(0)
 
   const videoRef1 = useRef(null)
   const videoRef2 = useRef(null)
@@ -180,7 +183,13 @@ export const VideoShowcase = ({ showcaseVideos }) => {
               ))}
             </div>
 
-            <button className="group relative inline-flex items-center gap-4 text-indigo-600 font-bold text-[11px] uppercase tracking-[0.2em] overflow-hidden hover:text-indigo-900 transition-colors">
+            <button 
+              onClick={() => {
+                setModalActiveTab(0)
+                setIsModalOpen(true)
+              }}
+              className="group relative inline-flex items-center gap-4 text-indigo-600 font-bold text-[11px] uppercase tracking-[0.2em] overflow-hidden hover:text-indigo-900 transition-colors"
+            >
               <span className="relative z-10">Discover Process</span>
               <div className="w-12 h-px bg-indigo-200 group-hover:w-20 group-hover:bg-indigo-900 transition-all duration-500 relative z-10" />
               <ChevronRight size={14} className="relative z-10 -ml-2 group-hover:translate-x-2 transition-transform duration-500" />
@@ -189,6 +198,155 @@ export const VideoShowcase = ({ showcaseVideos }) => {
         </div>
 
       </div>
+
+      {isModalOpen && (
+        <div className="fixed inset-0 z-[9999] flex items-center justify-center p-4 sm:p-6 bg-slate-900/60 backdrop-blur-md">
+          {/* Backdrop Close */}
+          <div className="absolute inset-0" onClick={() => setIsModalOpen(false)} />
+          
+          <div className="relative w-full max-w-3xl bg-white rounded-[2rem] shadow-2xl overflow-hidden flex flex-col md:flex-row min-h-[420px] border border-slate-100 z-10">
+            {/* Close Button */}
+            <button 
+              onClick={() => setIsModalOpen(false)}
+              className="absolute top-4 right-4 w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition-colors z-30"
+            >
+              <X size={16} />
+            </button>
+
+            {/* Left Media Block */}
+            <div className="w-full md:w-1/2 bg-slate-950 relative overflow-hidden flex items-center min-h-[220px] md:min-h-auto">
+              <div className="absolute inset-0 bg-indigo-950/20 mix-blend-overlay z-10 pointer-events-none" />
+              <video
+                key={modalActiveTab} // force video reload/restart on tab switch
+                autoPlay muted loop playsInline
+                className="absolute inset-0 w-full h-full object-cover opacity-90"
+              >
+                <source src={modalActiveTab === 0 ? video1.video_url : video2.video_url} type="video/mp4" />
+              </video>
+              <div className="absolute inset-0 bg-gradient-to-t from-slate-950/80 via-transparent to-transparent z-10 pointer-events-none" />
+              
+              <div className="absolute bottom-6 left-6 z-20">
+                <span className="px-2.5 py-1 bg-white/20 backdrop-blur-md border border-white/30 rounded-full text-white text-[9px] font-bold uppercase tracking-widest">
+                  {modalActiveTab === 0 ? "Stage 01" : "Stage 02"}
+                </span>
+                <h3 className="text-white text-xl font-bold tracking-tight mt-2.5">
+                  {modalActiveTab === 0 ? video1.phase_name : video2.phase_name}
+                </h3>
+              </div>
+            </div>
+
+            {/* Right Information Block */}
+            <div className="w-full md:w-1/2 p-6 md:p-8 flex flex-col justify-between bg-white relative">
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Sparkles size={14} className="text-indigo-500 animate-pulse" />
+                  <span className="text-indigo-600 text-[9px] font-black uppercase tracking-[0.25em]">
+                    Interactive Journey
+                  </span>
+                </div>
+
+                <div className="flex gap-4 mb-6">
+                  <button 
+                    onClick={() => setModalActiveTab(0)}
+                    className={`flex-1 pb-3 text-left border-b-2 font-bold text-xs uppercase tracking-wider transition-colors ${
+                      modalActiveTab === 0 ? 'border-indigo-600 text-slate-900' : 'border-slate-100 text-slate-400 hover:text-slate-600'
+                    }`}
+                  >
+                    1. Action Phase
+                  </button>
+                  <button 
+                    onClick={() => setModalActiveTab(1)}
+                    className={`flex-1 pb-3 text-left border-b-2 font-bold text-xs uppercase tracking-wider transition-colors ${
+                      modalActiveTab === 1 ? 'border-indigo-600 text-slate-900' : 'border-slate-100 text-slate-400 hover:text-slate-600'
+                    }`}
+                  >
+                    2. Craft Phase
+                  </button>
+                </div>
+
+                {modalActiveTab === 0 ? (
+                  <div className="space-y-4">
+                    <h4 className="text-xl font-bold text-slate-900 tracking-tight">Performance Engineering</h4>
+                    <p className="text-slate-500 text-xs leading-relaxed">
+                      Every high-performance apparel item starts with physical validation. We test all fabrics for dynamic athletic motions to ensure maximum stretch capability and unmatched range of motion.
+                    </p>
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl">
+                        <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600 shrink-0">
+                          <Zap size={16} />
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-slate-800">Dynamic Stretch Testing</p>
+                          <p className="text-[10px] text-slate-400">4-way elasticity certification for raw action</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl">
+                        <div className="w-8 h-8 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-600 shrink-0">
+                          <Wind size={16} />
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-slate-800">Breathability Matrix</p>
+                          <p className="text-[10px] text-slate-400">Moisture-wicking panels strategically mapped</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <h4 className="text-xl font-bold text-slate-900 tracking-tight">Artisanal Customization</h4>
+                    <p className="text-slate-500 text-xs leading-relaxed">
+                      Next, we hand-finish each jersey to ensure elite craftsmanship. Utilizing precise sewing techniques combined with digital templates, we craft a product built to last seasons.
+                    </p>
+                    <div className="space-y-2.5">
+                      <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl">
+                        <div className="w-8 h-8 rounded-full bg-purple-50 flex items-center justify-center text-purple-600 shrink-0">
+                          <Scissors size={16} />
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-slate-800">Hand-Finished Seams</p>
+                          <p className="text-[10px] text-slate-400">Double-stitched stress points for rugged wear</p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-3 p-2.5 bg-slate-50 rounded-xl">
+                        <div className="w-8 h-8 rounded-full bg-purple-50 flex items-center justify-center text-purple-600 shrink-0">
+                          <Cpu size={16} />
+                        </div>
+                        <div>
+                          <p className="text-xs font-bold text-slate-800">AI-Optimized Tailoring</p>
+                          <p className="text-[10px] text-slate-400">Precision fit algorithms matching actual athlete profiles</p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              <div className="mt-6 flex items-center justify-between border-t border-slate-100 pt-4">
+                <div className="flex items-center gap-1.5">
+                  <span className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${modalActiveTab === 0 ? 'w-4 bg-indigo-600' : 'bg-slate-200'}`} />
+                  <span className={`w-1.5 h-1.5 rounded-full transition-all duration-300 ${modalActiveTab === 1 ? 'w-4 bg-indigo-600' : 'bg-slate-200'}`} />
+                </div>
+                
+                {modalActiveTab === 0 ? (
+                  <button 
+                    onClick={() => setModalActiveTab(1)}
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-slate-900 text-white rounded-full font-bold text-[10px] uppercase tracking-wider hover:bg-slate-800 transition-colors"
+                  >
+                    Next Phase <ChevronRight size={12} />
+                  </button>
+                ) : (
+                  <button 
+                    onClick={() => setIsModalOpen(false)}
+                    className="inline-flex items-center gap-2 px-4 py-2 bg-indigo-600 text-white rounded-full font-bold text-[10px] uppercase tracking-wider hover:bg-indigo-700 transition-colors shadow-lg shadow-indigo-600/20"
+                  >
+                    Explore Complete
+                  </button>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
       <style dangerouslySetInnerHTML={{
         __html: `
@@ -204,4 +362,5 @@ export const VideoShowcase = ({ showcaseVideos }) => {
     </section>
   )
 }
+
 

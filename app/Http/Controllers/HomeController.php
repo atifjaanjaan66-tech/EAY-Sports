@@ -6,9 +6,13 @@ use App\Models\HomeBanner;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Illuminate\Support\Facades\DB;
+use App\Models\ShowcaseVideo;
+use App\Models\HomeCategory;
+use App\Traits\ImageOptimizer;
 
 class HomeController extends Controller
 {
+    use ImageOptimizer;
     /**
      * Render the home page for storefront with active banners.
      */
@@ -17,7 +21,7 @@ class HomeController extends Controller
         try {
             $banners = HomeBanner::where('status', 1)->orderBy('order', 'asc')->get();
             
-            $showcaseVideos = \App\Models\ShowcaseVideo::where('status', 1)
+            $showcaseVideos = ShowcaseVideo::where('status', 1)
                 ->orderBy('order', 'asc')
                 ->get()
                 ->map(function ($video) {
@@ -28,7 +32,7 @@ class HomeController extends Controller
                     ];
                 });
 
-            $homeCategories = \App\Models\HomeCategory::where('status', 1)
+            $homeCategories = HomeCategory::where('status', 1)
                 ->orderBy('order', 'asc')
                 ->get()
                 ->map(function ($cat) {
@@ -119,8 +123,7 @@ class HomeController extends Controller
             ]);
 
             $image = $request->file('image');
-            $imageName = time() . '.' . $image->getClientOriginalExtension();
-            $image->move(public_path('images'), $imageName);
+            $imageName = $this->optimizeAndSave($image, public_path('images'), false);
 
             HomeBanner::create([
                 'image' => $imageName,
@@ -173,8 +176,7 @@ class HomeController extends Controller
                 }
 
                 $image = $request->file('image');
-                $imageName = time() . '.' . $image->getClientOriginalExtension();
-                $image->move(public_path('images'), $imageName);
+                $imageName = $this->optimizeAndSave($image, public_path('images'), false);
                 $data['image'] = $imageName;
             }
 

@@ -3,6 +3,8 @@ import { Canvas, useFrame } from '@react-three/fiber';
 import { useGLTF, Environment, Center, ContactShadows, Html } from '@react-three/drei';
 import * as THREE from 'three';
 
+useGLTF.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.5/');
+
 function Model({ url, mapping, colors, pattern, finish, mouseFollow }) {
   const { scene } = useGLTF(url);
   const meshRef = useRef();

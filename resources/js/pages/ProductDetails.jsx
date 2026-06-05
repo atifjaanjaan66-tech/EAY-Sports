@@ -313,14 +313,14 @@ export const ProductDetails = ({ id, onNavigate }) => {
             <motion.div variants={fadeUp}>
               <h3 className={`${TEXT.dark} font-medium mb-5 text-lg border-b border-slate-100 pb-3`}>Product Features</h3>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6">
-                {[
+                {(activeProduct.features || [
                   'Moisture-wicking fabric',
                   'Breathable mesh panels',
                   'Reinforced stitching',
                   'Athletic fit',
                   'Quick-dry technology',
                   'Fully customizable',
-                ].map((feature, i) => (
+                ]).map((feature, i) => (
                   <li key={i} className="flex items-start gap-3">
                     <div className={`w-1.5 h-1.5 rounded-full bg-[${COLORS.primary}] mt-2 flex-shrink-0 shadow-sm`} />
                     <span className="text-slate-600 leading-relaxed">{feature}</span>

@@ -47,11 +47,20 @@
                             @enderror
                         </div>
 
-                        <div class="mb-0">
+                        <div class="mb-3">
                             <label for="description" class="form-label fw-medium">Full Description</label>
                             <textarea class="form-control @error('description') is-invalid @enderror" id="description" name="description"
                                 rows="5">{{ old('description', $product->description) }}</textarea>
                             @error('description')
+                                <div class="invalid-feedback">{{ $message }}</div>
+                            @enderror
+                        </div>
+
+                        <div class="mb-0">
+                            <label for="features" class="form-label fw-medium">Product Features (one per line)</label>
+                            <textarea class="form-control @error('features') is-invalid @enderror" id="features" name="features" rows="4" placeholder="Moisture-wicking fabric&#10;Breathable mesh panels&#10;Reinforced stitching">{{ old('features', is_array($product->features) ? implode("\n", $product->features) : '') }}</textarea>
+                            <div class="form-text">Enter each feature on a new line.</div>
+                            @error('features')
                                 <div class="invalid-feedback">{{ $message }}</div>
                             @enderror
                         </div>

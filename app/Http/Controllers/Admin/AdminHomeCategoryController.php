@@ -5,11 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\HomeCategory;
 use App\Traits\FlashNotifications;
+use App\Traits\ImageOptimizer;
 use Illuminate\Http\Request;
 
 class AdminHomeCategoryController extends Controller
 {
-    use FlashNotifications;
+    use FlashNotifications, ImageOptimizer;
 
     /**
      * Display a listing of home categories.
@@ -54,13 +55,7 @@ class AdminHomeCategoryController extends Controller
 
         if ($request->hasFile('image_file')) {
             $file = $request->file('image_file');
-            $fileName = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-
-            if (!file_exists(public_path('images/categories'))) {
-                mkdir(public_path('images/categories'), 0755, true);
-            }
-
-            $file->move(public_path('images/categories'), $fileName);
+            $fileName = $this->optimizeAndSave($file, public_path('images/categories'), false);
             $data['image_path'] = $fileName;
             $data['image_url'] = null;
         }
@@ -116,13 +111,7 @@ class AdminHomeCategoryController extends Controller
             }
 
             $file = $request->file('image_file');
-            $fileName = time() . '_' . uniqid() . '.' . $file->getClientOriginalExtension();
-
-            if (!file_exists(public_path('images/categories'))) {
-                mkdir(public_path('images/categories'), 0755, true);
-            }
-
-            $file->move(public_path('images/categories'), $fileName);
+            $fileName = $this->optimizeAndSave($file, public_path('images/categories'), false);
             $data['image_path'] = $fileName;
             $data['image_url'] = null;
         } elseif ($request->filled('image_url')) {

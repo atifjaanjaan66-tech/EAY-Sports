@@ -7,9 +7,11 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules\Password;
+use App\Traits\ImageOptimizer;
 
 class StoreAuthController extends Controller
 {
+    use ImageOptimizer;
     /**
      * Register a new customer storefront session.
      */
@@ -199,15 +201,8 @@ class StoreAuthController extends Controller
             }
 
             $image = $request->file('profile_image');
-            $imageName = time() . '_' . uniqid() . '.' . $image->getClientOriginalExtension();
+            $imageName = $this->optimizeAndSave($image, public_path('uploads/avatars'), false);
             
-            // Ensure uploads/avatars directory exists
-            $destinationPath = public_path('uploads/avatars');
-            if (!file_exists($destinationPath)) {
-                mkdir($destinationPath, 0755, true);
-            }
-            
-            $image->move($destinationPath, $imageName);
             $user->profile_image = '/uploads/avatars/' . $imageName;
             $user->save();
         }

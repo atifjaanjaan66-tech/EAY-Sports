@@ -19,6 +19,11 @@ class Product extends Model
         'is_featured',
         'status',
         'featured_image',
+        'features',
+    ];
+
+    protected $casts = [
+        'features' => 'array',
     ];
 
     public function categories()

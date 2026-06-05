@@ -7,13 +7,14 @@ use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Traits\FlashNotifications;
+use App\Traits\ImageOptimizer;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class AdminProductController extends Controller
 {
-    use FlashNotifications;
+    use FlashNotifications, ImageOptimizer;
 
     public function index(Request $request)
     {
@@ -53,6 +54,7 @@ class AdminProductController extends Controller
             'categories.*' => 'exists:categories,id',
             'short_description' => 'nullable|string',
             'description' => 'nullable|string',
+            'features' => 'nullable|string',
             'featured_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
             'gallery_images.*' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
         ]);
@@ -61,7 +63,12 @@ class AdminProductController extends Controller
 
         $featuredImagePath = null;
         if ($request->hasFile('featured_image')) {
-            $featuredImagePath = $request->file('featured_image')->store('products', 'public');
+            $featuredImagePath = $this->optimizeAndSave($request->file('featured_image'), 'products', true);
+        }
+
+        $features = [];
+        if ($request->filled('features')) {
+            $features = array_filter(array_map('trim', explode("\n", $request->input('features'))));
         }
 
         $product = Product::create([
@@ -77,13 +84,14 @@ class AdminProductController extends Controller
             'is_featured' => $request->has('is_featured') ? 1 : 0,
             'status' => $request->has('status') ? 1 : 0,
             'featured_image' => $featuredImagePath,
+            'features' => $features,
         ]);
 
         $product->categories()->sync($request->categories);
 
         if ($request->hasFile('gallery_images')) {
             foreach ($request->file('gallery_images') as $image) {
-                $path = $image->store('products/gallery', 'public');
+                $path = $this->optimizeAndSave($image, 'products/gallery', true);
                 $product->images()->create([
                     'image_path' => $path,
                 ]);
@@ -116,11 +124,17 @@ class AdminProductController extends Controller
             'categories.*' => 'exists:categories,id',
             'short_description' => 'nullable|string',
             'description' => 'nullable|string',
+            'features' => 'nullable|string',
             'featured_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
             'gallery_images.*' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
         ]);
 
         $slug = Str::slug($request->slug);
+
+        $features = [];
+        if ($request->filled('features')) {
+            $features = array_filter(array_map('trim', explode("\n", $request->input('features'))));
+        }
 
         $data = [
             'title' => $request->title,
@@ -134,13 +148,14 @@ class AdminProductController extends Controller
             'track_stock' => $request->has('track_stock') ? 1 : 0,
             'is_featured' => $request->has('is_featured') ? 1 : 0,
             'status' => $request->has('status') ? 1 : 0,
+            'features' => $features,
         ];
 
         if ($request->hasFile('featured_image')) {
             if ($product->featured_image) {
                 Storage::disk('public')->delete($product->featured_image);
             }
-            $data['featured_image'] = $request->file('featured_image')->store('products', 'public');
+            $data['featured_image'] = $this->optimizeAndSave($request->file('featured_image'), 'products', true);
         }
 
         $product->update($data);
@@ -149,7 +164,7 @@ class AdminProductController extends Controller
 
         if ($request->hasFile('gallery_images')) {
             foreach ($request->file('gallery_images') as $image) {
-                $path = $image->store('products/gallery', 'public');
+                $path = $this->optimizeAndSave($image, 'products/gallery', true);
                 $product->images()->create([
                     'image_path' => $path,
                 ]);

@@ -4,6 +4,8 @@ import { OrbitControls, useGLTF, Environment, ContactShadows, Center, useProgres
 import * as THREE from 'three';
 import { DecalGeometry } from 'three/examples/jsm/geometries/DecalGeometry.js';
 
+useGLTF.setDecoderPath('https://www.gstatic.com/draco/versioned/decoders/1.5.5/');
+
 const whiteTex = new THREE.CanvasTexture(document.createElement('canvas'));
 
 // ─── TEXT CANVAS HELPER (renders text as a texture) ──────────────────────────

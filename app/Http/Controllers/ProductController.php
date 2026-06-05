@@ -129,6 +129,16 @@ class ProductController extends Controller
                 'sizes' => ['XS', 'S', 'M', 'L', 'XL', '2XL'],
                 'images' => $images->toArray(),
                 'category' => $product->categories->first()->name ?? 'Accessories',
+                'features' => is_array($product->features) && count($product->features) > 0
+                    ? $product->features
+                    : [
+                        'Moisture-wicking fabric',
+                        'Breathable mesh panels',
+                        'Reinforced stitching',
+                        'Athletic fit',
+                        'Quick-dry technology',
+                        'Fully customizable',
+                    ],
             ];
         } else {
             $mappedProduct = null;

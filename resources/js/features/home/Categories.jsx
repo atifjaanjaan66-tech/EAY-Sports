@@ -6,34 +6,34 @@ import { router } from '@inertiajs/react'
 
 export const Categories = ({ homeCategories }) => {
   // Use dynamic categories from database, fallback to hardcoded list
-  const activeCategories = homeCategories && homeCategories.length > 0 
-    ? homeCategories 
+  const activeCategories = homeCategories && homeCategories.length > 0
+    ? homeCategories
     : [
-        {
-          name: 'Jerseys',
-          count: '50+ Designs',
-          gradient: 'from-[#0EA5E9]/70 via-[#0284C7]/60 to-[#1D4ED8]/80',
-          image: 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=600&h=700&fit=crop&q=80',
-        },
-        {
-          name: 'T-Shirts',
-          count: '40+ Styles',
-          gradient: 'from-[#EC4899]/70 via-[#C026D3]/60 to-[#9333EA]/80',
-          image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&h=700&fit=crop&q=80',
-        },
-        {
-          name: 'Hoodies',
-          count: '30+ Options',
-          gradient: 'from-[#10B981]/70 via-[#059669]/60 to-[#047857]/80',
-          image: 'https://images.unsplash.com/photo-1556821840-3a63f15732ce?w=600&h=700&fit=crop&q=80',
-        },
-        {
-          name: 'Shorts',
-          count: '25+ Variants',
-          gradient: 'from-[#FB923C]/70 via-[#F97316]/60 to-[#DC2626]/80',
-          image: 'https://images.unsplash.com/photo-1591195853828-11db59a44f43?w=600&h=700&fit=crop&q=80',
-        },
-      ]
+      {
+        name: 'Jerseys',
+        count: '50+ Designs',
+        gradient: 'from-[#0EA5E9]/70 via-[#0284C7]/60 to-[#1D4ED8]/80',
+        image: 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=600&h=700&fit=crop&q=80',
+      },
+      {
+        name: 'T-Shirts',
+        count: '40+ Styles',
+        gradient: 'from-[#EC4899]/70 via-[#C026D3]/60 to-[#9333EA]/80',
+        image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=600&h=700&fit=crop&q=80',
+      },
+      {
+        name: 'Hoodies',
+        count: '30+ Options',
+        gradient: 'from-[#10B981]/70 via-[#059669]/60 to-[#047857]/80',
+        image: 'https://images.unsplash.com/photo-1556821840-3a63f15732ce?w=600&h=700&fit=crop&q=80',
+      },
+      {
+        name: 'Shorts',
+        count: '25+ Variants',
+        gradient: 'from-[#FB923C]/70 via-[#F97316]/60 to-[#DC2626]/80',
+        image: 'https://images.unsplash.com/photo-1591195853828-11db59a44f43?w=600&h=700&fit=crop&q=80',
+      },
+    ]
 
   const [currentPage, setCurrentPage] = useState(1)
   const itemsPerPage = 8
@@ -118,11 +118,10 @@ export const Categories = ({ homeCategories }) => {
             <button
               onClick={() => handlePageChange(currentPage - 1)}
               disabled={currentPage === 1}
-              className={`p-2.5 rounded-full border border-slate-200 transition-all flex items-center justify-center ${
-                currentPage === 1
+              className={`p-2.5 rounded-full border border-slate-200 transition-all flex items-center justify-center ${currentPage === 1
                   ? 'opacity-40 cursor-not-allowed bg-slate-50 text-slate-400'
                   : 'bg-white text-slate-600 hover:bg-slate-50 active:scale-95 shadow-sm'
-              }`}
+                }`}
             >
               <ChevronLeft size={18} />
             </button>
@@ -131,11 +130,10 @@ export const Categories = ({ homeCategories }) => {
               <button
                 key={pageNum}
                 onClick={() => handlePageChange(pageNum)}
-                className={`w-10 h-10 rounded-full font-medium transition-all flex items-center justify-center text-sm ${
-                  currentPage === pageNum
+                className={`w-10 h-10 rounded-full font-medium transition-all flex items-center justify-center text-sm ${currentPage === pageNum
                     ? 'bg-[#4F46E5] text-white shadow-md shadow-indigo-100'
                     : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 active:scale-95 shadow-sm'
-                }`}
+                  }`}
               >
                 {pageNum}
               </button>
@@ -144,11 +142,10 @@ export const Categories = ({ homeCategories }) => {
             <button
               onClick={() => handlePageChange(currentPage + 1)}
               disabled={currentPage === totalPages}
-              className={`p-2.5 rounded-full border border-slate-200 transition-all flex items-center justify-center ${
-                currentPage === totalPages
+              className={`p-2.5 rounded-full border border-slate-200 transition-all flex items-center justify-center ${currentPage === totalPages
                   ? 'opacity-40 cursor-not-allowed bg-slate-50 text-slate-400'
                   : 'bg-white text-slate-600 hover:bg-slate-50 active:scale-95 shadow-sm'
-              }`}
+                }`}
             >
               <ChevronRight size={18} />
             </button>
