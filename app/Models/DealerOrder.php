@@ -24,7 +24,7 @@ class DealerOrder extends Model
      */
     public function dealer()
     {
-        return $this->belongsTo(Dealer::class);
+        return $this->belongsTo(User::class, 'dealer_id');
     }
 
     /**

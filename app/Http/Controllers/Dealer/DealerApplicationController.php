@@ -29,7 +29,7 @@ class DealerApplicationController extends Controller
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'business_name' => ['required', 'string', 'max:255'],
-            'email' => ['required', 'string', 'email', 'max:255', 'unique:dealer_applications', 'unique:dealers'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:dealer_applications', 'unique:users'],
             'phone' => ['required', 'string', 'max:255'],
             'address' => ['required', 'string', 'max:500'],
             'city' => ['required', 'string', 'max:255'],

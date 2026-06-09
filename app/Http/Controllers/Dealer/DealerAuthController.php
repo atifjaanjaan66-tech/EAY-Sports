@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Dealer;
 
 use App\Http\Controllers\Controller;
-use App\Models\Dealer;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -14,59 +14,33 @@ use Inertia\Inertia;
 class DealerAuthController extends Controller
 {
     /**
-     * Show the B2B Dealer Login form.
+     * Show the B2B Dealer Login form (redirects to storefront).
      */
-    public function showLogin()
-    {
-        if (Auth::guard('dealer')->check()) {
-            return redirect()->route('dealer.dashboard');
-        }
-
-        return Inertia::render('Dealer/Login');
-    }
-
-    /**
-     * Authenticate and login B2B Dealer.
-     */
-    public function login(Request $request)
-    {
-        $credentials = $request->validate([
-            'email' => ['required', 'string', 'email'],
-            'password' => ['required', 'string'],
-        ]);
-
-        if (Auth::guard('dealer')->attempt($credentials)) {
-            // Check status
-            $dealer = Auth::guard('dealer')->user();
-            if ($dealer->status !== 'active') {
-                Auth::guard('dealer')->logout();
-                return redirect()->back()->withErrors([
-                    'email' => "Your B2B account status is {$dealer->status}. Please contact support.",
-                ]);
-            }
-
-            $request->session()->regenerate();
-
-            return redirect()->route('dealer.dashboard')->with('success', 'Welcome to the EAY Sports Dealer Portal!');
-        }
-
-        return redirect()->back()->withErrors([
-            'email' => 'The provided credentials do not match our records.',
-        ]);
-    }
-
-    /**
-     * Logout and destroy B2B Dealer session.
-     */
-    public function logout(Request $request)
-    {
-        Auth::guard('dealer')->logout();
-
-        $request->session()->invalidate();
-        $request->session()->regenerateToken();
-
-        return redirect()->route('dealer.login')->with('success', 'Logged out from dealer portal successfully.');
-    }
+     public function showLogin()
+     {
+         return redirect()->route('auth');
+     }
+ 
+     /**
+      * Authenticate and login B2B Dealer.
+      */
+     public function login(Request $request)
+     {
+         return redirect()->route('auth');
+     }
+ 
+     /**
+      * Logout and destroy B2B Dealer session.
+      */
+     public function logout(Request $request)
+     {
+         Auth::logout();
+ 
+         $request->session()->invalidate();
+         $request->session()->regenerateToken();
+ 
+         return redirect()->route('home')->with('success', 'Logged out from dealer portal successfully.');
+     }
 
     /**
      * Show the forgot-password form.
@@ -85,7 +59,7 @@ class DealerAuthController extends Controller
             'email' => ['required', 'string', 'email'],
         ]);
 
-        $dealer = Dealer::where('email', $request->email)->first();
+        $dealer = User::where('role', 'dealer')->where('email', $request->email)->first();
 
         if (!$dealer) {
             return redirect()->back()->withErrors([
@@ -149,7 +123,7 @@ class DealerAuthController extends Controller
         }
 
         // Update dealer's password
-        $dealer = Dealer::where('email', $request->email)->first();
+        $dealer = User::where('role', 'dealer')->where('email', $request->email)->first();
 
         if (!$dealer) {
             return redirect()->back()->withErrors([

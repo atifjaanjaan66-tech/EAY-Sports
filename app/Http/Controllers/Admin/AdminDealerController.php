@@ -3,9 +3,10 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Dealer;
+use App\Models\User;
 use App\Traits\FlashNotifications;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Hash;
 
 class AdminDealerController extends Controller
 {
@@ -16,7 +17,7 @@ class AdminDealerController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Dealer::query()->latest();
+        $query = User::where('role', 'dealer')->latest();
 
         if ($request->filled('search')) {
             $search = $request->search;
@@ -49,18 +50,23 @@ class AdminDealerController extends Controller
      */
     public function store(Request $request)
     {
-        $request->validate([
-            'name' => 'required',
+        $data = $request->validate([
+            'name' => 'required|string|max:255',
             'phone' => 'nullable|string',
             'address' => 'nullable|string',
-            'email' => 'nullable|email',
+            'email' => 'required|email|unique:users,email',
             'city' => 'nullable|string',
             'latitude' => 'required|numeric',
             'longitude' => 'required|numeric',
             'status' => 'required|string',
         ]);
 
-        Dealer::create($request->all());
+        $data['role'] = 'dealer';
+        $data['password'] = Hash::make('password'); // Default fallback password
+        $data['approved_at'] = now();
+
+        User::create($data);
+
         $this->successNotification('Dealer created successfully.');
         return to_route('admin.dealers.index');
     }
@@ -78,36 +84,40 @@ class AdminDealerController extends Controller
      */
     public function edit($id)
     {
-        $dealer = Dealer::findOrFail($id);
+        $dealer = User::where('role', 'dealer')->findOrFail($id);
         return view('admin.dealers.edit', compact('dealer'));
     }
 
     /**
      * Update the specified resource in storage.
      */
-    public function update(Request $request, Dealer $dealer)
+    public function update(Request $request, $id)
     {
+        $user = User::where('role', 'dealer')->findOrFail($id);
         $request->validate([
-            'name' => 'required',
+            'name' => 'required|string|max:255',
             'phone' => 'nullable|string',
             'address' => 'nullable|string',
-            'email' => 'nullable|email',
+            'email' => 'required|email|unique:users,email,' . $user->id,
             'city' => 'nullable|string',
             'latitude' => 'required|numeric',
             'longitude' => 'required|numeric',
             'status' => 'required|string',
         ]);
 
-        $dealer->update($request->all());
+        $user->update($request->all());
 
         $this->successNotification('Dealer updated successfully.');
         return back();
     }
 
-
-    public function destroy(Dealer $dealer)
+    /**
+     * Remove the specified resource from storage.
+     */
+    public function destroy($id)
     {
-        $dealer->delete();
+        $user = User::where('role', 'dealer')->findOrFail($id);
+        $user->delete();
 
         return redirect()->route('admin.dealers.index')
             ->with('success', 'Dealer deleted successfully.');

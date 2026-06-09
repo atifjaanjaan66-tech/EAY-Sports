@@ -14,15 +14,9 @@ class DealerDesignController extends Controller
      */
     public function index()
     {
-        $dealer = Auth::guard('dealer')->user();
+        $dealer = Auth::user();
 
-        if (!$dealer->user_id) {
-            return Inertia::render('Dealer/Designs/Index', [
-                'designs' => []
-            ]);
-        }
-
-        $designs = SavedDesign::where('user_id', $dealer->user_id)
+        $designs = SavedDesign::where('user_id', $dealer->id)
             ->orderBy('created_at', 'desc')
             ->get()
             ->map(function ($design) {
@@ -45,14 +39,10 @@ class DealerDesignController extends Controller
      */
     public function destroy($id)
     {
-        $dealer = Auth::guard('dealer')->user();
-
-        if (!$dealer->user_id) {
-            return redirect()->back()->withErrors(['error' => 'No customer profile linked to this B2B dealer account.']);
-        }
+        $dealer = Auth::user();
 
         $design = SavedDesign::where('id', $id)
-            ->where('user_id', $dealer->user_id)
+            ->where('user_id', $dealer->id)
             ->firstOrFail();
 
         $design->delete();

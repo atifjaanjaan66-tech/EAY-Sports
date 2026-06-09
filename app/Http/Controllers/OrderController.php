@@ -6,9 +6,11 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Coupon;
 use App\Models\CouponUse;
+use App\Models\Product;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class OrderController extends Controller
 {
@@ -78,6 +80,7 @@ class OrderController extends Controller
 
         try {
             $user = Auth::user();
+            $isDealer = $user && $user->role === 'dealer';
             
             // Coupon Processing
             $couponId = null;
@@ -105,89 +108,172 @@ class OrderController extends Controller
             // Recalculate server total
             $serverTotal = max(0, $request->subtotal - $discountAmount + $request->shipping + $request->tax);
 
-            $order = Order::create([
-                'user_id' => Auth::id(), // Associated with user if logged in
-                'billing_name' => $user ? $user->name : 'Anonymous Storefront User',
-                'billing_email' => $user ? $user->email : 'anonymous@eaysports.com',
-                'shipping_address' => $request->shipping_address,
-                'phone' => $request->phone,
-                'payment_method' => $request->payment_method ?? 'Cash on Delivery',
-                'subtotal' => $request->subtotal,
-                'shipping' => $request->shipping,
-                'tax' => $request->tax,
-                'total' => $serverTotal,
-                'status' => 'Processing',
-                'coupon_id' => $couponId,
-                'coupon_code' => $couponCode,
-                'discount_amount' => $discountAmount,
-            ]);
+            if ($isDealer) {
+                // Route to B2B Dealer Order
+                $order = \App\Models\DealerOrder::create([
+                    'dealer_id' => $user->id,
+                    'total_price' => $serverTotal,
+                    'status' => 'pending', // B2B orders default to pending
+                    'shipping_address' => $request->shipping_address,
+                    'city' => $request->city ?? 'Storefront',
+                    'country' => $request->country ?? 'USA',
+                    'notes' => $request->notes ?? 'Placed via Storefront Checkout',
+                ]);
 
-            // Save Coupon Usage
-            if ($couponId) {
-                CouponUse::create([
+                // Save Coupon Usage if any
+                if ($couponId) {
+                    CouponUse::create([
+                        'coupon_id' => $couponId,
+                        'user_id' => $user->id,
+                        'order_id' => null, // DealerOrder doesn't reference standard order_id
+                        'discount_amount' => $discountAmount,
+                    ]);
+
+                    // Increment coupon used_count
+                    $coupon->increment('used_count');
+                }
+
+                foreach ($request->items as $cartItem) {
+                    // Verify product exists in DB before inserting — avoids FK constraint violations
+                    $rawProductId = isset($cartItem['id']) && is_numeric($cartItem['id']) ? (int)$cartItem['id'] : null;
+                    $productId = ($rawProductId && Product::where('id', $rawProductId)->exists()) ? $rawProductId : null;
+
+                    // Extract specifications
+                    $size = isset($cartItem['size']) ? $cartItem['size'] : 'M';
+                    $customName = isset($cartItem['customName']) ? $cartItem['customName'] : null;
+                    $customNumber = isset($cartItem['customNumber']) ? $cartItem['customNumber'] : null;
+
+                    if (isset($cartItem['tags']) && is_array($cartItem['tags'])) {
+                        foreach ($cartItem['tags'] as $tag) {
+                            if (str_starts_with($tag['label'], 'Size: ')) {
+                                $size = str_replace('Size: ', '', $tag['label']);
+                            } elseif (str_starts_with($tag['label'], 'Name: ')) {
+                                $customName = str_replace('Name: ', '', $tag['label']);
+                            } elseif (str_starts_with($tag['label'], 'Number: ')) {
+                                $customNumber = str_replace('Number: ', '', $tag['label']);
+                            }
+                        }
+                    }
+
+                    \App\Models\DealerOrderItem::create([
+                        'dealer_order_id' => $order->id,
+                        'product_id' => $productId,
+                        'saved_design_id' => $cartItem['saved_design_id'] ?? null,
+                        'product_name' => $cartItem['name'],
+                        'qty' => $cartItem['qty'],
+                        'size' => $size,
+                        'custom_name' => $customName,
+                        'custom_number' => $customNumber,
+                        'unit_price' => $cartItem['price'],
+                        'image' => isset($cartItem['image']) ? $cartItem['image'] : null,
+                    ]);
+                }
+
+                DB::commit();
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Wholesale order placed successfully!',
+                    'order_id' => '#B2B-' . $order->id
+                ]);
+
+            } else {
+                // Route to Retail Customer Order
+                $order = Order::create([
+                    'user_id' => Auth::id(), // Associated with user if logged in
+                    'billing_name' => $user ? $user->name : 'Anonymous Storefront User',
+                    'billing_email' => $user ? $user->email : 'anonymous@eaysports.com',
+                    'shipping_address' => $request->shipping_address,
+                    'phone' => $request->phone,
+                    'payment_method' => $request->payment_method ?? 'Cash on Delivery',
+                    'subtotal' => $request->subtotal,
+                    'shipping' => $request->shipping,
+                    'tax' => $request->tax,
+                    'total' => $serverTotal,
+                    'status' => 'Processing',
                     'coupon_id' => $couponId,
-                    'user_id' => Auth::id(),
-                    'order_id' => $order->id,
+                    'coupon_code' => $couponCode,
                     'discount_amount' => $discountAmount,
                 ]);
 
-                // Increment coupon used_count
-                $coupon = Coupon::find($couponId);
-                $coupon->increment('used_count');
-            }
+                // Save Coupon Usage
+                if ($couponId) {
+                    CouponUse::create([
+                        'coupon_id' => $couponId,
+                        'user_id' => Auth::id(),
+                        'order_id' => $order->id,
+                        'discount_amount' => $discountAmount,
+                    ]);
 
-            foreach ($request->items as $cartItem) {
-                // Parse specifications from tags if present or read direct properties
-                $productId = isset($cartItem['id']) && is_numeric($cartItem['id']) ? $cartItem['id'] : null;
-
-                // Extract custom names, numbers, sizes, and colors from tags or attributes
-                $size = isset($cartItem['size']) ? $cartItem['size'] : null;
-                $color = isset($cartItem['color']) ? $cartItem['color'] : null;
-                $customName = isset($cartItem['customName']) ? $cartItem['customName'] : null;
-                $customNumber = isset($cartItem['customNumber']) ? $cartItem['customNumber'] : null;
-
-                // Fallback tags parser
-                if (isset($cartItem['tags']) && is_array($cartItem['tags'])) {
-                    foreach ($cartItem['tags'] as $tag) {
-                        if (str_starts_with($tag['label'], 'Size: ')) {
-                            $size = str_replace('Size: ', '', $tag['label']);
-                        } elseif (str_starts_with($tag['label'], 'Color: ')) {
-                            $color = str_replace('Color: ', '', $tag['label']);
-                        } elseif (str_starts_with($tag['label'], 'Name: ')) {
-                            $customName = str_replace('Name: ', '', $tag['label']);
-                        } elseif (str_starts_with($tag['label'], 'Number: ')) {
-                            $customNumber = str_replace('Number: ', '', $tag['label']);
-                        }
-                    }
+                    // Increment coupon used_count
+                    $coupon->increment('used_count');
                 }
 
-                OrderItem::create([
-                    'order_id' => $order->id,
-                    'product_id' => $productId,
-                    'product_name' => $cartItem['name'],
-                    'price' => $cartItem['price'],
-                    'quantity' => $cartItem['qty'],
-                    'size' => $size,
-                    'color' => $color,
-                    'custom_name' => $customName,
-                    'custom_number' => $customNumber,
-                    'image' => isset($cartItem['image']) ? $cartItem['image'] : null,
+                foreach ($request->items as $cartItem) {
+                    // Verify product exists in DB before inserting — avoids FK constraint violations
+                    $rawProductId = isset($cartItem['id']) && is_numeric($cartItem['id']) ? (int)$cartItem['id'] : null;
+                    $productId = ($rawProductId && Product::where('id', $rawProductId)->exists()) ? $rawProductId : null;
+
+                    $size = isset($cartItem['size']) ? $cartItem['size'] : null;
+                    $color = isset($cartItem['color']) ? $cartItem['color'] : null;
+                    $customName = isset($cartItem['customName']) ? $cartItem['customName'] : null;
+                    $customNumber = isset($cartItem['customNumber']) ? $cartItem['customNumber'] : null;
+
+                    if (isset($cartItem['tags']) && is_array($cartItem['tags'])) {
+                        foreach ($cartItem['tags'] as $tag) {
+                            if (str_starts_with($tag['label'], 'Size: ')) {
+                                $size = str_replace('Size: ', '', $tag['label']);
+                            } elseif (str_starts_with($tag['label'], 'Color: ')) {
+                                $color = str_replace('Color: ', '', $tag['label']);
+                            } elseif (str_starts_with($tag['label'], 'Name: ')) {
+                                $customName = str_replace('Name: ', '', $tag['label']);
+                            } elseif (str_starts_with($tag['label'], 'Number: ')) {
+                                $customNumber = str_replace('Number: ', '', $tag['label']);
+                            }
+                        }
+                    }
+
+                    OrderItem::create([
+                        'order_id' => $order->id,
+                        'product_id' => $productId,
+                        'product_name' => $cartItem['name'],
+                        'price' => $cartItem['price'],
+                        'quantity' => $cartItem['qty'],
+                        'size' => $size,
+                        'color' => $color,
+                        'custom_name' => $customName,
+                        'custom_number' => $customNumber,
+                        'image' => isset($cartItem['image']) ? $cartItem['image'] : null,
+                    ]);
+                }
+
+                DB::commit();
+
+                return response()->json([
+                    'success' => true,
+                    'message' => 'Order placed successfully!',
+                    'order_id' => '#' . (1000 + $order->id)
                 ]);
             }
 
-            DB::commit();
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Order placed successfully!',
-                'order_id' => '#' . (1000 + $order->id)
-            ]);
-
-        } catch (\Exception $e) {
+        } catch (\Illuminate\Validation\ValidationException $e) {
             DB::rollBack();
             return response()->json([
                 'success' => false,
-                'message' => 'Failed to place order. Error: ' . $e->getMessage()
+                'message' => 'Please fill in all required fields correctly.',
+                'errors' => $e->errors(),
+            ], 422);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            // Log the full error server-side — never expose raw SQL/stack traces to users
+            Log::error('Order placement failed', [
+                'user_id' => Auth::id(),
+                'error' => $e->getMessage(),
+                'trace' => $e->getTraceAsString(),
+            ]);
+            return response()->json([
+                'success' => false,
+                'message' => 'We could not process your order. Please try again or contact support.',
             ], 500);
         }
     }

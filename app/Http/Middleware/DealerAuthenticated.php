@@ -15,8 +15,8 @@ class DealerAuthenticated
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (!auth('dealer')->check()) {
-            return redirect()->route('dealer.login')->with('error', 'Please login to access dealer portal.');
+        if (!auth()->check() || auth()->user()->role !== 'dealer') {
+            return redirect()->route('auth')->with('error', 'Please login to access dealer portal.');
         }
 
         return $next($request);

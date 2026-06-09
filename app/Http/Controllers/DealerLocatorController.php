@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Area;
-use App\Models\Dealer;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -29,7 +29,8 @@ public function index(Request $request)
 
         if ($searchedArea) {
 
-            $dealers = Dealer::where('status', 'active')
+            $dealers = User::where('role', 'dealer')
+                ->where('status', 'active')
                 ->selectRaw("
                     *,
                     (

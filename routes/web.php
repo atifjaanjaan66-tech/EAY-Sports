@@ -160,5 +160,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/dealer-orders', [\App\Http\Controllers\Admin\DealerOrderAdminController::class, 'index'])->name('dealer-orders.index');
         Route::get('/dealer-orders/{id}', [\App\Http\Controllers\Admin\DealerOrderAdminController::class, 'show'])->name('dealer-orders.show');
         Route::post('/dealer-orders/{id}/status', [\App\Http\Controllers\Admin\DealerOrderAdminController::class, 'updateStatus'])->name('dealer-orders.updateStatus');
+
+        Route::get('/orders', [\App\Http\Controllers\Admin\AdminOrderController::class, 'index'])->name('orders.index');
+        Route::get('/orders/{id}', [\App\Http\Controllers\Admin\AdminOrderController::class, 'show'])->name('orders.show');
+        Route::post('/orders/{id}/status', [\App\Http\Controllers\Admin\AdminOrderController::class, 'updateStatus'])->name('orders.updateStatus');
     });
 });

@@ -18,7 +18,7 @@ class DealerOrderController extends Controller
      */
     public function index()
     {
-        $dealer = Auth::guard('dealer')->user();
+        $dealer = Auth::user();
 
         $orders = DealerOrder::where('dealer_id', $dealer->id)
             ->withCount('items')
@@ -45,15 +45,12 @@ class DealerOrderController extends Controller
             return $product;
         });
 
-        $dealer = Auth::guard('dealer')->user();
+        $dealer = Auth::user();
 
         // Fetch B2B custom 3D designs linked to the dealer's profile
-        $savedDesigns = [];
-        if ($dealer->user_id) {
-            $savedDesigns = \App\Models\SavedDesign::where('user_id', $dealer->user_id)
-                ->orderBy('name', 'asc')
-                ->get(['id', 'name', 'model_name', 'thumbnail']);
-        }
+        $savedDesigns = \App\Models\SavedDesign::where('user_id', $dealer->id)
+            ->orderBy('name', 'asc')
+            ->get(['id', 'name', 'model_name', 'thumbnail']);
 
         return Inertia::render('Dealer/Orders/Create', [
             'products' => $products,
@@ -85,7 +82,7 @@ class DealerOrderController extends Controller
             'items.*.custom_number' => ['nullable', 'string', 'max:50'],
         ]);
 
-        $dealer = Auth::guard('dealer')->user();
+        $dealer = Auth::user();
 
         try {
             $order = DB::transaction(function () use ($request, $dealer) {
@@ -160,7 +157,7 @@ class DealerOrderController extends Controller
      */
     public function show($id)
     {
-        $dealer = Auth::guard('dealer')->user();
+        $dealer = Auth::user();
 
         $order = DealerOrder::where('id', $id)
             ->where('dealer_id', $dealer->id)

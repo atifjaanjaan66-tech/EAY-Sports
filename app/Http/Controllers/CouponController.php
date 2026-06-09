@@ -31,8 +31,8 @@ class CouponController extends Controller
             ], 422);
         }
 
-        // Get authenticated user context (check both guards: storefront and B2B dealer)
-        $user = Auth::guard('dealer')->user() ?? Auth::user();
+        // Get authenticated user context
+        $user = Auth::user();
 
         // Validate all 7 rules
         $validationResult = $coupon->validateForUser($user, $cartTotal);
@@ -75,7 +75,7 @@ class CouponController extends Controller
             ->autoApply()
             ->get();
 
-        $user = Auth::guard('dealer')->user() ?? Auth::user();
+        $user = Auth::user();
         
         $bestCoupon = null;
         $highestDiscount = 0;

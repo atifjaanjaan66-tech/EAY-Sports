@@ -42,4 +42,20 @@ class UserFactory extends Factory
             'email_verified_at' => null,
         ]);
     }
+
+    /**
+     * Indicate that the model is a B2B dealer.
+     */
+    public function dealer(): static
+    {
+        return $this->state(fn (array $attributes) => [
+            'role' => 'dealer',
+            'address' => fake()->address(),
+            'city' => fake()->city(),
+            'latitude' => fake()->latitude(-90, 90),
+            'longitude' => fake()->longitude(-180, 180),
+            'status' => 'active',
+            'approved_at' => now(),
+        ]);
+    }
 }

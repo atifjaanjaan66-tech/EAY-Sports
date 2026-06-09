@@ -65,7 +65,7 @@ const CATEGORIES_WITH_SUBCATEGORIES = [
 
 
 export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen, onHomeOpen, onAboutOpen, onContactOpen, onBuilderOpen }) => {
-  const { categories = [] } = usePage().props
+  const { categories = [], auth } = usePage().props
   const activeCategories = categories.length > 0 ? categories : CATEGORIES_WITH_SUBCATEGORIES
 
   const { activeTab, setActiveTab, navLinks, isMenuOpen, toggleMenu } = useHeader()
@@ -253,12 +253,14 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
               </button>
               <button onClick={onProfileOpen} className="hover:text-white transition-colors"><User size={21} /></button>
             </div>
-            <button 
-              onClick={() => router.visit('/dealer/login')}
-              className="bg-white text-[#4F46E5] px-6 py-2.5 rounded-full font-medium text-[13px] shadow-md hover:bg-indigo-50 hover:scale-105 transition-all"
-            >
-              Dealer Portal
-            </button>
+            {auth?.user && auth.user.role === 'dealer' && (
+              <button 
+                onClick={() => router.visit('/dealer/dashboard')}
+                className="bg-white text-[#4F46E5] px-6 py-2.5 rounded-full font-medium text-[13px] shadow-md hover:bg-indigo-50 hover:scale-105 transition-all"
+              >
+                Dealer Portal
+              </button>
+            )}
           </div>
 
           {/* Mobile Menu Toggle */}
@@ -436,12 +438,14 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                 </button>
                 <button onClick={() => { onProfileOpen?.(); toggleMenu(); }}><User size={22} className="text-white/70 hover:text-white transition-colors" /></button>
               </div>
-              <button 
-                onClick={() => { router.visit('/dealer/login'); toggleMenu(); }}
-                className="w-full mt-3 bg-white text-[#4F46E5] py-3 rounded-xl font-medium shadow-md hover:bg-indigo-50 transition-all text-sm"
-              >
-                Dealer Portal
-              </button>
+              {auth?.user && auth.user.role === 'dealer' && (
+                <button 
+                  onClick={() => { router.visit('/dealer/dashboard'); toggleMenu(); }}
+                  className="w-full mt-3 bg-white text-[#4F46E5] py-3 rounded-xl font-medium shadow-md hover:bg-indigo-50 transition-all text-sm"
+                >
+                  Dealer Portal
+                </button>
+              )}
             </div>
           </motion.div>
         )}

@@ -7,12 +7,9 @@ use Illuminate\Database\Seeder;
 
 class DealerSeeder extends Seeder
 {
-    /**
-     * Run the database seeds.
-     */
     public function run(): void
     {
-        $this->command->info('Creating 10,000 dealers. This may take a few minutes...');
-        \App\Models\Dealer::factory()->count(10000)->create();
+        $this->command->info('Creating 100 dealers in users table. This may take a few minutes...');
+        \App\Models\User::factory()->count(100)->dealer()->create();
     }
 }

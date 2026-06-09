@@ -54,11 +54,12 @@ class HandleInertiaRequests extends Middleware
                     'email_notifications' => (bool) $request->user()->email_notifications,
                     'newsletter'          => (bool) $request->user()->newsletter,
                     'two_factor_auth'     => (bool) $request->user()->two_factor_auth,
+                    'role'                => $request->user()->role,
                 ] : null,
-                'dealer' => auth()->guard('dealer')->user() ? [
-                    'id'    => auth()->guard('dealer')->user()->id,
-                    'name'  => auth()->guard('dealer')->user()->name,
-                    'email' => auth()->guard('dealer')->user()->email,
+                'dealer' => ($request->user() && $request->user()->role === 'dealer') ? [
+                    'id'    => $request->user()->id,
+                    'name'  => $request->user()->name,
+                    'email' => $request->user()->email,
                 ] : null,
             ],
         ];

@@ -47,6 +47,7 @@ class StoreAuthController extends Controller
                 'email_notifications' => (bool)$user->email_notifications,
                 'newsletter' => (bool)$user->newsletter,
                 'two_factor_auth' => (bool)$user->two_factor_auth,
+                'role' => $user->role,
             ]
         ], 201);
     }
@@ -62,9 +63,17 @@ class StoreAuthController extends Controller
         ]);
 
         if (Auth::attempt($credentials)) {
-            $request->session()->regenerate();
-
             $user = Auth::user();
+
+            if ($user->role === 'dealer' && $user->status !== 'active') {
+                Auth::logout();
+                return response()->json([
+                    'success' => false,
+                    'message' => "Your B2B account status is {$user->status}. Please contact support.",
+                ], 422);
+            }
+
+            $request->session()->regenerate();
 
             return response()->json([
                 'success' => true,
@@ -79,6 +88,7 @@ class StoreAuthController extends Controller
                     'email_notifications' => (bool)$user->email_notifications,
                     'newsletter' => (bool)$user->newsletter,
                     'two_factor_auth' => (bool)$user->two_factor_auth,
+                    'role' => $user->role,
                 ]
             ]);
         }
@@ -125,6 +135,7 @@ class StoreAuthController extends Controller
                     'email_notifications' => (bool)$user->email_notifications,
                     'newsletter' => (bool)$user->newsletter,
                     'two_factor_auth' => (bool)$user->two_factor_auth,
+                    'role' => $user->role,
                 ]
             ]);
         }
@@ -172,6 +183,7 @@ class StoreAuthController extends Controller
                 'email_notifications' => (bool)$user->email_notifications,
                 'newsletter' => (bool)$user->newsletter,
                 'two_factor_auth' => (bool)$user->two_factor_auth,
+                'role' => $user->role,
             ]
         ]);
     }
@@ -220,6 +232,7 @@ class StoreAuthController extends Controller
                 'email_notifications' => (bool)$user->email_notifications,
                 'newsletter' => (bool)$user->newsletter,
                 'two_factor_auth' => (bool)$user->two_factor_auth,
+                'role' => $user->role,
             ]
         ]);
 
@@ -260,6 +273,7 @@ class StoreAuthController extends Controller
                 'email_notifications' => (bool)$user->email_notifications,
                 'newsletter' => (bool)$user->newsletter,
                 'two_factor_auth' => (bool)$user->two_factor_auth,
+                'role' => $user->role,
             ]
         ]);
     }

@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Coupon;
-use App\Models\Dealer;
+use App\Models\User;
 use App\Traits\FlashNotifications;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
@@ -27,7 +27,7 @@ class AdminCouponController extends Controller
      */
     public function create()
     {
-        $dealers = Dealer::where('email', 'not like', '%@example.%')->get();
+        $dealers = User::where('role', 'dealer')->where('email', 'not like', '%@example.%')->get();
         return view('admin.coupons.create', compact('dealers'));
     }
 
@@ -43,7 +43,7 @@ class AdminCouponController extends Controller
             'min_order_amount' => 'nullable|numeric|min:0',
             'max_uses' => 'nullable|integer|min:1',
             'expires_at' => 'nullable|date|after:today',
-            'dealer_id' => 'nullable|exists:dealers,id',
+            'dealer_id' => 'nullable|exists:users,id',
         ]);
 
         try {
@@ -74,7 +74,7 @@ class AdminCouponController extends Controller
      */
     public function edit(Coupon $coupon)
     {
-        $dealers = Dealer::where('email', 'not like', '%@example.%')->get();
+        $dealers = User::where('role', 'dealer')->where('email', 'not like', '%@example.%')->get();
         return view('admin.coupons.edit', compact('coupon', 'dealers'));
     }
 
@@ -90,7 +90,7 @@ class AdminCouponController extends Controller
             'min_order_amount' => 'nullable|numeric|min:0',
             'max_uses' => 'nullable|integer|min:1',
             'expires_at' => 'nullable|date|after:today',
-            'dealer_id' => 'nullable|exists:dealers,id',
+            'dealer_id' => 'nullable|exists:users,id',
         ]);
 
         try {

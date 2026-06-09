@@ -85,6 +85,13 @@
             </div>
         </div>
 
+        @php $activeOrders = request()->routeIs('admin.orders.*'); @endphp
+        <a href="{{ route('admin.orders.index') }}"
+            class="nav-link {{ $activeOrders ? 'active' : '' }}">
+            <i class="bi bi-cart-fill me-2"></i>
+            Retail Orders
+        </a>
+
         @php 
             $activeHomeSettings = request()->routeIs('admin.banners.*') || request()->routeIs('admin.showcase-videos.*') || request()->routeIs('admin.home-categories.*'); 
         @endphp

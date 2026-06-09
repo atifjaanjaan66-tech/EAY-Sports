@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\Dealer;
+use App\Models\User;
 use App\Models\DealerApplication;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -75,28 +75,20 @@ class DealerApplicationAdminController extends Controller
                     }
                 }
 
-                // 1. Create a storefront User record first
+                // Create the B2B storefront User record directly with role = 'dealer' and B2B attributes
                 $user = \App\Models\User::create([
                     'name' => $application->name,
                     'last_name' => 'B2B Partner',
                     'email' => $application->email,
                     'password' => Hash::make($tempPassword),
                     'phone' => $application->phone,
-                ]);
-
-                // 2. Create authenticatable Dealer linked to the User record
-                Dealer::create([
-                    'name' => $application->name,
-                    'phone' => $application->phone,
+                    'role' => 'dealer',
                     'address' => $application->address,
-                    'email' => $application->email,
-                    'password' => Hash::make($tempPassword),
                     'city' => $application->city,
                     'latitude' => $application->custom_latitude ?? 37.7749,
                     'longitude' => $application->custom_longitude ?? -122.4194,
                     'status' => 'active',
                     'area_id' => $areaId,
-                    'user_id' => $user->id, // Linked cleanly!
                     'approved_at' => now(),
                 ]);
 

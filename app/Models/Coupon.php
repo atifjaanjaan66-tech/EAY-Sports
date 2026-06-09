@@ -57,7 +57,7 @@ class Coupon extends Model
      */
     public function dealer()
     {
-        return $this->belongsTo(Dealer::class);
+        return $this->belongsTo(User::class, 'dealer_id');
     }
 
     /**
@@ -121,8 +121,8 @@ class Coupon extends Model
         }
 
         // Check active login context for Dealer
-        $isDealer = Auth::guard('dealer')->check() || ($user instanceof Dealer);
-        $dealerId = Auth::guard('dealer')->id() ?? ($user instanceof Dealer ? $user->id : null);
+        $isDealer = ($user && $user->role === 'dealer');
+        $dealerId = $isDealer ? $user->id : null;
 
         // 5. Dealer Only validation
         if ($this->for_dealers_only && !$isDealer) {

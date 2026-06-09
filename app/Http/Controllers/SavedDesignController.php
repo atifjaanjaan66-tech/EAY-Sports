@@ -140,13 +140,7 @@ class SavedDesignController extends Controller
      */
     private function getAuthenticatedUserId()
     {
-        if (Auth::guard('dealer')->check()) {
-            return Auth::guard('dealer')->user()->user_id;
-        }
-        if (Auth::guard('web')->check()) {
-            return Auth::guard('web')->id();
-        }
-        return null;
+        return Auth::id();
     }
 }
 

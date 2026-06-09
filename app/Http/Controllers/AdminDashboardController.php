@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\DealerOrder;
 use App\Models\User;
-use App\Models\Dealer;
 use App\Models\Product;
 use App\Models\Category;
 use Illuminate\Http\Request;
@@ -57,15 +56,17 @@ class AdminDashboardController extends Controller
         }
 
         // 3. Total Customers (Exclude factory seeded test accounts matching example.com/org/net)
-        $retailCustomersCount = User::where('email', 'not like', '%@example.%')->count();
-        $dealersCount = Dealer::where('email', 'not like', '%@example.%')->count();
+        $retailCustomersCount = User::where('role', '!=', 'dealer')->where('email', 'not like', '%@example.%')->count();
+        $dealersCount = User::where('role', 'dealer')->where('email', 'not like', '%@example.%')->count();
         $totalCustomers = $retailCustomersCount + $dealersCount;
 
-        $retailCustomersLastMonth = User::where('email', 'not like', '%@example.%')
+        $retailCustomersLastMonth = User::where('role', '!=', 'dealer')
+            ->where('email', 'not like', '%@example.%')
             ->whereMonth('created_at', $lastMonth->month)
             ->whereYear('created_at', $lastMonth->year)
             ->count();
-        $dealersLastMonth = Dealer::where('email', 'not like', '%@example.%')
+        $dealersLastMonth = User::where('role', 'dealer')
+            ->where('email', 'not like', '%@example.%')
             ->whereMonth('created_at', $lastMonth->month)
             ->whereYear('created_at', $lastMonth->year)
             ->count();

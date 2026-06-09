@@ -179,7 +179,7 @@ class ProductController extends Controller
                     'category' => $product->categories->first()->name ?? 'Accessories',
                 ];
             });
-
-        return response()->json($products);
+            //api resources check for better and optimize way to get data to reduce size of response json
+            return response()->json($products);
     }
 }

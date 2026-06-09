@@ -15,7 +15,7 @@ class DealerDashboardController extends Controller
      */
     public function index()
     {
-        $dealer = Auth::guard('dealer')->user();
+        $dealer = Auth::user();
 
         $totalOrders = DealerOrder::where('dealer_id', $dealer->id)->count();
         
@@ -27,9 +27,7 @@ class DealerDashboardController extends Controller
             ->whereIn('status', ['confirmed', 'processing', 'shipped', 'delivered'])
             ->sum('total_price');
 
-        $designsCount = $dealer->user_id 
-            ? SavedDesign::where('user_id', $dealer->user_id)->count() 
-            : 0;
+        $designsCount = SavedDesign::where('user_id', $dealer->id)->count();
 
         $recentOrders = DealerOrder::where('dealer_id', $dealer->id)
             ->withCount('items')

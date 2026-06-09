@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['name', 'email', 'password', 'last_name', 'phone', 'profile_image', 'email_notifications', 'newsletter', 'two_factor_auth'])]
+#[Fillable(['name', 'email', 'password', 'last_name', 'phone', 'profile_image', 'email_notifications', 'newsletter', 'two_factor_auth', 'role', 'address', 'city', 'latitude', 'longitude', 'status', 'area_id', 'approved_at'])]
 #[Hidden(['password', 'remember_token'])]
 class User extends Authenticatable
 {
@@ -30,7 +30,34 @@ class User extends Authenticatable
             'email_notifications' => 'boolean',
             'newsletter' => 'boolean',
             'two_factor_auth' => 'boolean',
+            'latitude' => 'decimal:7',
+            'longitude' => 'decimal:7',
+            'approved_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Get the area associated with the dealer.
+     */
+    public function area()
+    {
+        return $this->belongsTo(Area::class);
+    }
+
+    /**
+     * Get the orders placed by this dealer.
+     */
+    public function dealerOrders()
+    {
+        return $this->hasMany(DealerOrder::class, 'dealer_id');
+    }
+
+    /**
+     * Get the coupons assigned exclusively to this B2B dealer.
+     */
+    public function coupons()
+    {
+        return $this->hasMany(Coupon::class, 'dealer_id');
     }
 
     /**

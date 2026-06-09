@@ -198,7 +198,13 @@ export const Cart = ({ isOpen, onClose }) => {
         router.visit('/')
       })
       .catch((err) => {
-        toast.error(err || 'Failed to place order. Please try again.', { id: toastId })
+        // Extract a safe, user-friendly message — never show raw SQL or technical errors
+        const safeMessage = (typeof err === 'string' && err)
+          ? err
+          : (err?.message && typeof err.message === 'string' && !err.message.includes('SQLSTATE') && !err.message.includes('Error:'))
+            ? err.message
+            : 'We could not process your order. Please try again or contact support.'
+        toast.error(safeMessage, { id: toastId })
       })
   }
 
@@ -259,7 +265,7 @@ export const Cart = ({ isOpen, onClose }) => {
 
             {/* Items or Checkout Form */}
             <div 
-              className="flex-1 overflow-y-auto px-6 py-4 space-y-4 overscroll-contain custom-scrollbar"
+              className="flex-1 overflow-y-auto px-4 py-4 overscroll-contain custom-scrollbar"
               data-lenis-prevent
             >
               {showCheckoutForm ? (
@@ -323,65 +329,56 @@ export const Cart = ({ isOpen, onClose }) => {
                   </div>
                 </motion.form>
               ) : items.length > 0 ? (
-                items.map((item) => (
-                  <motion.div
-                    key={item.uniqueKey}
-                    layout
-                    className="bg-gray-50/80 rounded-lg p-4 border border-gray-100 hover:border-indigo-100 transition-colors"
-                  >
-                    <div className="flex gap-4">
-                      <img
-                        src={item.image}
-                        alt={item.name}
-                        className="w-24 h-24 rounded-xl object-cover shadow-sm flex-shrink-0"
-                      />
+                <div className="space-y-2">
+                  {items.map((item) => (
+                    <motion.div
+                      key={item.uniqueKey}
+                      layout
+                      className="flex items-center gap-3 bg-white rounded-xl border border-gray-100 hover:border-indigo-200 shadow-sm transition-all px-3 py-2.5"
+                    >
+                      {/* Product Image */}
+                      <div className="flex-shrink-0 w-14 h-14 rounded-lg overflow-hidden bg-gray-100">
+                        <img
+                          src={item.image}
+                          alt={item.name}
+                          className="w-full h-full object-cover"
+                          onError={(e) => { e.target.src = 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=150&h=150&fit=crop&q=80' }}
+                        />
+                      </div>
+
+                      {/* Info — name + tags stacked */}
                       <div className="flex-1 min-w-0">
-                        <p className="text-slate-800 text-[15px] font-semibold truncate">{item.name}</p>
-                        <div className="flex flex-wrap gap-1.5 mt-2">
+                        <p className="text-slate-800 text-[12px] font-bold leading-tight truncate">{item.name}</p>
+                        <div className="flex flex-wrap gap-1 mt-1">
                           {item.tags.map((t) => (
-                            <span
-                              key={t.label}
-                              className="text-[10px] px-2 py-0.5 bg-indigo-50 text-indigo-600 rounded-full font-medium"
-                            >
+                            <span key={t.label} className="text-[9px] px-1.5 py-[1px] bg-indigo-50 text-indigo-500 rounded-full font-semibold border border-indigo-100 whitespace-nowrap">
                               {t.label}
                             </span>
                           ))}
                         </div>
-
-                        <div className="flex items-center justify-between mt-4">
-                          {/* Qty */}
-                          <div className="flex items-center gap-2 bg-white rounded-full border border-gray-200 px-2 py-1">
-                            <button 
-                              onClick={() => handleUpdateQty(item.uniqueKey, item.qty, false)}
-                              className="w-7 h-7 rounded-full flex items-center justify-center text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
-                            >
-                              <Minus size={14} />
-                            </button>
-                            <span className="w-6 text-center text-sm font-semibold text-slate-800">{item.qty}</span>
-                            <button 
-                              onClick={() => handleUpdateQty(item.uniqueKey, item.qty, true)}
-                              className="w-7 h-7 rounded-full flex items-center justify-center text-slate-600 hover:bg-indigo-50 hover:text-indigo-600 transition-colors"
-                            >
-                              <Plus size={14} />
-                            </button>
-                          </div>
-
-                          <div className="flex items-center gap-3">
-                            <span className="text-indigo-600 font-bold text-base">
-                              ${(item.price * item.qty).toFixed(2)}
-                            </span>
-                            <button 
-                              onClick={() => handleRemoveItem(item.uniqueKey)}
-                              className="w-8 h-8 rounded-full flex items-center justify-center text-gray-400 hover:bg-red-50 hover:text-red-500 transition-colors"
-                            >
-                              <Trash2 size={15} />
-                            </button>
-                          </div>
-                        </div>
                       </div>
-                    </div>
-                  </motion.div>
-                ))
+
+                      {/* Qty + Price + Delete — right side vertical stack */}
+                      <div className="flex-shrink-0 flex flex-col items-end gap-1.5">
+                        <span className="text-indigo-600 font-bold text-[13px] leading-none">
+                          ${(item.price * item.qty).toFixed(2)}
+                        </span>
+                        <div className="flex items-center gap-1 bg-gray-50 rounded-full border border-gray-200 px-1.5 py-0.5">
+                          <button onClick={() => handleUpdateQty(item.uniqueKey, item.qty, false)} className="w-4 h-4 rounded-full flex items-center justify-center text-slate-500 hover:bg-indigo-100 hover:text-indigo-600 transition-colors">
+                            <Minus size={9} />
+                          </button>
+                          <span className="w-4 text-center text-[11px] font-bold text-slate-800">{item.qty}</span>
+                          <button onClick={() => handleUpdateQty(item.uniqueKey, item.qty, true)} className="w-4 h-4 rounded-full flex items-center justify-center text-slate-500 hover:bg-indigo-100 hover:text-indigo-600 transition-colors">
+                            <Plus size={9} />
+                          </button>
+                        </div>
+                        <button onClick={() => handleRemoveItem(item.uniqueKey)} className="w-5 h-5 rounded-full flex items-center justify-center text-gray-300 hover:text-red-400 transition-colors">
+                          <Trash2 size={11} />
+                        </button>
+                      </div>
+                    </motion.div>
+                  ))}
+                </div>
               ) : (
                 <div className="h-full flex flex-col items-center justify-center text-center py-20">
                   <div className="w-20 h-20 bg-indigo-50 rounded-full flex items-center justify-center text-indigo-500 mb-6">
@@ -406,125 +403,100 @@ export const Cart = ({ isOpen, onClose }) => {
 
             {/* Order Summary */}
             {items.length > 0 && (
-              <div className="px-6 py-5 border-t border-gray-100 bg-white">
-                
-                {/* Dealer Exclusive Badge */}
+              <div className="px-4 py-3 border-t border-gray-100 bg-white">
+
+                {/* Dealer Badge */}
                 {appliedCoupon && isDealer && (
-                  <div className="bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-bold px-3 py-2 rounded-xl mb-3 flex items-center gap-1.5 shadow-sm">
+                  <div className="bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold px-2.5 py-1.5 rounded-lg mb-2 flex items-center gap-1">
                     <span>🏷️ Dealer Exclusive Discount Applied</span>
                   </div>
                 )}
 
-                {/* Coupon Code Section */}
+                {/* Coupon Code */}
                 {!showCheckoutForm && (
-                  <div className="mb-4 pt-1 pb-3 border-b border-gray-100">
+                  <div className="mb-2 pb-2 border-b border-gray-100">
                     {appliedCoupon ? (
-                      <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-xl p-3">
-                        <div className="flex items-center gap-2">
-                          <span className="text-emerald-600 font-bold text-xs bg-emerald-100 px-2 py-0.5 rounded uppercase tracking-wider">
-                            {appliedCoupon.code}
-                          </span>
-                          <span className="text-xs text-emerald-800 font-semibold">
-                            Discount Applied (-${appliedCoupon.discount.toFixed(2)})
-                          </span>
+                      <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-emerald-600 font-bold text-[10px] bg-emerald-100 px-1.5 py-0.5 rounded uppercase">{appliedCoupon.code}</span>
+                          <span className="text-[10px] text-emerald-800 font-semibold">-${appliedCoupon.discount.toFixed(2)}</span>
                         </div>
-                        <button 
-                          type="button" 
-                          onClick={handleRemoveCoupon}
-                          className="text-xs text-emerald-500 hover:text-emerald-700 font-bold hover:bg-emerald-100 w-6 h-6 rounded-full flex items-center justify-center transition-colors"
-                        >
-                          ✕
-                        </button>
+                        <button type="button" onClick={handleRemoveCoupon} className="text-emerald-500 hover:text-emerald-700 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold">✕</button>
                       </div>
                     ) : (
                       <form onSubmit={handleApplyCoupon} className="flex gap-2">
                         <input
                           type="text"
-                          placeholder="ENTER PROMO CODE"
+                          placeholder="PROMO CODE"
                           value={couponCode}
                           onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                          className="flex-1 rounded-xl border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 text-xs px-3.5 py-2.5 uppercase font-semibold bg-gray-50/50"
+                          className="flex-1 rounded-lg border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 text-[11px] px-3 py-2 uppercase font-semibold bg-gray-50/50"
                         />
-                        <button
-                          type="submit"
-                          disabled={isApplying || !couponCode.trim()}
-                          className="bg-indigo-600 text-white text-xs font-bold px-4 py-2.5 rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-50 shadow-sm"
-                        >
-                          {isApplying ? 'Applying...' : 'Apply'}
+                        <button type="submit" disabled={isApplying || !couponCode.trim()} className="bg-indigo-600 text-white text-[11px] font-bold px-3 py-2 rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50">
+                          {isApplying ? '...' : 'Apply'}
                         </button>
                       </form>
                     )}
-                    {couponError && <p className="text-red-500 text-[10px] font-bold mt-1.5 px-1">{couponError}</p>}
+                    {couponError && <p className="text-red-500 text-[10px] font-bold mt-1 px-1">{couponError}</p>}
                   </div>
                 )}
 
+                {/* Summary rows */}
                 {!showCheckoutForm && (
-                  <>
-                    <h3 className="text-lg text-slate-800 mb-4 font-semibold">Order Summary</h3>
-                    <div className="space-y-3 text-sm">
-                      <div className="flex justify-between text-slate-500">
-                        <span>Subtotal</span>
-                        <span className="font-semibold text-slate-700">${subtotal.toFixed(2)}</span>
-                      </div>
-                      
-                      {appliedCoupon && (
-                        <div className="flex justify-between text-emerald-600 font-semibold">
-                          <span>Coupon ({appliedCoupon.code})</span>
-                          <span>-${appliedCoupon.discount.toFixed(2)}</span>
-                        </div>
-                      )}
-
-                      <div className="flex justify-between text-slate-500">
-                        <span>Shipping</span>
-                        <span className="font-semibold text-slate-700">
-                          {shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}
-                        </span>
-                      </div>
-                      <div className="flex justify-between text-slate-500">
-                        <span>Tax (8%)</span>
-                        <span className="font-semibold text-slate-700">${tax.toFixed(2)}</span>
-                      </div>
-                      <div className="flex justify-between text-base text-slate-800 pt-3 border-t border-gray-100">
-                        <span>Total</span>
-                        <span className="text-indigo-600 font-bold text-lg">${total.toFixed(2)}</span>
-                      </div>
+                  <div className="space-y-1.5 text-[12px] mb-2">
+                    <div className="flex justify-between text-slate-500">
+                      <span>Subtotal</span>
+                      <span className="font-semibold text-slate-700">${subtotal.toFixed(2)}</span>
                     </div>
-                  </>
+                    {appliedCoupon && (
+                      <div className="flex justify-between text-emerald-600 font-semibold">
+                        <span>Coupon ({appliedCoupon.code})</span>
+                        <span>-${appliedCoupon.discount.toFixed(2)}</span>
+                      </div>
+                    )}
+                    <div className="flex justify-between text-slate-500">
+                      <span>Shipping</span>
+                      <span className="font-semibold text-slate-700">{shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-500">
+                      <span>Tax (8%)</span>
+                      <span className="font-semibold text-slate-700">${tax.toFixed(2)}</span>
+                    </div>
+                    <div className="flex justify-between text-slate-800 pt-2 border-t border-gray-100">
+                      <span className="font-semibold text-[13px]">Total</span>
+                      <span className="text-indigo-600 font-bold text-[14px]">${total.toFixed(2)}</span>
+                    </div>
+                  </div>
                 )}
 
-                <div className="mt-5 flex flex-col gap-3">
+                {/* Buttons */}
+                <div className="flex flex-col gap-2 mt-2">
                   {showCheckoutForm ? (
                     <>
-                      <button 
+                      <button
                         onClick={handlePlaceOrder}
                         disabled={isCheckingOut}
-                        className={`${BTN.primary} w-full !py-4 rounded-lg text-[15px] flex items-center justify-center gap-2 ${isCheckingOut ? 'opacity-70 cursor-not-allowed' : ''}`}
+                        className={`${BTN.primary} w-full !py-2.5 rounded-lg text-[13px] flex items-center justify-center gap-1.5 ${isCheckingOut ? 'opacity-70 cursor-not-allowed' : ''}`}
                       >
                         {isCheckingOut ? 'Placing Order...' : `Confirm & Place Order ($${total.toFixed(2)})`}
-                        {!isCheckingOut && <ArrowRight size={18} />}
+                        {!isCheckingOut && <ArrowRight size={15} />}
                       </button>
-                      <button
-                        onClick={() => setShowCheckoutForm(false)}
-                        className="w-full py-4 rounded-lg text-[15px] text-slate-600 bg-gray-50 border border-gray-200 hover:bg-gray-100 transition-colors flex items-center justify-center gap-2"
-                      >
+                      <button onClick={() => setShowCheckoutForm(false)} className="w-full py-2.5 rounded-lg text-[13px] text-slate-600 bg-gray-50 border border-gray-200 hover:bg-gray-100 transition-colors">
                         Back to Cart
                       </button>
                     </>
                   ) : (
                     <>
-                      <button 
+                      <button
                         onClick={handleCheckout}
                         disabled={isCheckingOut}
-                        className={`${BTN.primary} w-full !py-4 rounded-lg text-[15px] flex items-center justify-center gap-2 ${isCheckingOut ? 'opacity-70 cursor-not-allowed' : ''}`}
+                        className={`${BTN.primary} w-full !py-2.5 rounded-lg text-[13px] flex items-center justify-center gap-1.5 ${isCheckingOut ? 'opacity-70 cursor-not-allowed' : ''}`}
                       >
                         {isCheckingOut ? 'Processing...' : 'Proceed to Checkout'}
-                        {!isCheckingOut && <ArrowRight size={18} />}
+                        {!isCheckingOut && <ArrowRight size={15} />}
                       </button>
-                      <button
-                        onClick={onClose}
-                        className="w-full py-4 rounded-lg text-[15px] text-slate-600 bg-gray-50 border border-gray-200 hover:bg-gray-100 transition-colors flex items-center justify-center gap-2"
-                      >
-                        <ShoppingBag size={18} />
+                      <button onClick={onClose} className="w-full py-2 rounded-lg text-[12px] text-slate-500 bg-gray-50 border border-gray-200 hover:bg-gray-100 transition-colors flex items-center justify-center gap-1.5">
+                        <ShoppingBag size={13} />
                         Continue Shopping
                       </button>
                     </>

@@ -14,7 +14,7 @@ class DealerProfileController extends Controller
      */
     public function show()
     {
-        $dealer = Auth::guard('dealer')->user();
+        $dealer = Auth::user();
 
         return Inertia::render('Dealer/Profile', [
             'dealer' => [
@@ -34,7 +34,7 @@ class DealerProfileController extends Controller
      */
     public function update(Request $request)
     {
-        $dealer = Auth::guard('dealer')->user();
+        $dealer = Auth::user();
 
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
