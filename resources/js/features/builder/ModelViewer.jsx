@@ -579,8 +579,8 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
         const s = d.decalScale || 0.15;
         // Images are square, text is wide
         const decalSize = d.type === 'image'
-          ? new THREE.Vector3(s, s, s * 3)
-          : new THREE.Vector3(s, s * 0.25, s * 3);
+          ? new THREE.Vector3(s, s, 0.03)
+          : new THREE.Vector3(s, s * 0.25, 0.03);
 
         const geo = new DecalGeometry(targetMesh, point, orientation, decalSize);
         const mat = new THREE.MeshBasicMaterial({

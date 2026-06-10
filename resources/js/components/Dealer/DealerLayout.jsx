@@ -46,21 +46,6 @@ export default function DealerLayout({ children }) {
           </div>
         </div>
 
-        {/* Dealer Profile summary in sidebar */}
-        <div className="p-5 border-b border-slate-800 bg-slate-950/40">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-indigo-400 font-bold">
-              <FaHandshake size={18} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-white truncate">{dealer.name || 'Wholesale Partner'}</p>
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full mt-1 border border-emerald-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                Active Dealer
-              </span>
-            </div>
-          </div>
-        </div>
 
         {/* Sidebar Nav */}
         <nav className="flex-1 p-4 space-y-1.5">
