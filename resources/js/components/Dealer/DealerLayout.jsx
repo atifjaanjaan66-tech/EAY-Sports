@@ -1,12 +1,12 @@
 import React, { useState } from 'react'
 import { Link, router, usePage } from '@inertiajs/react'
-import { 
-  FaTachometerAlt, 
-  FaShoppingBag, 
-  FaPlusCircle, 
-  FaPalette, 
-  FaUserAlt, 
-  FaSignOutAlt, 
+import {
+  FaTachometerAlt,
+  FaShoppingBag,
+  FaPlusCircle,
+  FaPalette,
+  FaUserAlt,
+  FaSignOutAlt,
   FaHandshake,
   FaChevronLeft
 } from 'react-icons/fa'
@@ -46,7 +46,6 @@ export default function DealerLayout({ children }) {
           </div>
         </div>
 
-
         {/* Sidebar Nav */}
         <nav className="flex-1 p-4 space-y-1.5">
           {navItems.map((item, index) => {
@@ -55,11 +54,10 @@ export default function DealerLayout({ children }) {
               <Link
                 key={index}
                 href={item.href}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
-                  isActive 
-                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30' 
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${isActive
+                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
                     : 'hover:bg-slate-800/60 hover:text-white text-slate-400'
-                }`}
+                  }`}
               >
                 <span className={isActive ? 'text-white' : 'text-slate-500'}>
                   {item.icon}
@@ -130,24 +128,24 @@ export default function DealerLayout({ children }) {
       {isLogoutModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           {/* Backdrop Blur Overlay */}
-          <div 
+          <div
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 animate-fadeIn"
             onClick={() => setIsLogoutModalOpen(false)}
           />
-          
+
           {/* Animated Modal Container */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-2xl w-full max-w-sm p-6 relative z-10 transform scale-100 transition-all duration-300 animate-fadeIn">
             {/* Warning Icon Badge */}
             <div className="w-12 h-12 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 mx-auto mb-4">
               <FaSignOutAlt size={20} />
             </div>
-            
+
             {/* Typography content */}
             <h3 className="text-lg font-extrabold text-slate-800 text-center uppercase tracking-wide">Confirm Portal Logout</h3>
             <p className="text-xs font-semibold text-slate-500 text-center mt-2 leading-relaxed">
               Are you sure you want to log out from your wholesale B2B partner session? Any unsaved changes inside active orders will be lost.
             </p>
-            
+
             {/* Actions Grid */}
             <div className="flex items-center gap-3 mt-6">
               <button
