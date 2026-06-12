@@ -24,7 +24,7 @@ class OrderController extends Controller
         }
 
         // Smart dynamic query with relational eager loading of ordered items
-        $orders = Order::with('items')
+        $orders = Order::with('items.savedDesign')
             ->where('user_id', Auth::id())
             ->latest()
             ->get()
@@ -47,6 +47,11 @@ class OrderController extends Controller
                             'custom_name' => $item->custom_name,
                             'custom_number' => $item->custom_number,
                             'image' => $item->image,
+                            'saved_design' => $item->savedDesign ? [
+                                'id' => $item->savedDesign->id,
+                                'name' => $item->savedDesign->name,
+                                'design_data' => $item->savedDesign->design_data,
+                            ] : null,
                         ];
                     })
                 ];
@@ -73,6 +78,9 @@ class OrderController extends Controller
             'tax' => ['required', 'numeric', 'min:0'],
             'total' => ['required', 'numeric', 'min:0'],
             'coupon_code' => ['nullable', 'string'],
+            'design_data' => ['nullable', 'array'],
+            'model_name' => ['nullable', 'string'],
+            'thumbnail' => ['nullable', 'string'],
         ]);
 
         // Smart MVC Best Practice: Wrap order writes inside database transaction to ensure atomicity
@@ -81,6 +89,19 @@ class OrderController extends Controller
         try {
             $user = Auth::user();
             $isDealer = $user && $user->role === 'dealer';
+
+            // Save custom design if design_data is provided
+            $savedDesignId = null;
+            if ($request->filled('design_data')) {
+                $design = \App\Models\SavedDesign::create([
+                    'user_id' => $user->id,
+                    'name' => 'Order Design - ' . ($request->model_name ?? 'Jersey') . ' (' . now()->format('Y-m-d H:i') . ')',
+                    'model_name' => $request->model_name ?? 'jersey',
+                    'design_data' => $request->design_data,
+                    'thumbnail' => $request->thumbnail ?? 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=600&h=400&fit=crop&q=80',
+                ]);
+                $savedDesignId = $design->id;
+            }
             
             // Coupon Processing
             $couponId = null;
@@ -158,14 +179,14 @@ class OrderController extends Controller
                     \App\Models\DealerOrderItem::create([
                         'dealer_order_id' => $order->id,
                         'product_id' => $productId,
-                        'saved_design_id' => $cartItem['saved_design_id'] ?? null,
+                        'saved_design_id' => $savedDesignId ?: ($cartItem['saved_design_id'] ?? null),
                         'product_name' => $cartItem['name'],
                         'qty' => $cartItem['qty'],
                         'size' => $size,
                         'custom_name' => $customName,
                         'custom_number' => $customNumber,
                         'unit_price' => $cartItem['price'],
-                        'image' => isset($cartItem['image']) ? $cartItem['image'] : null,
+                        'image' => isset($cartItem['image']) ? $cartItem['image'] : ($request->thumbnail ?? null),
                     ]);
                 }
 
@@ -236,6 +257,7 @@ class OrderController extends Controller
                     OrderItem::create([
                         'order_id' => $order->id,
                         'product_id' => $productId,
+                        'saved_design_id' => $savedDesignId ?: ($cartItem['saved_design_id'] ?? null),
                         'product_name' => $cartItem['name'],
                         'price' => $cartItem['price'],
                         'quantity' => $cartItem['qty'],
@@ -243,7 +265,7 @@ class OrderController extends Controller
                         'color' => $color,
                         'custom_name' => $customName,
                         'custom_number' => $customNumber,
-                        'image' => isset($cartItem['image']) ? $cartItem['image'] : null,
+                        'image' => isset($cartItem['image']) ? $cartItem['image'] : ($request->thumbnail ?? null),
                     ]);
                 }
 

@@ -96,6 +96,73 @@ export default function Show({ order = {} }) {
                         </span>
                       )}
                     </div>
+
+                    {item.saved_design && item.saved_design.design_data && (
+                      <div className="mt-3.5 bg-slate-50 border border-slate-200/60 rounded-xl p-3.5 space-y-3 max-w-xl text-xs text-slate-600">
+                        <div className="font-extrabold text-indigo-650 text-[10px] uppercase tracking-wider flex items-center gap-1.5">
+                          <span>3D Customization Details</span>
+                        </div>
+                        
+                        {(item.saved_design.design_data.materialFinish || item.saved_design.design_data.globalPattern) && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-slate-400 font-medium">Material:</span>
+                            {item.saved_design.design_data.materialFinish && (
+                              <span className="px-2 py-0.5 rounded bg-slate-200 text-slate-700 font-bold uppercase text-[9px] tracking-wide">
+                                {item.saved_design.design_data.materialFinish} finish
+                              </span>
+                            )}
+                            {item.saved_design.design_data.globalPattern && (
+                              <span className="px-2 py-0.5 rounded bg-slate-800 text-white font-bold uppercase text-[9px] tracking-wide">
+                                {item.saved_design.design_data.globalPattern} pattern
+                              </span>
+                            )}
+                          </div>
+                        )}
+
+                        {item.saved_design.design_data.meshStates && (
+                          <div className="space-y-1">
+                            <span className="text-slate-400 font-medium block">Component Colors:</span>
+                            <div className="flex flex-wrap gap-1">
+                              {Object.entries(item.saved_design.design_data.meshStates).map(([meshId, state]) => state?.color && (
+                                <span key={meshId} className="inline-flex items-center gap-1 px-2 py-0.5 rounded bg-white border border-slate-200 text-[10px] font-bold text-slate-700">
+                                  <span className="w-2.5 h-2.5 rounded-full border border-slate-300" style={{ backgroundColor: state.color }} />
+                                  {meshId.replace('.obj', '').replace(/_/g, ' ')}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
+                        )}
+
+                        {item.saved_design.design_data.decals && (
+                          <div className="space-y-2">
+                            {item.saved_design.design_data.decals.filter(d => d.type === 'text').length > 0 && (
+                              <div>
+                                <span className="text-slate-400 font-medium block mb-1">Custom Lettering:</span>
+                                {item.saved_design.design_data.decals.filter(d => d.type === 'text').map(decal => (
+                                  <div key={decal.id} className="ps-2.5 border-l-2 border-indigo-400 py-0.5 text-[11px] font-semibold text-slate-800">
+                                    "{decal.text}" <span className="text-[10px] text-slate-400 font-medium">({decal.font}, color: <span className="inline-block w-2.5 h-2.5 rounded-full border border-slate-350 align-middle" style={{ backgroundColor: decal.color }} />)</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+
+                            {item.saved_design.design_data.decals.filter(d => d.type === 'image').length > 0 && (
+                              <div>
+                                <span className="text-slate-400 font-medium block mb-1">Applied Logos:</span>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {item.saved_design.design_data.decals.filter(d => d.type === 'image').map(decal => (
+                                    <span key={decal.id} className="inline-flex items-center gap-2 px-2 py-1 bg-white border border-slate-200 rounded-lg text-[10px] font-bold text-slate-700">
+                                      {decal.imageUrl && <img src={decal.imageUrl} alt="Logo" className="h-4 object-contain" />}
+                                      <span>{decal.text || 'Artwork'}</span>
+                                    </span>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   {/* Row Total */}

@@ -27,6 +27,14 @@ class DealerOrderAdminController extends Controller
     public function show($id)
     {
         $order = DealerOrder::with(['dealer', 'items.savedDesign'])->findOrFail($id);
+        
+        foreach ($order->items as $item) {
+            if ($item->savedDesign) {
+                $builderModel = \App\Models\BuilderModel::whereRaw('LOWER(name) = ?', [strtolower($item->savedDesign->model_name)])->first();
+                $item->model_url = $builderModel ? $builderModel->model_url : null;
+            }
+        }
+
         return view('admin.dealer-orders.show', compact('order'));
     }
 

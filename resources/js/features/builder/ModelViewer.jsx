@@ -302,7 +302,7 @@ const MeshPart = memo(function MeshPart({ node, state, finish, globalPattern }) 
           blending = pow(blending, vec3(16.0));
           blending /= (blending.x + blending.y + blending.z);
           
-          float scale = 12.0; 
+          float scale = 6.0; 
           vec4 xTex = texture2D(uPatternTexture, vLocalPos.yz * scale);
           vec4 yTex = texture2D(uPatternTexture, vLocalPos.xz * scale);
           vec4 zTex = texture2D(uPatternTexture, vLocalPos.xy * scale);
@@ -421,7 +421,7 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
       const box = new THREE.Box3().setFromObject(m);
       const center = new THREE.Vector3();
       box.getCenter(center);
-      
+
       // Normalized coordinates from -0.5 to 0.5 relative to the whole model
       const nx = fullSize.x > 0 ? (center.x - fullCenter.x) / fullSize.x : 0;
       const ny = fullSize.y > 0 ? (center.y - fullCenter.y) / fullSize.y : 0;
@@ -438,7 +438,7 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
       const finalName = nameCounts[partName] > 1
         ? `${partName} ${nameCounts[partName]}`
         : partName;
-      
+
       const originalHex = `#${m.material.color.getHexString()}`;
       return { id: m.name, display: finalName, originalColor: originalHex };
     });
@@ -577,11 +577,9 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
         const orientation = new THREE.Euler().setFromRotationMatrix(m4);
 
         const s = d.decalScale || 0.15;
-        // Images are square, text is wide
         const decalSize = d.type === 'image'
-          ? new THREE.Vector3(s, s, 0.03)
-          : new THREE.Vector3(s, s * 0.25, 0.03);
-
+          ? new THREE.Vector3(s, s, 0.3)
+          : new THREE.Vector3(s, s * 0.25, 0.3);
         const geo = new DecalGeometry(targetMesh, point, orientation, decalSize);
         const mat = new THREE.MeshBasicMaterial({
           map: texture,

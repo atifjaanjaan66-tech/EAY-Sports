@@ -534,7 +534,7 @@ const StudioConfigTab = ({ globalPattern, setGlobalPattern, lightingPreset, setL
   );
 };
 
-const CheckoutRosterTab = ({ roster, setRoster }) => {
+const CheckoutRosterTab = ({ roster, setRoster, onCheckout }) => {
   const [isPersonalized, setIsPersonalized] = useState(true);
   const addRow = () => setRoster([...roster, { id: Date.now(), name: '', number: '', size: 'L' }]);
   const removeRow = (id) => roster.length > 1 && setRoster(roster.filter(r => r.id !== id));
@@ -583,7 +583,7 @@ const CheckoutRosterTab = ({ roster, setRoster }) => {
         ))}
       </div>
       <div className="p-6 bg-white border-t border-gray-100">
-        <button className="w-full bg-blue-600 text-white py-4 rounded-none text-[11px] font-semibold uppercase tracking-[0.2em] shadow-xl shadow-blue-500/20 hover:bg-blue-700 transition-all flex items-center justify-center gap-3">Finalize & Checkout <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /></button>
+        <button onClick={onCheckout} className="w-full bg-blue-600 text-white py-4 rounded-none text-[11px] font-semibold uppercase tracking-[0.2em] shadow-xl shadow-blue-500/20 hover:bg-blue-700 transition-all flex items-center justify-center gap-3">Finalize & Checkout <div className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" /></button>
       </div>
     </div>
   );
@@ -635,7 +635,7 @@ const RightPanel = (props) => {
           ) : activeTab === 'config' ? (
             <StudioConfigTab {...props} />
           ) : (
-            <CheckoutRosterTab roster={props.roster} setRoster={props.setRoster} />
+            <CheckoutRosterTab roster={props.roster} setRoster={props.setRoster} onCheckout={props.onCheckout} />
           )}
         </div>
       </div>

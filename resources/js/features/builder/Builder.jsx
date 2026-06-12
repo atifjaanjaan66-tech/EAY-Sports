@@ -29,8 +29,19 @@ const Builder = memo(() => {
   const [isHUDVisible, setIsHUDVisible] = useState(true);
   const [saveModalOpen, setSaveModalOpen] = useState(false);
   const [saveName, setSaveName] = useState('');
+  
+  // Checkout Form States
+  const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
+  const [shippingAddress, setShippingAddress] = useState('');
+  const [contactPhone, setContactPhone] = useState('');
+  const [city, setCity] = useState('');
+  const [country, setCountry] = useState('USA');
+  const [isSubmitCheckingOut, setIsSubmitCheckingOut] = useState(false);
+
   const { isAuthenticated } = useSelector((state) => state.auth);
   const isUserAuthenticated = isAuthenticated || !!pageProps.auth?.user || !!pageProps.auth?.dealer;
+  const currentUser = pageProps.auth?.user;
+  const isDealer = currentUser?.role === 'dealer';
   
   const {
     selectedDesign: design,
@@ -161,6 +172,100 @@ const Builder = memo(() => {
       })
   };
 
+  const handleCheckoutClick = () => {
+    if (!isUserAuthenticated) {
+      toast.error('Please sign in to complete checkout!', { icon: '🔐' });
+      router.visit('/auth');
+      return;
+    }
+    if (currentUser) {
+      if (currentUser.phone) setContactPhone(currentUser.phone);
+      if (currentUser.address) setShippingAddress(currentUser.address);
+      if (currentUser.city) setCity(currentUser.city);
+    }
+    setCheckoutModalOpen(true);
+  };
+
+  const confirmCheckout = (e) => {
+    if (e) e.preventDefault();
+
+    if (!shippingAddress.trim()) {
+      toast.error('Please enter your shipping address.');
+      return;
+    }
+    if (!contactPhone.trim()) {
+      toast.error('Please enter your phone number.');
+      return;
+    }
+    if (isDealer && !city.trim()) {
+      toast.error('Please enter your city.');
+      return;
+    }
+
+    setIsSubmitCheckingOut(true);
+    const toastId = toast.loading('Processing order...');
+
+    const itemPrice = 59.00;
+    const subtotal = roster.length * itemPrice;
+    const shipping = 0.00;
+    const tax = subtotal * 0.08;
+    const total = subtotal + shipping + tax;
+
+    const checkoutData = {
+      items: roster.map(r => ({
+        name: design.name || 'Custom Jersey',
+        price: itemPrice,
+        qty: 1,
+        size: r.size,
+        customName: r.name,
+        customNumber: r.number,
+        image: design.thumbnail || 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=600&h=400&fit=crop&q=80'
+      })),
+      subtotal,
+      shipping,
+      tax,
+      total,
+      shipping_address: shippingAddress,
+      phone: contactPhone,
+      city: city || 'Storefront',
+      country: country || 'USA',
+      payment_method: 'Cash on Delivery',
+      design_data: { meshStates, decals, globalPattern, materialFinish, lightingPreset },
+      model_name: design.name || 'jersey',
+      thumbnail: design.thumbnail || 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=600&h=400&fit=crop&q=80'
+    };
+
+    fetch('/api/orders/checkout', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+      },
+      body: JSON.stringify(checkoutData)
+    })
+      .then(res => res.json())
+      .then(data => {
+        setIsSubmitCheckingOut(false);
+        if (data.success) {
+          toast.success(data.message || 'Order placed successfully!', { id: toastId, icon: '🎉' });
+          setCheckoutModalOpen(false);
+          dispatch(setRoster([{ id: Date.now(), name: '', number: '', size: 'L' }]));
+          if (isDealer) {
+            router.visit('/dealer/orders');
+          } else {
+            router.visit('/');
+          }
+        } else {
+          toast.error(data.message || 'Failed to place order.', { id: toastId });
+        }
+      })
+      .catch(err => {
+        setIsSubmitCheckingOut(false);
+        toast.error('An error occurred. Please try again.', { id: toastId });
+      });
+  };
+
   if (!design) return <div className="p-20 text-center font-bold text-gray-400">Loading Design...</div>;
 
   return (
@@ -210,6 +315,7 @@ const Builder = memo(() => {
           setMouseFollow={(val) => dispatch(setMouseFollow(val))}
           roster={roster}
           setRoster={(val) => dispatch(setRoster(val))}
+          onCheckout={handleCheckoutClick}
         />
       </div>
 
@@ -270,6 +376,168 @@ const Builder = memo(() => {
                   </button>
                 </div>
               </div>
+            </motion.div>
+          </>
+        )}
+      </AnimatePresence>
+
+      {/* Roster Checkout Modal */}
+      <AnimatePresence>
+        {checkoutModalOpen && (
+          <>
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => !isSubmitCheckingOut && setCheckoutModalOpen(false)}
+              className="fixed inset-0 bg-black/40 backdrop-blur-sm z-[200]"
+            />
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95, y: 20 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.95, y: 20 }}
+              className="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-lg bg-white rounded-2xl shadow-2xl z-[201] overflow-hidden"
+            >
+              <form onSubmit={confirmCheckout} className="flex flex-col max-h-[85vh]">
+                {/* Header */}
+                <div className="px-6 py-5 border-b border-gray-100 flex items-center justify-between">
+                  <div>
+                    <h3 className="text-xl font-bold text-slate-800 tracking-tight">Roster Checkout</h3>
+                    <p className="text-xs text-slate-400 mt-1 font-medium">Complete your wholesale / customized order details below.</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setCheckoutModalOpen(false)}
+                    className="text-gray-400 hover:text-slate-600 transition-colors"
+                    disabled={isSubmitCheckingOut}
+                  >
+                    ✕
+                  </button>
+                </div>
+
+                {/* Body */}
+                <div className="p-6 overflow-y-auto space-y-5 flex-1 custom-scrollbar">
+                  
+                  {/* Order Summary Summary */}
+                  <div className="bg-slate-50 border border-gray-100 p-4 rounded-xl flex items-center justify-between">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 bg-white border border-gray-200 rounded-lg overflow-hidden shrink-0 flex items-center justify-center">
+                        <img 
+                          src={design.thumbnail || 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=600&h=400&fit=crop&q=80'} 
+                          alt="Custom design" 
+                          className="w-full h-full object-cover" 
+                        />
+                      </div>
+                      <div>
+                        <h4 className="text-xs font-bold text-slate-800 uppercase tracking-wide">{design.name || 'Custom Jersey'}</h4>
+                        <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider mt-0.5">{roster.length} jerseys in roster</p>
+                      </div>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Estimated Total</p>
+                      <p className="text-sm font-extrabold text-blue-600">${(roster.length * 59.00).toFixed(2)}</p>
+                    </div>
+                  </div>
+
+                  {/* Delivery Address */}
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="checkout-address" className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                      Shipping Address <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      id="checkout-address"
+                      rows="2.5"
+                      required
+                      placeholder="Street, City, State, ZIP..."
+                      value={shippingAddress}
+                      onChange={(e) => setShippingAddress(e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                      disabled={isSubmitCheckingOut}
+                    />
+                  </div>
+
+                  {/* Phone Number */}
+                  <div className="flex flex-col gap-1.5">
+                    <label htmlFor="checkout-phone" className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                      Phone Number <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      id="checkout-phone"
+                      type="tel"
+                      required
+                      placeholder="e.g. +1 555-123-4567"
+                      value={contactPhone}
+                      onChange={(e) => setContactPhone(e.target.value)}
+                      className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                      disabled={isSubmitCheckingOut}
+                    />
+                  </div>
+
+                  {/* B2B Dealer Fields */}
+                  {isDealer && (
+                    <div className="grid grid-cols-2 gap-4">
+                      <div className="flex flex-col gap-1.5">
+                        <label htmlFor="checkout-city" className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                          City <span className="text-red-500">*</span>
+                        </label>
+                        <input
+                          id="checkout-city"
+                          type="text"
+                          required
+                          placeholder="City"
+                          value={city}
+                          onChange={(e) => setCity(e.target.value)}
+                          className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                          disabled={isSubmitCheckingOut}
+                        />
+                      </div>
+                      <div className="flex flex-col gap-1.5">
+                        <label htmlFor="checkout-country" className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                          Country
+                        </label>
+                        <input
+                          id="checkout-country"
+                          type="text"
+                          required
+                          placeholder="Country"
+                          value={country}
+                          onChange={(e) => setCountry(e.target.value)}
+                          className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                          disabled={isSubmitCheckingOut}
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Payment Method Badge */}
+                  <div className="bg-emerald-50/50 border border-emerald-100/50 p-4 rounded-xl flex items-center justify-between">
+                    <div>
+                      <h4 className="text-[10px] font-bold text-emerald-950 uppercase tracking-wide">Payment Option</h4>
+                      <p className="text-[9px] text-emerald-700/80 font-semibold mt-0.5">Cash on Delivery (Standard)</p>
+                    </div>
+                    <span className="text-[8px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded font-black uppercase tracking-wider">COD</span>
+                  </div>
+                </div>
+
+                {/* Footer */}
+                <div className="px-6 py-4 bg-gray-50 border-t border-gray-100 flex gap-3 justify-end">
+                  <button
+                    type="button"
+                    onClick={() => setCheckoutModalOpen(false)}
+                    className="px-5 py-2.5 rounded-xl font-semibold text-slate-500 hover:bg-gray-200 transition-colors"
+                    disabled={isSubmitCheckingOut}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-6 py-2.5 rounded-xl font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 hover:shadow-xl transition-all disabled:opacity-50"
+                    disabled={isSubmitCheckingOut}
+                  >
+                    {isSubmitCheckingOut ? 'Processing Order...' : `Place Order ($${((roster.length * 59.00) * 1.08).toFixed(2)})`}
+                  </button>
+                </div>
+              </form>
             </motion.div>
           </>
         )}

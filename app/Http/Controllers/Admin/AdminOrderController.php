@@ -26,7 +26,15 @@ class AdminOrderController extends Controller
      */
     public function show($id)
     {
-        $order = Order::with(['user', 'items'])->findOrFail($id);
+        $order = Order::with(['user', 'items.savedDesign'])->findOrFail($id);
+        
+        foreach ($order->items as $item) {
+            if ($item->savedDesign) {
+                $builderModel = \App\Models\BuilderModel::whereRaw('LOWER(name) = ?', [strtolower($item->savedDesign->model_name)])->first();
+                $item->model_url = $builderModel ? $builderModel->model_url : null;
+            }
+        }
+
         return view('admin.orders.show', compact('order'));
     }
 
