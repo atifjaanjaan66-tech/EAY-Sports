@@ -106,22 +106,92 @@ function createImageCanvas(imageUrl) {
   canvas.height = 512;
   const ctx = canvas.getContext('2d');
   ctx.clearRect(0, 0, 512, 512);
-  // placeholder: will be updated after image loads
-  ctx.fillStyle = 'rgba(200,200,200,0.3)';
-  ctx.fillRect(100, 100, 312, 312);
-  ctx.font = 'bold 40px Arial';
-  ctx.fillStyle = '#aaa';
-  ctx.textAlign = 'center';
-  ctx.fillText('LOADING...', 256, 270);
   return canvas;
 }
 
 // Image cache to avoid reloading
 const imageCache = {};
+const patternImageCache = {};
+const patternCanvasCache = {};
+
+function getImageCanvasSync(imageUrl) {
+  return imageCache[imageUrl] || null;
+}
+
+function getPatternCanvasSync(imageUrl, tintColor) {
+  const cacheKey = `${imageUrl}_${tintColor}`;
+  if (patternCanvasCache[cacheKey]) {
+    return patternCanvasCache[cacheKey];
+  }
+  
+  const img = patternImageCache[imageUrl];
+  if (img && img.complete) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 1024;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, 1024, 1024);
+    ctx.drawImage(img, 0, 0, 1024, 1024);
+    
+    try {
+      const imgData = ctx.getImageData(0, 0, 1024, 1024);
+      const data = imgData.data;
+      
+      // Determine background brightness from corner pixel (0,0)
+      const r0 = data[0];
+      const g0 = data[1];
+      const b0 = data[2];
+      const isBgWhite = (r0 + g0 + b0) / 3 > 127;
+      
+      const tint = new THREE.Color(tintColor);
+      const tr = Math.round(tint.r * 255);
+      const tg = Math.round(tint.g * 255);
+      const tb = Math.round(tint.b * 255);
+      
+      for (let i = 0; i < data.length; i += 4) {
+        const r = data[i];
+        const g = data[i+1];
+        const b = data[i+2];
+        const alpha = data[i+3];
+        
+        if (alpha === 0) continue;
+        
+        const val = (r + g + b) / 3;
+        
+        if (isBgWhite) {
+          // White is background (transparent), dark is pattern (tinted)
+          data[i+3] = Math.round(255 - val);
+          data[i] = tr;
+          data[i+1] = tg;
+          data[i+2] = tb;
+        } else {
+          // Black is background (transparent), light is pattern (tinted)
+          data[i+3] = val;
+          data[i] = tr;
+          data[i+1] = tg;
+          data[i+2] = tb;
+        }
+      }
+      ctx.putImageData(imgData, 0, 0);
+    } catch (e) {
+      console.error("Pattern processing error (possibly CORS or file://):", e);
+      // Fallback: draw image directly
+      ctx.clearRect(0, 0, 1024, 1024);
+      ctx.drawImage(img, 0, 0, 1024, 1024);
+    }
+    
+    patternCanvasCache[cacheKey] = canvas;
+    return canvas;
+  }
+  
+  return null;
+}
+
 function loadImageToCanvas(imageUrl) {
   return new Promise((resolve) => {
-    if (imageCache[imageUrl]) {
-      resolve(imageCache[imageUrl]);
+    const cached = getImageCanvasSync(imageUrl);
+    if (cached) {
+      resolve(cached);
       return;
     }
     const img = new Image();
@@ -154,6 +224,34 @@ function loadImageToCanvas(imageUrl) {
   });
 }
 
+function loadPatternToCanvas(imageUrl, tintColor) {
+  const cacheKey = `${imageUrl}_${tintColor}`;
+  return new Promise((resolve) => {
+    const cachedCanvas = getPatternCanvasSync(imageUrl, tintColor);
+    if (cachedCanvas) {
+      resolve(cachedCanvas);
+      return;
+    }
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      patternImageCache[imageUrl] = img;
+      const canvas = getPatternCanvasSync(imageUrl, tintColor);
+      resolve(canvas);
+    };
+    img.onerror = () => {
+      const canvas = document.createElement('canvas');
+      canvas.width = 512; canvas.height = 512;
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ff000033';
+      ctx.fillRect(0, 0, 512, 512);
+      resolve(canvas);
+    };
+    img.src = imageUrl;
+  });
+}
+
+
 // ─── LOADER ──────────────────────────────────────────────────────────────────
 const CoolLoader = memo(function CoolLoader() {
   const { progress } = useProgress();
@@ -177,7 +275,7 @@ const CoolLoader = memo(function CoolLoader() {
 })
 
 // ─── CAMERA CONTROLLER ───────────────────────────────────────────────────────
-const CameraController = memo(function CameraController({ mouseFollow }) {
+const CameraController = memo(function CameraController({ mouseFollow, isDragging }) {
   const { camera } = useThree();
   const controlsRef = useRef();
   useEffect(() => {
@@ -207,8 +305,141 @@ const CameraController = memo(function CameraController({ mouseFollow }) {
       window.removeEventListener('eay:export', onExport);
     };
   }, [camera]);
-  return <OrbitControls ref={controlsRef} enabled={!mouseFollow} minPolarAngle={Math.PI / 4} maxPolarAngle={Math.PI / 1.8} />;
+  return <OrbitControls ref={controlsRef} enabled={!mouseFollow && !isDragging} minPolarAngle={Math.PI / 4} maxPolarAngle={Math.PI / 1.8} />;
 })
+
+// ─── DECAL TRANSFORM HANDLES ─────────────────────────────────────────────────
+const DecalTransformHandles = ({ decal, updateDecal, setIsDraggingHandle }) => {
+  const [activeCorner, setActiveCorner] = React.useState(null);
+  
+  if (!decal || !decal.worldPoint || !decal.worldNormal) return null;
+
+  const point = new THREE.Vector3().fromArray(decal.worldPoint);
+  const normal = new THREE.Vector3().fromArray(decal.worldNormal);
+
+  const up = Math.abs(normal.y) < 0.95
+    ? new THREE.Vector3(0, 1, 0)
+    : new THREE.Vector3(1, 0, 0);
+  const right = new THREE.Vector3().crossVectors(up, normal).normalize();
+  const newUp = new THREE.Vector3().crossVectors(normal, right).normalize();
+  const m4 = new THREE.Matrix4().makeBasis(right, newUp, normal);
+  
+  const rotation = decal.rotation || 0;
+  const mRotation = new THREE.Matrix4().makeRotationZ(rotation);
+  m4.multiply(mRotation);
+
+  const basisX = new THREE.Vector3().setFromMatrixColumn(m4, 0).normalize();
+  const basisY = new THREE.Vector3().setFromMatrixColumn(m4, 1).normalize();
+
+  const sx = decal.decalScaleX !== undefined ? decal.decalScaleX : (decal.decalScale || 0.15);
+  const sy = decal.decalScaleY !== undefined ? decal.decalScaleY : (decal.decalScale || 0.15);
+
+  let actualSy = sy;
+  if (decal.type !== 'image' && decal.type !== 'pattern') {
+    actualSy = sy * 0.25;
+  }
+
+  const hw = sx / 2;
+  const hh = actualSy / 2;
+
+  const corners = [
+    { id: 'tl', signX: -1, signY: 1 },
+    { id: 'tr', signX: 1, signY: 1 },
+    { id: 'br', signX: 1, signY: -1 },
+    { id: 'bl', signX: -1, signY: -1 },
+  ];
+
+  const cornerPositions = corners.map(c => {
+    const pos = point.clone()
+      .add(basisX.clone().multiplyScalar(c.signX * hw))
+      .add(basisY.clone().multiplyScalar(c.signY * hh))
+      .add(normal.clone().multiplyScalar(0.02)); // push out slightly
+    return { ...c, pos };
+  });
+
+  const handlePointerDown = (e, cornerId) => {
+    e.stopPropagation();
+    e.target.setPointerCapture(e.pointerId);
+    setActiveCorner(cornerId);
+    setIsDraggingHandle(true);
+  };
+
+  const handlePointerMove = (e, cornerId) => {
+    if (activeCorner !== cornerId) return;
+    e.stopPropagation();
+
+    const plane = new THREE.Plane().setFromNormalAndCoplanarPoint(normal, point);
+    const intersect = new THREE.Vector3();
+    e.ray.intersectPlane(plane, intersect);
+    if (!intersect) return;
+
+    const offset = intersect.clone().sub(point);
+    
+    const newHw = Math.abs(offset.dot(basisX));
+    let newHh = Math.abs(offset.dot(basisY));
+
+    let newSx = Math.max(0.01, newHw * 2);
+    let newSy = Math.max(0.01, newHh * 2);
+
+    if (decal.type !== 'image' && decal.type !== 'pattern') {
+       newSy = newSy / 0.25;
+    }
+
+    updateDecal(decal.id, { decalScaleX: newSx, decalScaleY: newSy });
+  };
+
+  const handlePointerUp = (e) => {
+    if (!activeCorner) return;
+    e.stopPropagation();
+    e.target.releasePointerCapture(e.pointerId);
+    setActiveCorner(null);
+    setIsDraggingHandle(false);
+  };
+
+  const linePoints = [
+    cornerPositions[0].pos,
+    cornerPositions[1].pos,
+    cornerPositions[2].pos,
+    cornerPositions[3].pos,
+    cornerPositions[0].pos,
+  ];
+
+  const linePointsArray = new Float32Array(linePoints.flatMap(p => [p.x, p.y, p.z]));
+
+  return (
+    <group>
+      <line>
+        <bufferGeometry attach="geometry">
+          <bufferAttribute
+            attach="attributes-position"
+            array={linePointsArray}
+            count={5}
+            itemSize={3}
+          />
+        </bufferGeometry>
+        <lineBasicMaterial attach="material" color="#00b0f0" depthTest={false} linewidth={2} transparent opacity={0.8} />
+      </line>
+
+      {cornerPositions.map(c => (
+        <mesh
+          key={c.id}
+          position={c.pos}
+          onPointerDown={(e) => handlePointerDown(e, c.id)}
+          onPointerMove={(e) => handlePointerMove(e, c.id)}
+          onPointerUp={handlePointerUp}
+          onPointerOut={(e) => {
+             if (activeCorner === c.id) {
+                 // optionally handle pointer leaving the sphere if capture fails
+             }
+          }}
+        >
+          <sphereGeometry args={[0.02, 16, 16]} />
+          <meshBasicMaterial color="#00b0f0" depthTest={false} transparent opacity={0.9} />
+        </mesh>
+      ))}
+    </group>
+  );
+};
 
 // ─── MESH PART (handles color/pattern shaders) ──────────────────────────────
 const MeshPart = memo(function MeshPart({ node, state, finish, globalPattern }) {
@@ -226,22 +457,32 @@ const MeshPart = memo(function MeshPart({ node, state, finish, globalPattern }) 
       uPatternTexture: { value: whiteTex },
       uPatternType: { value: 0.0 }, // 0: none, 1: carbon, 2: camo, 3: dots
       uMinY: { value: 0 },
-      uMaxY: { value: 1 }
+      uMaxY: { value: 1 },
+      uPatternSize: { value: 0.2 },
+      uPatternOffset: { value: new THREE.Vector3(0, 0, 0) },
+      uPatternRotation: { value: 0.0 },
+      uPatternMinY: { value: 0.0 },
+      uPatternMaxY: { value: 1.0 },
+      uPatternMappingMode: { value: 0.0 }, // 0: Seamless UV, 1: Triplanar
+      uLocalMatrix: { value: node.matrix }
     };
 
     mat.onBeforeCompile = (shader) => {
       Object.assign(shader.uniforms, mat.userData.uniforms);
 
       shader.vertexShader = `
+        uniform mat4 uLocalMatrix;
         varying vec3 vLocalPos;
-        varying vec3 vLocalNormal;
+        varying vec3 vModelPos;
+        varying vec3 vModelNormal;
         varying vec2 vUv;
         ${shader.vertexShader}
       `.replace(
         `#include <begin_vertex>`,
         `#include <begin_vertex>
          vLocalPos = position;
-         vLocalNormal = normal;
+         vModelPos = (uLocalMatrix * vec4(position, 1.0)).xyz;
+         vModelNormal = normalize((uLocalMatrix * vec4(normal, 0.0)).xyz);
          vUv = uv;`
       );
 
@@ -256,8 +497,15 @@ const MeshPart = memo(function MeshPart({ node, state, finish, globalPattern }) 
         uniform vec3 uPatternColor;
         uniform sampler2D uPatternTexture;
         uniform float uPatternType;
+        uniform float uPatternSize;
+        uniform vec3 uPatternOffset;
+        uniform float uPatternRotation;
+        uniform float uPatternMinY;
+        uniform float uPatternMaxY;
+        uniform float uPatternMappingMode;
         varying vec3 vLocalPos;
-        varying vec3 vLocalNormal;
+        varying vec3 vModelPos;
+        varying vec3 vModelNormal;
         varying vec2 vUv;
 
         // Procedural Noise for Camo
@@ -296,25 +544,85 @@ const MeshPart = memo(function MeshPart({ node, state, finish, globalPattern }) 
         }
         finalColor += patStrength;
 
-        // 2. Mesh-Specific Custom Patterns
+         // 2. Mesh-Specific Custom Patterns
         if (uHasPattern > 0.5) {
-          vec3 blending = abs(normalize(vLocalNormal));
-          blending = pow(blending, vec3(16.0));
-          blending /= (blending.x + blending.y + blending.z);
+          // Normalize height coordinate
+          float heightT = (vLocalPos.y - uMinY) / (uMaxY - uMinY);
+          heightT = clamp(heightT, 0.0, 1.0);
+
+          // Calculate coverage mask with 0.05 soft edge
+          float lowerFade = smoothstep(uPatternMinY - 0.05, uPatternMinY + 0.05, heightT);
+          float upperFade = 1.0 - smoothstep(uPatternMaxY - 0.05, uPatternMaxY + 0.05, heightT);
+          float mask = clamp(lowerFade * upperFade, 0.0, 1.0);
+
+          float sRot = sin(uPatternRotation);
+          float cRot = cos(uPatternRotation);
+
+          vec4 patternSample;
+          if (uPatternMappingMode < 0.5) {
+            // 2D UV Mapping (Seamless continuous fabric): center-pivoted scale, offset, and rotation
+            vec2 mappedUv = vUv - vec2(0.5);
+            mappedUv = mappedUv / uPatternSize;
+            mappedUv = mappedUv + uPatternOffset.xy;
+            mappedUv = vec2(mappedUv.x * cRot - mappedUv.y * sRot, mappedUv.x * sRot + mappedUv.y * cRot);
+            mappedUv = mappedUv + vec2(0.5);
+            patternSample = texture2D(uPatternTexture, mappedUv);
+          } else if (uPatternMappingMode > 1.5) {
+            // 3D Cylindrical Mapping (3D Wrap around jersey center)
+            float angle = atan(vModelPos.z, vModelPos.x);
+            float u_cyl = angle * 0.3; // Reference radius of 0.3
+            float v_cyl = vModelPos.y;
+
+            vec2 mappedUv = vec2(u_cyl, v_cyl) / uPatternSize + uPatternOffset.xy;
+            mappedUv = vec2(mappedUv.x * cRot - mappedUv.y * sRot, mappedUv.x * sRot + mappedUv.y * cRot);
+
+            // Mipmapping seam boundary fix:
+            vec2 dx = dFdx(mappedUv);
+            vec2 dy = dFdy(mappedUv);
+            float maxDeriv = 1.5 / uPatternSize;
+            if (abs(dx.x) > maxDeriv) dx.x = 0.0;
+            if (abs(dy.x) > maxDeriv) dy.x = 0.0;
+
+            #if __VERSION__ >= 300
+            patternSample = textureGrad(uPatternTexture, mappedUv, dx, dy);
+            #else
+            patternSample = texture2D(uPatternTexture, mappedUv);
+            #endif
+          } else {
+            // 3D Triplanar mapping
+            // Rotate the coordinates to support rotation angle properly
+            vec3 rotatedPos = vModelPos;
+            rotatedPos = vec3(rotatedPos.x * cRot - rotatedPos.z * sRot, rotatedPos.y, rotatedPos.x * sRot + rotatedPos.z * cRot);
+
+            vec3 rotatedNormal = vModelNormal;
+            rotatedNormal = vec3(rotatedNormal.x * cRot - rotatedNormal.z * sRot, rotatedNormal.y, rotatedNormal.x * sRot + rotatedNormal.z * cRot);
+
+            vec3 blending = abs(normalize(rotatedNormal));
+
+            // Apply horizontal offset (uPatternOffset.x) to both X and Z projections for horizontal continuity
+            vec2 uvX = vec2(rotatedPos.z + uPatternOffset.x, rotatedPos.y + uPatternOffset.y) / uPatternSize;
+            vec2 uvY = vec2(rotatedPos.x + uPatternOffset.x, rotatedPos.z + uPatternOffset.y) / uPatternSize;
+            vec2 uvZ = vec2(rotatedPos.x + uPatternOffset.x, rotatedPos.y + uPatternOffset.y) / uPatternSize;
+
+            // Determine dominant axis to prevent fading
+            if (blending.x >= blending.y && blending.x >= blending.z) {
+              patternSample = texture2D(uPatternTexture, uvX);
+            } else if (blending.y >= blending.x && blending.y >= blending.z) {
+              patternSample = texture2D(uPatternTexture, uvY);
+            } else {
+              patternSample = texture2D(uPatternTexture, uvZ);
+            }
+          }
           
-          float scale = 6.0; 
-          vec4 xTex = texture2D(uPatternTexture, vLocalPos.yz * scale);
-          vec4 yTex = texture2D(uPatternTexture, vLocalPos.xz * scale);
-          vec4 zTex = texture2D(uPatternTexture, vLocalPos.xy * scale);
-          vec4 patternSample = xTex * blending.x + yTex * blending.y + zTex * blending.z;
+          float patVal = patternSample.r * mask;
           
           vec4 cornerSample = texture2D(uPatternTexture, vec2(0.01, 0.01));
           float isBgWhite = step(0.5, cornerSample.r);
           
           if (isBgWhite > 0.5) {
-            finalColor = mix(uPatternColor, finalColor, patternSample.r);
+            finalColor = mix(uPatternColor, finalColor, patVal);
           } else {
-            finalColor = mix(finalColor, uPatternColor, patternSample.r);
+            finalColor = mix(finalColor, uPatternColor, patVal);
           }
         }
         vec4 diffuseColor = vec4( finalColor, opacity );
@@ -333,6 +641,13 @@ const MeshPart = memo(function MeshPart({ node, state, finish, globalPattern }) 
     u.uColor1.value.set(state.grad1).convertSRGBToLinear();
     u.uColor2.value.set(state.grad2).convertSRGBToLinear();
     u.uPatternColor.value.set(state.pColor).convertSRGBToLinear();
+
+    u.uPatternSize.value = state.pSize || 0.2;
+    u.uPatternOffset.value.set(state.pOffsetX || 0.0, state.pOffsetY || 0.0, state.pOffsetZ || 0.0);
+    u.uPatternRotation.value = state.pRotation || 0.0;
+    u.uPatternMinY.value = state.pMinY === undefined ? 0.0 : state.pMinY;
+    u.uPatternMaxY.value = state.pMaxY === undefined ? 1.0 : state.pMaxY;
+    u.uPatternMappingMode.value = state.pMappingMode === undefined ? 0.0 : parseFloat(state.pMappingMode);
 
     node.geometry.computeBoundingBox();
     u.uMinY.value = node.geometry.boundingBox.min.y;
@@ -365,7 +680,7 @@ const MeshPart = memo(function MeshPart({ node, state, finish, globalPattern }) 
 
 // ─── MODEL (with DecalGeometry-based text system from script1.js) ────────────
 const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, selectedDecalId, setSelectedDecalId, updateDecal, removeDecal, finish, globalPattern, mouseFollow }) {
-  const { scene: rootScene, viewport } = useThree();
+  const { scene: rootScene, viewport, invalidate } = useThree();
   const { scene } = useGLTF(url);
   const clonedScene = useMemo(() => scene.clone(), [scene]);
   const decalMeshesRef = useRef({});
@@ -542,7 +857,7 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
       if (!targetMesh) return;
 
       // Version check — only recreate if something changed
-      const version = `${d.type}_${d.text}_${d.imageUrl || ''}_${d.worldPoint.join(',')}_${d.color}_${d.decalScale || 0.15}_${d.font}_${d.outline1Color}_${d.outline1Width}_${d.outline2Color}_${d.outline2Width}_${d.effect}_${d.effectIntensity}_${d.tail}_${d.v || 0}`;
+      const version = `${d.type}_${d.text}_${d.imageUrl || ''}_${d.worldPoint.join(',')}_${d.color}_${d.decalScale || 0.15}_${d.decalScaleX || 0}_${d.decalScaleY || 0}_${d.pFadeTop || 0}_${d.pFadeBottom || 0}_${d.pFadeLeft || 0}_${d.pFadeRight || 0}_${d.pFadeTopLeft || 0}_${d.pFadeTopRight || 0}_${d.pFadeBottomLeft || 0}_${d.pFadeBottomRight || 0}_${d.font}_${d.outline1Color}_${d.outline1Width}_${d.outline2Color}_${d.outline2Width}_${d.effect}_${d.effectIntensity}_${d.tail}_${d.v || 0}_${d.rotation || 0}`;
       const existing = decalMeshesRef.current[d.id];
       if (existing && existing.userData._v === version) return;
 
@@ -556,8 +871,23 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
       try {
         // Create texture canvas based on type
         let canvas;
-        if (d.type === 'image' && d.imageUrl) {
-          canvas = createImageCanvas(d.imageUrl);
+        let isCached = false;
+        if (d.type === 'pattern' && d.imageUrl) {
+          const cachedCanvas = getPatternCanvasSync(d.imageUrl, d.color);
+          if (cachedCanvas) {
+            canvas = cachedCanvas;
+            isCached = true;
+          } else {
+            canvas = createImageCanvas(d.imageUrl);
+          }
+        } else if (d.type === 'image' && d.imageUrl) {
+          const cachedCanvas = getImageCanvasSync(d.imageUrl);
+          if (cachedCanvas) {
+            canvas = cachedCanvas;
+            isCached = true;
+          } else {
+            canvas = createImageCanvas(d.imageUrl);
+          }
         } else {
           canvas = createTextCanvas(d);
         }
@@ -574,58 +904,148 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
         const right = new THREE.Vector3().crossVectors(up, normal).normalize();
         const newUp = new THREE.Vector3().crossVectors(normal, right).normalize();
         const m4 = new THREE.Matrix4().makeBasis(right, newUp, normal);
+        
+        // Apply decal rotation around its projection normal vector (Z-axis in basis coordinates)
+        const rotation = d.rotation || 0;
+        const mRotation = new THREE.Matrix4().makeRotationZ(rotation);
+        m4.multiply(mRotation);
+
         const orientation = new THREE.Euler().setFromRotationMatrix(m4);
 
-        const s = d.decalScale || 0.15;
-        const decalSize = d.type === 'image'
-          ? new THREE.Vector3(s, s, 0.3)
-          : new THREE.Vector3(s, s * 0.25, 0.3);
+        const sx = d.decalScaleX !== undefined ? d.decalScaleX : (d.decalScale || 0.15);
+        const sy = d.decalScaleY !== undefined ? d.decalScaleY : (d.decalScale || 0.15);
+        const decalSize = (d.type === 'image' || d.type === 'pattern')
+          ? new THREE.Vector3(sx, sy, 0.3)
+          : new THREE.Vector3(sx, sy * 0.25, 0.3);
+
         const geo = new DecalGeometry(targetMesh, point, orientation, decalSize);
-        const mat = new THREE.MeshBasicMaterial({
-          map: texture,
-          transparent: true,
-          depthTest: true,
-          depthWrite: false,
-          polygonOffset: true,
-          polygonOffsetFactor: -4,
-          polygonOffsetUnits: -4,
-        });
+
+        let mat;
+        if (d.type === 'pattern') {
+          mat = new THREE.ShaderMaterial({
+            uniforms: {
+              map: { value: texture },
+              uFadeTop: { value: d.pFadeTop || 0.0 },
+              uFadeBottom: { value: d.pFadeBottom || 0.0 },
+              uFadeLeft: { value: d.pFadeLeft || 0.0 },
+              uFadeRight: { value: d.pFadeRight || 0.0 },
+              uFadeTopLeft: { value: d.pFadeTopLeft || 0.0 },
+              uFadeTopRight: { value: d.pFadeTopRight || 0.0 },
+              uFadeBottomLeft: { value: d.pFadeBottomLeft || 0.0 },
+              uFadeBottomRight: { value: d.pFadeBottomRight || 0.0 },
+            },
+            vertexShader: `
+              varying vec2 vUv;
+              void main() {
+                vUv = uv;
+                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+              }
+            `,
+            fragmentShader: `
+              uniform sampler2D map;
+              uniform float uFadeTop;
+              uniform float uFadeBottom;
+              uniform float uFadeLeft;
+              uniform float uFadeRight;
+              uniform float uFadeTopLeft;
+              uniform float uFadeTopRight;
+              uniform float uFadeBottomLeft;
+              uniform float uFadeBottomRight;
+              varying vec2 vUv;
+              void main() {
+                vec4 texColor = texture2D(map, vUv);
+                float alpha = texColor.a;
+                
+                if (uFadeTop > 0.001) {
+                  alpha *= smoothstep(1.0, 1.0 - uFadeTop, vUv.y);
+                }
+                if (uFadeBottom > 0.001) {
+                  alpha *= smoothstep(0.0, uFadeBottom, vUv.y);
+                }
+                if (uFadeLeft > 0.001) {
+                  alpha *= smoothstep(0.0, uFadeLeft, vUv.x);
+                }
+                if (uFadeRight > 0.001) {
+                  alpha *= smoothstep(1.0, 1.0 - uFadeRight, vUv.x);
+                }
+                
+                if (uFadeTopLeft > 0.001) {
+                  float distTL = length(vUv - vec2(0.0, 1.0));
+                  alpha *= smoothstep(0.0, uFadeTopLeft, distTL);
+                }
+                if (uFadeTopRight > 0.001) {
+                  float distTR = length(vUv - vec2(1.0, 1.0));
+                  alpha *= smoothstep(0.0, uFadeTopRight, distTR);
+                }
+                if (uFadeBottomLeft > 0.001) {
+                  float distBL = length(vUv - vec2(0.0, 0.0));
+                  alpha *= smoothstep(0.0, uFadeBottomLeft, distBL);
+                }
+                if (uFadeBottomRight > 0.001) {
+                  float distBR = length(vUv - vec2(1.0, 0.0));
+                  alpha *= smoothstep(0.0, uFadeBottomRight, distBR);
+                }
+                
+                gl_FragColor = vec4(texColor.rgb, alpha);
+              }
+            `,
+            transparent: true,
+            depthTest: true,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -4,
+            polygonOffsetUnits: -4,
+          });
+        } else {
+          mat = new THREE.MeshBasicMaterial({
+            map: texture,
+            transparent: true,
+            depthTest: true,
+            depthWrite: false,
+            polygonOffset: true,
+            polygonOffsetFactor: -4,
+            polygonOffsetUnits: -4,
+          });
+        }
+
         const decalMesh = new THREE.Mesh(geo, mat);
         decalMesh.renderOrder = 999;
         decalMesh.userData._v = version;
         decalMesh.userData.decalId = d.id;
+
         rootScene.add(decalMesh);
         decalMeshesRef.current[d.id] = decalMesh;
 
         // For image decals: async load real image, then update texture
         if (d.type === 'image' && d.imageUrl) {
-          loadImageToCanvas(d.imageUrl).then(imgCanvas => {
-            if (decalMeshesRef.current[d.id] === decalMesh) {
-              texture.image = imgCanvas;
-              texture.needsUpdate = true;
-            }
-          });
+          if (!isCached) {
+            loadImageToCanvas(d.imageUrl).then(imgCanvas => {
+              if (decalMeshesRef.current[d.id] === decalMesh) {
+                texture.image = imgCanvas;
+                texture.needsUpdate = true;
+                invalidate();
+              }
+            });
+          }
+        } else if (d.type === 'pattern' && d.imageUrl) {
+          if (!isCached) {
+            loadPatternToCanvas(d.imageUrl, d.color).then(imgCanvas => {
+              if (decalMeshesRef.current[d.id] === decalMesh) {
+                texture.image = imgCanvas;
+                texture.needsUpdate = true;
+                invalidate();
+              }
+            });
+          }
         }
       } catch (err) {
         console.error('DecalGeometry error:', err);
       }
     });
-  }, [decals, meshes, rootScene]);
+    invalidate();
+  }, [decals, meshes, rootScene, invalidate]);
 
   // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      Object.values(decalMeshesRef.current).forEach(m => {
-        rootScene.remove(m);
-        m.geometry.dispose();
-        m.material.dispose();
-      });
-      decalMeshesRef.current = {};
-    };
-  }, [rootScene]);
-
-  // Explicitly cleanup decal GPU memory when component unmounts
-  // We DO NOT dispose of the main scene geometries because they are cached by useGLTF
   useEffect(() => {
     return () => {
       Object.values(decalMeshesRef.current).forEach(m => {
@@ -648,6 +1068,7 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
 
 // ─── MAIN VIEWER ─────────────────────────────────────────────────────────────
 const ModelViewer = memo(({ modelUrl, meshStates, onMeshesDetected, decals, selectedDecalId, setSelectedDecalId, updateDecal, removeDecal, globalPattern, materialFinish, lightingPreset, mouseFollow }) => {
+  const [isDraggingHandle, setIsDraggingHandle] = React.useState(false);
   const selectedDecal = decals.find(d => d.id === selectedDecalId);
 
   return (
@@ -683,16 +1104,56 @@ const ModelViewer = memo(({ modelUrl, meshStates, onMeshesDetected, decals, sele
             >
               <div className="flex items-center gap-0.5 bg-white rounded-full shadow-lg border border-gray-100 px-1 py-0.5" style={{ whiteSpace: 'nowrap', pointerEvents: 'auto' }}>
                 <button
-                  onClick={(ev) => { ev.stopPropagation(); updateDecal(selectedDecalId, { decalScale: Math.max(0.03, (selectedDecal.decalScale || 0.15) - 0.02) }); }}
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    const scale = selectedDecal.decalScale || 0.15;
+                    const nextScale = Math.max(0.01, scale - 0.02);
+                    const ratio = nextScale / scale;
+                    const updates = { decalScale: nextScale };
+                    if (selectedDecal.decalScaleX !== undefined) {
+                      updates.decalScaleX = selectedDecal.decalScaleX * ratio;
+                    }
+                    if (selectedDecal.decalScaleY !== undefined) {
+                      updates.decalScaleY = selectedDecal.decalScaleY * ratio;
+                    }
+                    updateDecal(selectedDecalId, updates);
+                  }}
+                  title="Decrease Size"
                   className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-[#00b0f0]/10 text-[#00b0f0] text-[11px] font-bold transition-colors"
                 >−</button>
                 <button
-                  onClick={(ev) => { ev.stopPropagation(); updateDecal(selectedDecalId, { decalScale: (selectedDecal.decalScale || 0.15) + 0.02 }); }}
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    const scale = selectedDecal.decalScale || 0.15;
+                    const nextScale = scale + 0.02;
+                    const ratio = nextScale / scale;
+                    const updates = { decalScale: nextScale };
+                    if (selectedDecal.decalScaleX !== undefined) {
+                      updates.decalScaleX = selectedDecal.decalScaleX * ratio;
+                    }
+                    if (selectedDecal.decalScaleY !== undefined) {
+                      updates.decalScaleY = selectedDecal.decalScaleY * ratio;
+                    }
+                    updateDecal(selectedDecalId, updates);
+                  }}
+                  title="Increase Size"
                   className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-[#00b0f0]/10 text-[#00b0f0] text-[11px] font-bold transition-colors"
                 >+</button>
                 <div className="w-px h-3 bg-gray-200" />
                 <button
+                  onClick={(ev) => { ev.stopPropagation(); updateDecal(selectedDecalId, { rotation: (selectedDecal.rotation || 0) - 15 * Math.PI / 180 }); }}
+                  title="Rotate Counter-Clockwise"
+                  className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-[#00b0f0]/10 text-[#00b0f0] text-[11px] font-bold transition-colors"
+                >⟲</button>
+                <button
+                  onClick={(ev) => { ev.stopPropagation(); updateDecal(selectedDecalId, { rotation: (selectedDecal.rotation || 0) + 15 * Math.PI / 180 }); }}
+                  title="Rotate Clockwise"
+                  className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-[#00b0f0]/10 text-[#00b0f0] text-[11px] font-bold transition-colors"
+                >⟳</button>
+                <div className="w-px h-3 bg-gray-200" />
+                <button
                   onClick={(ev) => { ev.stopPropagation(); removeDecal(selectedDecalId); }}
+                  title="Remove Layer"
                   className="w-5 h-5 flex items-center justify-center rounded-full hover:bg-red-50 text-red-400 text-[10px] transition-colors"
                 >✕</button>
               </div>
@@ -701,8 +1162,17 @@ const ModelViewer = memo(({ modelUrl, meshStates, onMeshesDetected, decals, sele
 
           <Environment preset={lightingPreset || "city"} />
           <ContactShadows position={[0, -1.5, 0]} opacity={0.4} scale={15} blur={2.5} far={4} />
+
+          {selectedDecal && selectedDecal.worldPoint && (
+            <DecalTransformHandles
+              decal={selectedDecal}
+              updateDecal={updateDecal}
+              setIsDraggingHandle={setIsDraggingHandle}
+            />
+          )}
+
         </Suspense>
-        <CameraController mouseFollow={mouseFollow} />
+        <CameraController mouseFollow={mouseFollow} isDragging={isDraggingHandle} />
       </Canvas>
     </div>
   );
