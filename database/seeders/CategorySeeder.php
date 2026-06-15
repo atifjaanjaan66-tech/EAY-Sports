@@ -9,66 +9,90 @@ class CategorySeeder extends Seeder
 {
     public function run(): void
     {
+        Category::query()->delete();
         $categoriesData = [
             [
-                'name' => 'Jerseys',
-                'slug' => 'jerseys',
+                'name' => 'BASEBALL',
                 'subcategories' => [
-                    ['name' => 'Pro Performance', 'slug' => 'pro-performance'],
-                    ['name' => 'Match Jerseys', 'slug' => 'match-jerseys'],
-                    ['name' => 'Practice Gear', 'slug' => 'practice-gear'],
+                    'FULL BUTTON JERSEYS',
+                    'CREW NECK JERSEYS',
+                    'PANTS',
+                    'CAGE JECKETS',
+                    'SOCKS',
                 ]
             ],
             [
-                'name' => 'T-Shirts',
-                'slug' => 't-shirts',
+                'name' => 'SOFTBALL',
                 'subcategories' => [
-                    ['name' => 'Elite Training', 'slug' => 'elite-training'],
-                    ['name' => 'Compression', 'slug' => 'compression'],
-                    ['name' => 'Casual Tees', 'slug' => 'casual-tees'],
+                    'TWO BUTTON JERSEYS',
+                    'CREW NECK JERSEYS',
+                    'KNICKERS PANTS',
+                    'CAPS',
+                    'SHORTS',
                 ]
             ],
             [
-                'name' => 'Hoodies',
-                'slug' => 'hoodies',
+                'name' => 'SPORTS WEARS',
                 'subcategories' => [
-                    ['name' => 'Team Pullovers', 'slug' => 'team-pullovers'],
-                    ['name' => 'Zip Hoodies', 'slug' => 'zip-hoodies'],
-                    ['name' => 'Warm-up Fleece', 'slug' => 'warm-up-fleece'],
+                    'HODIES',
+                    'SLEEVELESS HODIES',
+                    'HODIES SHIRTS ( SHOTING SHIRTS)',
+                    'PULL OVERS',
+                    'POLO SHIRTS',
+                    'V NECKS',
+                    'TRACK SUITS',
+                    'SWEAT SHIRTS',
                 ]
             ],
             [
-                'name' => 'Shorts',
-                'slug' => 'shorts',
+                'name' => 'AMERICAN FOOTBALL',
                 'subcategories' => [
-                    ['name' => 'Performance Shorts', 'slug' => 'performance-shorts'],
-                    ['name' => 'Compression Underwear', 'slug' => 'compression-underwear'],
-                    ['name' => 'Training Shorts', 'slug' => 'training-shorts'],
+                    'JERSEY',
+                    'PANTS',
                 ]
             ],
             [
-                'name' => 'Tracksuits',
-                'slug' => 'tracksuits',
+                'name' => 'BASKETBALL',
                 'subcategories' => [
-                    ['name' => 'Active Jackets', 'slug' => 'active-jackets'],
-                    ['name' => 'Jogger Pants', 'slug' => 'jogger-pants'],
-                    ['name' => 'Warm-up Suits', 'slug' => 'warm-up-suits'],
+                    'TOPS',
+                    'SHORTS',
                 ]
             ],
             [
-                'name' => 'Accessories',
-                'slug' => 'accessories',
+                'name' => 'SOCCER',
                 'subcategories' => [
-                    ['name' => 'Goalkeeper Gloves', 'slug' => 'goalkeeper-gloves'],
-                    ['name' => 'Team Caps', 'slug' => 'team-caps'],
-                    ['name' => 'Sports Socks', 'slug' => 'sports-socks'],
+                    'JERSEYS',
+                    'SHORTS',
+                ]
+            ],
+            [
+                'name' => 'VOLLEYBALL',
+                'subcategories' => [
+                    'JERSEY',
+                    'SHORTS',
+                    'SLEEVELESS TOPS',
+                ]
+            ],
+            [
+                'name' => 'ICE HOCKEY',
+                'subcategories' => [
+                    'JERSEYS',
+                ]
+            ],
+            [
+                'name' => 'LACROSSE',
+                'subcategories' => [
+                    'JERSEY',
+                    'SHORTS',
+                    'TANK TOPS',
+                    'SKORTS',
                 ]
             ]
         ];
 
         foreach ($categoriesData as $cat) {
             $parent = Category::updateOrCreate(
-                ['slug' => $cat['slug']],
+                ['slug' => \Illuminate\Support\Str::slug($cat['name'])],
                 [
                     'name' => $cat['name'],
                     'parent_id' => null,
@@ -76,11 +100,11 @@ class CategorySeeder extends Seeder
                 ]
             );
 
-            foreach ($cat['subcategories'] as $sub) {
+            foreach ($cat['subcategories'] as $subName) {
                 Category::updateOrCreate(
-                    ['slug' => $sub['slug']],
+                    ['slug' => \Illuminate\Support\Str::slug($cat['name'] . ' ' . $subName)],
                     [
-                        'name' => $sub['name'],
+                        'name' => $subName,
                         'parent_id' => $parent->id,
                         'status' => true
                     ]

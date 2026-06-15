@@ -279,9 +279,9 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden bg-[#4338CA] border-t border-white/10 overflow-hidden"
+            className="md:hidden bg-[#4338CA] border-t border-white/10"
           >
-            <div className="px-4 py-6 space-y-2">
+            <div data-lenis-prevent="true" className="px-4 py-6 space-y-2 overflow-y-auto max-h-[calc(100dvh-80px)] pb-10">
               {navLinks.filter(l => l.name !== 'Custom Builder' && l.name !== 'Contact').map((link) => {
                 if (link.name === 'Products') {
                   return (

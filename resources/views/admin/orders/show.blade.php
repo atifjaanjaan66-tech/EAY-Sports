@@ -153,16 +153,19 @@
                                                     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
                                                     renderer.setSize(container.clientWidth, container.clientHeight);
                                                     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                                                    renderer.outputEncoding = THREE.sRGBEncoding;
+                                                    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                                                    renderer.toneMappingExposure = 1.0;
                                                     container.appendChild(renderer.domElement);
 
-                                                    const ambientLight = new THREE.AmbientLight('#ffffff', 0.85);
+                                                    const ambientLight = new THREE.AmbientLight('#ffffff', 0.6);
                                                     scene.add(ambientLight);
 
-                                                    const dirLight1 = new THREE.DirectionalLight('#ffffff', 0.85);
+                                                    const dirLight1 = new THREE.DirectionalLight('#ffffff', 0.6);
                                                     dirLight1.position.set(5, 8, 5);
                                                     scene.add(dirLight1);
 
-                                                    const dirLight2 = new THREE.DirectionalLight('#ffffff', 0.35);
+                                                    const dirLight2 = new THREE.DirectionalLight('#ffffff', 0.2);
                                                     dirLight2.position.set(-5, 5, -5);
                                                     scene.add(dirLight2);
 
@@ -346,12 +349,16 @@
                                                                 const right = new THREE.Vector3().crossVectors(up, normal).normalize();
                                                                 const newUp = new THREE.Vector3().crossVectors(normal, right).normalize();
                                                                 const m4 = new THREE.Matrix4().makeBasis(right, newUp, normal);
+                                                                const rotation = d.rotation || 0;
+                                                                const mRotation = new THREE.Matrix4().makeRotationZ(rotation);
+                                                                m4.multiply(mRotation);
                                                                 const orientation = new THREE.Euler().setFromRotationMatrix(m4);
                                                                 
-                                                                const s = d.decalScale || 0.15;
-                                                                const decalSize = d.type === 'image'
-                                                                    ? new THREE.Vector3(s, s, 0.3)
-                                                                    : new THREE.Vector3(s, s * 0.25, 0.3);
+                                                                const sx = d.decalScaleX !== undefined ? d.decalScaleX : (d.decalScale || 0.15);
+                                                                const sy = d.decalScaleY !== undefined ? d.decalScaleY : (d.decalScale || 0.15);
+                                                                const decalSize = (d.type === 'image' || d.type === 'pattern')
+                                                                    ? new THREE.Vector3(sx, sy, 0.3)
+                                                                    : new THREE.Vector3(sx, sy * 0.25, 0.3);
                                                                     
                                                                 const DecalGeo = THREE.DecalGeometry || window.DecalGeometry;
                                                                 const geo = new DecalGeo(targetMesh, point, orientation, decalSize);
