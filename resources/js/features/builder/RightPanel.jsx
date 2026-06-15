@@ -1045,7 +1045,7 @@ const CheckoutRosterTab = ({ roster, setRoster, onCheckout }) => {
           <button onClick={() => setIsPersonalized(!isPersonalized)} className={`w-10 h-5 rounded-full relative transition-all duration-300 ${isPersonalized ? 'bg-blue-600' : 'bg-gray-300'}`}><div className={`absolute top-1 w-3 h-3 bg-white rounded-full transition-all duration-300 ${isPersonalized ? 'left-6' : 'left-1'}`} /></button>
         </div>
       </div>
-      <div className="flex-1 overflow-y-auto p-4 py-12 space-y-3 right-scroll" data-lenis-prevent>
+      <div className="flex-1 overflow-y-auto h-[calc(100%-10rem)] p-4 py-12 space-y-3 right-scroll" data-lenis-prevent>
         {roster.map((row, index) => (
           <div key={row.id} className="bg-white rounded-none border border-gray-50 p-3 relative group">
             <div className="flex items-center gap-3">

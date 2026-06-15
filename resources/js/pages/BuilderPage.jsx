@@ -55,6 +55,23 @@ export const BuilderPage = ({ id, dynamicDesigns }) => {
     }
   }, [dispatch]);
 
+  // Handle Global Reset for Colors
+  useEffect(() => {
+    const handleResetAllColors = () => {
+      dispatch(setPrimaryColor('#ffffff'));
+      dispatch(setPrimaryIsGrad(false));
+      dispatch(setPrimaryColor2('#ffffff'));
+      dispatch(setSecondaryColor('#ffffff'));
+      dispatch(setSecondaryIsGrad(false));
+      dispatch(setSecondaryColor2('#ffffff'));
+      dispatch(setThirdColor('#ffffff'));
+      dispatch(setThirdIsGrad(false));
+      dispatch(setThirdColor2('#ffffff'));
+    };
+    window.addEventListener('eay:resetAll', handleResetAllColors);
+    return () => window.removeEventListener('eay:resetAll', handleResetAllColors);
+  }, [dispatch]);
+
   // Load the correct design whenever the URL :id changes
   useEffect(() => {
     if (currentId) {

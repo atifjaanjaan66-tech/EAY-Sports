@@ -71,14 +71,11 @@ const Builder = memo(() => {
           else if (m.display.includes('Front')) type = 'Front';
           else if (m.display.includes('Back')) type = 'Back';
 
-          const colorKey = design.mapping[type] || design.mapping['Body'] || 'primary';
-          const config = initialColors[colorKey];
-
           resetStates[meshId] = {
-            color: config.color,
-            isGrad: config.isGrad,
-            grad1: config.color2,
-            grad2: config.color,
+            color: '#ffffff',
+            isGrad: false,
+            grad1: '#ffffff',
+            grad2: '#ffffff',
             pColor: '#ffffff',
             pUrl: null
           };
