@@ -75,7 +75,8 @@ export const BuilderPage = ({ id, dynamicDesigns }) => {
   // Load the correct design whenever the URL :id changes
   useEffect(() => {
     if (currentId) {
-      const design = availableDesigns.find(d => d.id === currentId);
+      const decodedId = decodeURIComponent(currentId);
+      const design = availableDesigns.find(d => d.id === decodedId || d.name.toUpperCase() === decodedId.toUpperCase());
       if (design) {
         dispatch(setSelectedDesign(design));
       }

@@ -39,7 +39,7 @@ Route::get('/api/products/search', [ProductController::class, 'search'])->name('
 
 Route::get('/product-details/{id}', [ProductController::class, 'show'])->name('product-details');
 
-Route::get('/builder/{id?}', [BuilderController::class, 'index'])->name('builder');
+Route::get('/builder/{id?}', [BuilderController::class, 'index'])->where('id', '.*')->name('builder');
 
 Route::get('/dealer-locator', [DealerLocatorController::class, 'index'])->name('dealer-locator');
 
