@@ -142,8 +142,11 @@
                         <div class="mb-0">
                             <label for="gallery_images" class="form-label fw-medium">Gallery Images</label>
                             <input class="form-control @error('gallery_images.*') is-invalid @enderror" type="file" id="gallery_images" name="gallery_images[]" accept="image/*" multiple>
-                            <div class="form-text">You can select multiple images.</div>
+                            <div class="form-text">You can select multiple images. You will see their preview below instantly.</div>
                             @error('gallery_images.*')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                            
+                            <!-- New upload live preview container -->
+                            <div class="d-flex flex-wrap gap-3 mt-3" id="new-gallery-previews"></div>
                         </div>
                     </div>
                 </div>
@@ -233,7 +236,7 @@
                 fetch(`{{ route('admin.products.check-slug') }}?slug=${encodeURIComponent(slug)}`)
                     .then(response => response.json())
                     .then(data => {
-                        slugInput.value = data.slug; // Update with proper slugified format
+                        slugInput.value = data.slug;
                         if (data.exists) {
                             feedback.innerHTML = '<span class="text-danger"><i class="bi bi-x-circle"></i> Slug already exists!</span>';
                             slugInput.classList.add('is-invalid');
@@ -249,7 +252,135 @@
                     .catch(err => {
                         feedback.innerHTML = '<span class="text-danger">Error checking slug.</span>';
                     });
-            }, 500); // 500ms debounce
+            }, 500);
+        }
+
+        // ── Featured Image Instant Preview ──────────────────────
+        const featuredInput = document.getElementById('featured_image');
+        if (featuredInput) {
+            // Create preview container after the input
+            let featuredPreview = document.getElementById('featured-image-preview');
+            if (!featuredPreview) {
+                featuredPreview = document.createElement('div');
+                featuredPreview.id = 'featured-image-preview';
+                featuredPreview.className = 'mt-2';
+                featuredInput.parentNode.insertBefore(featuredPreview, featuredInput.nextSibling);
+            }
+
+            featuredInput.addEventListener('change', function() {
+                featuredPreview.innerHTML = '';
+                if (this.files && this.files[0]) {
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        featuredPreview.innerHTML = `
+                            <img src="${e.target.result}" alt="Featured Preview" class="img-thumbnail rounded shadow-sm" style="max-height: 150px; border: 2px solid #4F46E5;">
+                            <div class="text-muted small mt-1"><i class="bi bi-info-circle me-1"></i>Preview — will be saved on submit</div>
+                        `;
+                    };
+                    reader.readAsDataURL(this.files[0]);
+                }
+            });
+        }
+
+        // ── Gallery Images: Live Preview with Drag-to-Reorder ───
+        const galleryImagesInput = document.getElementById('gallery_images');
+        const newPreviewsContainer = document.getElementById('new-gallery-previews');
+        let fileList = []; // Track files in their reordered sequence
+
+        if (galleryImagesInput && newPreviewsContainer) {
+            galleryImagesInput.addEventListener('change', function() {
+                newPreviewsContainer.innerHTML = '';
+                fileList = Array.from(this.files);
+                renderPreviews();
+            });
+        }
+
+        function renderPreviews() {
+            newPreviewsContainer.innerHTML = '';
+            fileList.forEach((file, index) => {
+                if (!file.type.startsWith('image/')) return;
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const wrapper = document.createElement('div');
+                    wrapper.className = 'position-relative gallery-new-img';
+                    wrapper.setAttribute('draggable', 'true');
+                    wrapper.dataset.index = index;
+                    wrapper.style.cssText = 'cursor: grab; user-select: none; width: 90px; height: 110px; display: inline-block;';
+
+                    wrapper.innerHTML = `
+                        <img src="${e.target.result}" alt="Preview" class="img-thumbnail rounded shadow-sm" style="height: 90px; width: 90px; object-fit: cover; border: 2px dashed #4F46E5; transition: border-color 0.2s;">
+                        <div class="position-absolute bottom-0 start-0 end-0 bg-dark bg-opacity-50 text-white text-center rounded-bottom py-0.5" style="pointer-events: none; font-size: 9px;">
+                            <i class="bi bi-arrows-move"></i> #${index + 1}
+                        </div>
+                        <button type="button" class="btn btn-sm btn-danger position-absolute top-0 start-100 translate-middle rounded-circle p-1 d-flex align-items-center justify-content-center z-2 shadow-sm remove-new-img" data-idx="${index}" style="width: 22px; height: 22px;">
+                            <i class="bi bi-x"></i>
+                        </button>
+                    `;
+
+                    // Drag events for reorder
+                    wrapper.addEventListener('dragstart', handleDragStart);
+                    wrapper.addEventListener('dragover', handleDragOver);
+                    wrapper.addEventListener('drop', handleDrop);
+                    wrapper.addEventListener('dragend', handleDragEnd);
+
+                    newPreviewsContainer.appendChild(wrapper);
+                };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        // Drag-to-reorder logic for new previews
+        let dragSrcIndex = null;
+
+        function handleDragStart(e) {
+            dragSrcIndex = parseInt(this.dataset.index);
+            this.style.opacity = '0.4';
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragOver(e) {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = 'move';
+            this.querySelector('img').style.borderColor = '#10b981';
+        }
+
+        function handleDrop(e) {
+            e.preventDefault();
+            const dropIndex = parseInt(this.dataset.index);
+            if (dragSrcIndex !== null && dragSrcIndex !== dropIndex) {
+                // Reorder the fileList array
+                const [moved] = fileList.splice(dragSrcIndex, 1);
+                fileList.splice(dropIndex, 0, moved);
+                rebuildFileInput();
+                renderPreviews();
+            }
+            this.querySelector('img').style.borderColor = '#4F46E5';
+        }
+
+        function handleDragEnd(e) {
+            this.style.opacity = '1';
+            document.querySelectorAll('.gallery-new-img img').forEach(img => {
+                img.style.borderColor = '#4F46E5';
+            });
+        }
+
+        // Remove individual image from preview & file list
+        newPreviewsContainer.addEventListener('click', function(e) {
+            const removeBtn = e.target.closest('.remove-new-img');
+            if (removeBtn) {
+                const idx = parseInt(removeBtn.dataset.idx);
+                fileList.splice(idx, 1);
+                rebuildFileInput();
+                renderPreviews();
+            }
+        });
+
+        // Rebuild the actual file input with reordered files using DataTransfer
+        function rebuildFileInput() {
+            const dt = new DataTransfer();
+            fileList.forEach(f => dt.items.add(f));
+            galleryImagesInput.files = dt.files;
         }
     });
 </script>

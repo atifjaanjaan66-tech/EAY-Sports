@@ -189,29 +189,42 @@
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-medium">Gallery Images</label>
+                            <label class="form-label fw-medium">Gallery Images (Drag to Reorder Sequence)</label>
+                            
+                            <input type="hidden" name="gallery_order" id="gallery_order" value="{{ implode(',', $product->images->pluck('id')->toArray()) }}">
+
                             @if ($product->images->count() > 0)
-                                <div class="d-flex flex-wrap gap-2 mb-3" id="gallery-container">
+                                <div class="d-flex flex-wrap gap-3 mb-3" id="gallery-container">
                                     @foreach ($product->images as $image)
-                                        <div class="position-relative gallery-img-wrapper" id="img-{{ $image->id }}">
+                                        <div class="position-relative gallery-img-wrapper" id="img-{{ $image->id }}" draggable="true" style="cursor: grab; user-select: none;">
                                             <img src="{{ asset('storage/' . $image->image_path) }}" alt="Gallery Image"
-                                                class="img-thumbnail"
-                                                style="height: 80px; width: 80px; object-fit: cover;">
+                                                class="img-thumbnail rounded shadow-sm"
+                                                style="height: 90px; width: 90px; object-fit: cover; border: 2px solid #e2e8f0; transition: border-color 0.2s;">
+                                            <div class="position-absolute bottom-0 start-0 end-0 bg-dark bg-opacity-50 text-white text-[9px] text-center rounded-bottom py-0.5 drag-handle" style="pointer-events: none; font-size: 9px;">
+                                                <i class="bi bi-arrows-move"></i> Move
+                                            </div>
                                             <button type="button"
-                                                class="btn btn-sm btn-danger position-absolute top-0 start-100 translate-middle rounded-circle p-1 d-flex align-items-center justify-content-center delete-gallery-img z-2"
-                                                data-id="{{ $image->id }}" style="width: 24px; height: 24px;">
+                                                class="btn btn-sm btn-danger position-absolute top-0 start-100 translate-middle rounded-circle p-1 d-flex align-items-center justify-content-center delete-gallery-img z-2 shadow-sm"
+                                                data-id="{{ $image->id }}" style="width: 22px; height: 22px;">
                                                 <i class="bi bi-x"></i>
                                             </button>
                                         </div>
                                     @endforeach
                                 </div>
                             @endif
-                            <input class="form-control @error('gallery_images.*') is-invalid @enderror" type="file"
-                                id="gallery_images" name="gallery_images[]" accept="image/*" multiple>
-                            <div class="form-text">Upload additional images to the gallery.</div>
-                            @error('gallery_images.*')
-                                <div class="invalid-feedback">{{ $message }}</div>
-                            @enderror
+
+                            <div class="mb-3">
+                                <label for="gallery_images" class="form-label fw-medium text-muted small">Add New Images to Gallery</label>
+                                <input class="form-control @error('gallery_images.*') is-invalid @enderror" type="file"
+                                    id="gallery_images" name="gallery_images[]" accept="image/*" multiple>
+                                <div class="form-text">Upload additional images. You will see their preview below instantly.</div>
+                                @error('gallery_images.*')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <!-- New upload live preview container -->
+                            <div class="d-flex flex-wrap gap-3 mt-3" id="new-gallery-previews"></div>
                         </div>
                     </div>
                 </div>
@@ -321,7 +334,170 @@
                 }, 500);
             }
 
-            // Gallery Image Deletion
+            // Drag and Drop reordering logic for gallery images
+            const container = document.getElementById('gallery-container');
+            const orderInput = document.getElementById('gallery_order');
+
+            if (container) {
+                let dragEl = null;
+
+                function updateOrder() {
+                    const ids = [...container.querySelectorAll('.gallery-img-wrapper')].map(el => el.id.replace('img-', ''));
+                    orderInput.value = ids.join(',');
+                }
+
+                container.addEventListener('dragstart', function(e) {
+                    const target = e.target.closest('.gallery-img-wrapper');
+                    if (target) {
+                        dragEl = target;
+                        e.dataTransfer.effectAllowed = 'move';
+                        setTimeout(() => target.classList.add('opacity-50'), 0);
+                    }
+                });
+
+                container.addEventListener('dragend', function(e) {
+                    if (dragEl) {
+                        dragEl.classList.remove('opacity-50');
+                        dragEl = null;
+                        updateOrder();
+                    }
+                });
+
+                container.addEventListener('dragover', function(e) {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    const target = e.target.closest('.gallery-img-wrapper');
+                    if (target && target !== dragEl) {
+                        const rect = target.getBoundingClientRect();
+                        const next = (e.clientX - rect.left) / (rect.right - rect.left) > 0.5;
+                        container.insertBefore(dragEl, next ? target.nextSibling : target);
+                    }
+                });
+            }
+
+            // ── Featured Image Instant Preview ──────────────────────
+            const featuredInput = document.getElementById('featured_image');
+            if (featuredInput) {
+                featuredInput.addEventListener('change', function() {
+                    // Find existing preview image and update it, or create one
+                    let previewContainer = document.getElementById('featured-image-preview');
+                    if (!previewContainer) {
+                        previewContainer = document.createElement('div');
+                        previewContainer.id = 'featured-image-preview';
+                        previewContainer.className = 'mt-2';
+                        featuredInput.parentNode.insertBefore(previewContainer, featuredInput.nextSibling);
+                    }
+                    previewContainer.innerHTML = '';
+                    if (this.files && this.files[0]) {
+                        const reader = new FileReader();
+                        reader.onload = function(e) {
+                            previewContainer.innerHTML = `
+                                <img src="${e.target.result}" alt="Featured Preview" class="img-thumbnail rounded shadow-sm" style="max-height: 150px; border: 2px solid #4F46E5;">
+                                <div class="text-muted small mt-1"><i class="bi bi-info-circle me-1"></i>New preview — will replace current on save</div>
+                            `;
+                        };
+                        reader.readAsDataURL(this.files[0]);
+                    }
+                });
+            }
+
+            // ── Gallery New Uploads: Live Preview with Drag-to-Reorder ───
+            const galleryImagesInput = document.getElementById('gallery_images');
+            const newPreviewsContainer = document.getElementById('new-gallery-previews');
+            let newFileList = [];
+
+            if (galleryImagesInput && newPreviewsContainer) {
+                galleryImagesInput.addEventListener('change', function() {
+                    newPreviewsContainer.innerHTML = '';
+                    newFileList = Array.from(this.files);
+                    renderNewPreviews();
+                });
+            }
+
+            function renderNewPreviews() {
+                newPreviewsContainer.innerHTML = '';
+                newFileList.forEach((file, index) => {
+                    if (!file.type.startsWith('image/')) return;
+
+                    const reader = new FileReader();
+                    reader.onload = function(e) {
+                        const wrapper = document.createElement('div');
+                        wrapper.className = 'position-relative gallery-new-img';
+                        wrapper.setAttribute('draggable', 'true');
+                        wrapper.dataset.index = index;
+                        wrapper.style.cssText = 'cursor: grab; user-select: none; width: 90px; height: 110px; display: inline-block;';
+
+                        wrapper.innerHTML = `
+                            <img src="${e.target.result}" alt="Preview" class="img-thumbnail rounded shadow-sm" style="height: 90px; width: 90px; object-fit: cover; border: 2px dashed #4F46E5; transition: border-color 0.2s;">
+                            <div class="position-absolute bottom-0 start-0 end-0 bg-dark bg-opacity-50 text-white text-center rounded-bottom py-0.5" style="pointer-events: none; font-size: 9px;">
+                                <i class="bi bi-arrows-move"></i> New #${index + 1}
+                            </div>
+                            <button type="button" class="btn btn-sm btn-danger position-absolute top-0 start-100 translate-middle rounded-circle p-1 d-flex align-items-center justify-content-center z-2 shadow-sm remove-new-img" data-idx="${index}" style="width: 22px; height: 22px;">
+                                <i class="bi bi-x"></i>
+                            </button>
+                        `;
+
+                        wrapper.addEventListener('dragstart', handleNewDragStart);
+                        wrapper.addEventListener('dragover', handleNewDragOver);
+                        wrapper.addEventListener('drop', handleNewDrop);
+                        wrapper.addEventListener('dragend', handleNewDragEnd);
+
+                        newPreviewsContainer.appendChild(wrapper);
+                    };
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            let newDragSrcIndex = null;
+
+            function handleNewDragStart(e) {
+                newDragSrcIndex = parseInt(this.dataset.index);
+                this.style.opacity = '0.4';
+                e.dataTransfer.effectAllowed = 'move';
+            }
+            function handleNewDragOver(e) {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                this.querySelector('img').style.borderColor = '#10b981';
+            }
+            function handleNewDrop(e) {
+                e.preventDefault();
+                const dropIndex = parseInt(this.dataset.index);
+                if (newDragSrcIndex !== null && newDragSrcIndex !== dropIndex) {
+                    const [moved] = newFileList.splice(newDragSrcIndex, 1);
+                    newFileList.splice(dropIndex, 0, moved);
+                    rebuildNewFileInput();
+                    renderNewPreviews();
+                }
+                this.querySelector('img').style.borderColor = '#4F46E5';
+            }
+            function handleNewDragEnd(e) {
+                this.style.opacity = '1';
+                document.querySelectorAll('.gallery-new-img img').forEach(img => {
+                    img.style.borderColor = '#4F46E5';
+                });
+            }
+
+            // Remove individual new upload
+            if (newPreviewsContainer) {
+                newPreviewsContainer.addEventListener('click', function(e) {
+                    const removeBtn = e.target.closest('.remove-new-img');
+                    if (removeBtn) {
+                        const idx = parseInt(removeBtn.dataset.idx);
+                        newFileList.splice(idx, 1);
+                        rebuildNewFileInput();
+                        renderNewPreviews();
+                    }
+                });
+            }
+
+            function rebuildNewFileInput() {
+                const dt = new DataTransfer();
+                newFileList.forEach(f => dt.items.add(f));
+                galleryImagesInput.files = dt.files;
+            }
+
+            // Gallery Image Deletion (existing saved images)
             const deleteButtons = document.querySelectorAll('.delete-gallery-img');
             deleteButtons.forEach(button => {
                 button.addEventListener('click', function() {
@@ -340,6 +516,7 @@
                             .then(data => {
                                 if (data.success) {
                                     wrapper.remove();
+                                    updateOrder();
                                 } else {
                                     alert('Failed to delete image.');
                                 }
@@ -354,3 +531,4 @@
         });
     </script>
 @endsection
+

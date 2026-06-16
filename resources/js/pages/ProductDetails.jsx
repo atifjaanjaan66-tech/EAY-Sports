@@ -119,7 +119,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
             transition={{ duration: 0.5 }}
             className="w-full lg:w-1/2 flex flex-col gap-4 lg:sticky lg:top-28"
           >
-            <div className="w-full aspect-[4/5] rounded-2xl overflow-hidden bg-white shadow-lg shadow-indigo-100/50 border border-slate-100 group relative cursor-crosshair">
+            <div className="w-full aspect-[4/5] rounded-2xl overflow-hidden bg-white shadow-lg shadow-indigo-100/50 border border-slate-100 group relative cursor-crosshair p-6 flex items-center justify-center">
               <AnimatePresence mode="wait">
                 <motion.img 
                   key={activeImage}
@@ -129,19 +129,19 @@ export const ProductDetails = ({ id, onNavigate }) => {
                   transition={{ duration: 0.3 }}
                   src={productImages[activeImage] || productImages[0]} 
                   alt="Product" 
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-700"
                 />
               </AnimatePresence>
             </div>
             {/* Thumbnails */}
-            <div className="grid grid-cols-3 gap-4">
+            <div className={`grid gap-3 ${productImages.length > 4 ? 'grid-cols-5' : productImages.length > 3 ? 'grid-cols-4' : 'grid-cols-3'}`} style={{ maxHeight: '200px', overflowY: productImages.length > 10 ? 'auto' : 'visible' }}>
               {productImages.map((img, idx) => (
                 <button 
                   key={idx}
                   onClick={() => setActiveImage(idx)}
-                  className={`aspect-square rounded-xl overflow-hidden border-2 transition-all duration-300 ${activeImage === idx ? `border-[${COLORS.primary}] shadow-lg ring-4 ring-indigo-50` : 'border-transparent opacity-60 hover:opacity-100'}`}
+                  className={`aspect-square rounded-xl overflow-hidden border-2 transition-all duration-300 bg-slate-50/50 p-2 flex items-center justify-center ${activeImage === idx ? `border-[${COLORS.primary}] shadow-lg ring-4 ring-indigo-50` : 'border-transparent opacity-60 hover:opacity-100'}`}
                 >
-                  <img src={img} alt={`Thumbnail ${idx}`} className="w-full h-full object-cover" />
+                  <img src={img} alt={`Thumbnail ${idx}`} className="w-full h-full object-contain" />
                 </button>
               ))}
             </div>

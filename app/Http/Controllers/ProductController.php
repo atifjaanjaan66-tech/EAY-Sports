@@ -119,15 +119,21 @@ class ProductController extends Controller
 
         if ($product) {
             $images = collect();
-            if ($product->featured_image) {
-                $images->push('/storage/' . $product->featured_image);
+            $featuredPath = $product->featured_image ? '/storage/' . $product->featured_image : null;
+            if ($featuredPath) {
+                $images->push($featuredPath);
             }
             foreach ($product->images as $img) {
-                $images->push('/storage/' . $img->image_path);
+                $galleryPath = '/storage/' . $img->image_path;
+                // Avoid duplicating the featured image if it also exists in gallery
+                if ($galleryPath !== $featuredPath) {
+                    $images->push($galleryPath);
+                }
             }
             if ($images->isEmpty()) {
                 $images->push('https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=800&h=1000&fit=crop&q=80');
             }
+
 
             $cat = $product->categories->first();
             $mappedProduct = [
