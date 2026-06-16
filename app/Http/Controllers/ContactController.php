@@ -28,10 +28,22 @@ class ContactController extends Controller
             'email' => 'required|email|max:255',
             'subject' => 'required|string|max:255',
             'message' => 'required|string|max:5000',
+        ],[
+            'name.required' => 'Please enter your name.',
+            'email.required' => 'Please enter your email.',
+            'subject.required' => 'Please enter your subject.',
+            'message.required' => 'Please enter your message.',
+            'email.email' => 'Please enter a valid email address.',
+            'subject.max' => 'Subject cannot exceed 255 characters.',
+            'message.max' => 'Message cannot exceed 5000 characters.',
+            'name.max' => 'Name cannot exceed 255 characters.',
         ]);
-
         // 1. Store in Database
         $query = ContactQuery::create($validated);
+
+        // 1. Store in Database
+        
+
 
         // 2. Send email to Admin(s)
         try {

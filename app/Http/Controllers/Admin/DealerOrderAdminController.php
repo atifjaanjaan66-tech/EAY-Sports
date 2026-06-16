@@ -35,24 +35,28 @@ class DealerOrderAdminController extends Controller
             }
         }
 
-        return view('admin.dealer-orders.show', compact('order'));
+        $statuses = \App\Models\OrderStatus::all();
+
+        return view('admin.dealer-orders.show', compact('order', 'statuses'));
     }
 
     /**
-     * Update B2B wholesale order delivery status.
+     * Update B2B wholesale order delivery status and admin notes.
      */
     public function updateStatus(Request $request, $id)
     {
         $request->validate([
-            'status' => ['required', 'in:pending,confirmed,processing,shipped,delivered,cancelled'],
+            'status' => ['required', 'string', 'exists:order_statuses,name'],
+            'admin_note' => ['nullable', 'string'],
         ]);
 
         $order = DealerOrder::findOrFail($id);
         
         $order->update([
             'status' => $request->status,
+            'admin_note' => $request->admin_note,
         ]);
 
-        return redirect()->back()->with('success', "Order status successfully updated to '{$request->status}'!");
+        return redirect()->back()->with('success', "Order successfully updated!");
     }
 }

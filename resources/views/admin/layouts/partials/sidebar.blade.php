@@ -92,6 +92,26 @@
             Retail Orders
         </a>
 
+        @php $activeOrderStatus = request()->routeIs('admin.order-statuses.*'); @endphp
+        <a href="#orderStatusSubmenu" data-bs-toggle="collapse"
+            class="nav-link d-flex align-items-center justify-content-between {{ $activeOrderStatus ? 'active' : 'collapsed' }}"
+            aria-expanded="{{ $activeOrderStatus ? 'true' : 'false' }}">
+            <div><i class="bi bi-list-stars me-2"></i> Order Statuses</div>
+            <i class="bi bi-chevron-down" style="font-size: 0.8rem;"></i>
+        </a>
+        <div class="collapse {{ $activeOrderStatus ? 'show' : '' }}" id="orderStatusSubmenu">
+            <div class="nav flex-column ms-3 ps-3 border-start border-white-50">
+                <a href="{{ route('admin.order-statuses.index') }}"
+                    class="nav-link small py-1 {{ request()->routeIs('admin.order-statuses.index') ? 'active' : '' }}">
+                    View All
+                </a>
+                <a href="{{ route('admin.order-statuses.create') }}"
+                    class="nav-link small py-1 {{ request()->routeIs('admin.order-statuses.create') ? 'active' : '' }}">
+                    Add New
+                </a>
+            </div>
+        </div>
+
         @php 
             $activeHomeSettings = request()->routeIs('admin.banners.*') || request()->routeIs('admin.showcase-videos.*') || request()->routeIs('admin.home-categories.*'); 
         @endphp

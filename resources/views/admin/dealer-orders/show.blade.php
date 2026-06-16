@@ -8,6 +8,7 @@
     <!-- Three.js Libraries for 3D Preview -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/RGBELoader.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/DecalGeometry.js"></script>
 
@@ -153,6 +154,7 @@
                                                     const meshStates = @json($item->savedDesign->design_data['meshStates'] ?? []);
                                                     const decals = @json($item->savedDesign->design_data['decals'] ?? []);
                                                     const materialFinish = '{{ $item->savedDesign->design_data['materialFinish'] ?? 'matte' }}';
+                                                    const lightingPreset = '{{ $item->savedDesign->design_data['lightingPreset'] ?? 'city' }}';
 
                                                     const scene = new THREE.Scene();
                                                     scene.background = new THREE.Color('#eef2f3');
@@ -163,18 +165,49 @@
                                                     const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
                                                     renderer.setSize(container.clientWidth, container.clientHeight);
                                                     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+                                                    renderer.outputEncoding = THREE.sRGBEncoding;
+                                                    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+                                                    renderer.toneMappingExposure = 0.85;
                                                     container.appendChild(renderer.domElement);
 
-                                                    const ambientLight = new THREE.AmbientLight('#ffffff', 0.85);
+                                                    // Load HDRi Environment Map to match builder lighting/coloration perfectly
+                                                    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+                                                    pmremGenerator.compileEquirectangularShader();
+
+                                                    const presetUrls = {
+                                                        city: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/potsdamer_platz_1k.hdr',
+                                                        sunset: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/venice_sunset_1k.hdr',
+                                                        dawn: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/kiara_1_dawn_1k.hdr',
+                                                        night: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/glowing_passage_out_1k.hdr',
+                                                        warehouse: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/empty_warehouse_01_1k.hdr',
+                                                        forest: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/forest_slope_1k.hdr',
+                                                        apartment: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/shanghai_bund_1k.hdr',
+                                                        studio: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/studio_small_03_1k.hdr',
+                                                        park: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/rooftop_night_1k.hdr',
+                                                        lobby: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/morning_sanitary_landfill_1k.hdr'
+                                                    };
+
+                                                    const hdriUrl = presetUrls[lightingPreset] || presetUrls.city;
+
+                                                    new THREE.RGBELoader().load(hdriUrl, function(texture) {
+                                                        const envMap = pmremGenerator.fromEquirectangular(texture).texture;
+                                                        scene.environment = envMap;
+                                                        texture.dispose();
+                                                        pmremGenerator.dispose();
+                                                    });
+
+                                                    const ambientLight = new THREE.AmbientLight('#ffffff', lightingPreset === 'night' ? 0.1 : 0.4);
                                                     scene.add(ambientLight);
 
-                                                    const dirLight1 = new THREE.DirectionalLight('#ffffff', 0.85);
-                                                    dirLight1.position.set(5, 8, 5);
-                                                    scene.add(dirLight1);
+                                                    const spotLight = new THREE.SpotLight('#ffffff', lightingPreset === 'studio' ? 1.5 : 0.8);
+                                                    spotLight.position.set(10, 15, 10);
+                                                    spotLight.angle = 0.3;
+                                                    spotLight.penumbra = 1;
+                                                    scene.add(spotLight);
 
-                                                    const dirLight2 = new THREE.DirectionalLight('#ffffff', 0.35);
-                                                    dirLight2.position.set(-5, 5, -5);
-                                                    scene.add(dirLight2);
+                                                    const dirLight = new THREE.DirectionalLight('#ffffff', lightingPreset === 'night' ? 0.05 : 0.3);
+                                                    dirLight.position.set(-5, 5, -5);
+                                                    scene.add(dirLight);
 
                                                     const controls = new THREE.OrbitControls(camera, renderer.domElement);
                                                     controls.enableDamping = true;
@@ -532,26 +565,37 @@
         <div class="col-lg-4">
             <!-- Status Update -->
             <div class="card border-0 shadow-sm rounded-3 bg-white p-4 mb-4">
-                <h5 class="fw-bold border-bottom pb-3 mb-4 text-dark uppercase tracking-wide">Production Status</h5>
+                <h5 class="fw-bold border-bottom pb-3 mb-4 text-dark uppercase tracking-wide">Production Status & Notes</h5>
                 
                 <form action="{{ route('admin.dealer-orders.updateStatus', $order->id) }}" method="POST" class="space-y-4">
                     @csrf
                     <div class="mb-3">
                         <label class="form-label text-xs font-bold text-muted uppercase">Set Delivery Stage</label>
                         <select name="status" class="form-select rounded-xl py-2.5 px-3 border-slate-200 cursor-pointer fw-semibold text-dark">
-                            <option value="pending" {{ $order->status === 'pending' ? 'selected' : '' }}>Pending Approval</option>
-                            <option value="confirmed" {{ $order->status === 'confirmed' ? 'selected' : '' }}>Confirmed (Ready)</option>
-                            <option value="processing" {{ $order->status === 'processing' ? 'selected' : '' }}>Processing (Tailoring)</option>
-                            <option value="shipped" {{ $order->status === 'shipped' ? 'selected' : '' }}>Shipped (In Transit)</option>
-                            <option value="delivered" {{ $order->status === 'delivered' ? 'selected' : '' }}>Delivered</option>
-                            <option value="cancelled" {{ $order->status === 'cancelled' ? 'selected' : '' }}>Cancelled</option>
+                            @foreach($statuses as $status)
+                                <option value="{{ $status->name }}" {{ strtolower($order->status) === strtolower($status->name) ? 'selected' : '' }}>
+                                    {{ $status->name }}
+                                </option>
+                            @endforeach
+                            @if($order->status && !$statuses->contains('name', $order->status))
+                                <option value="{{ $order->status }}" selected>{{ $order->status }}</option>
+                            @endif
                         </select>
                         @error('status')
                             <p class="text-xs text-danger mt-1">{{ $message }}</p>
                         @enderror
                     </div>
+
+                    <div class="mb-3">
+                        <label for="admin_note" class="form-label text-xs font-bold text-muted uppercase">Admin Internal Note</label>
+                        <textarea id="admin_note" name="admin_note" rows="4" class="form-control rounded-xl border-slate-200 p-3 text-sm" placeholder="Write internal processing notes here (visible to admin only)...">{{ old('admin_note', $order->admin_note) }}</textarea>
+                        @error('admin_note')
+                            <p class="text-xs text-danger mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
                     <button type="submit" class="btn btn-primary w-100 py-2.5 fw-bold d-flex align-items-center justify-content-center gap-1 shadow-sm">
-                        <i class="bi bi-arrow-repeat fs-5"></i> Update Production Stage
+                        <i class="bi bi-save fs-5"></i> Save Changes
                     </button>
                 </form>
             </div>

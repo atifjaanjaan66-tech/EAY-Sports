@@ -162,12 +162,13 @@ export const builderSlice = createSlice({
       state.refreshKey += 1;
     },
     loadSavedDesignData: (state, action) => {
-      const { meshStates, decals, globalPattern, materialFinish, lightingPreset } = action.payload;
+      const { meshStates, decals, globalPattern, materialFinish, lightingPreset, roster } = action.payload;
       if (meshStates) state.meshStates = meshStates;
       if (decals) state.decals = decals;
       if (globalPattern !== undefined) state.globalPattern = globalPattern;
       if (materialFinish !== undefined) state.materialFinish = materialFinish;
       if (lightingPreset !== undefined) state.lightingPreset = lightingPreset;
+      if (roster) state.roster = roster;
     }
   },
 });

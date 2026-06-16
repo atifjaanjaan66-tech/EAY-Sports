@@ -19,7 +19,7 @@ class ProductSeeder extends Seeder
                 'description' => 'Our premium Pro Performance Jersey is designed for athletes who demand the best. Made with advanced moisture-wicking fabric, this jersey keeps you cool and dry during intense activity.',
                 'price' => 49.99,
                 'featured_image' => null,
-                'category_slug' => 'jerseys',
+                'category_slug' => 'baseball-full-button-jerseys',
             ],
             [
                 'title' => 'Elite Training T-Shirt',
@@ -29,7 +29,7 @@ class ProductSeeder extends Seeder
                 'description' => 'Premium elite training shirt optimized for heavy athletics and gym exercises with dry-fit cooling panels.',
                 'price' => 29.99,
                 'featured_image' => null,
-                'category_slug' => 't-shirts',
+                'category_slug' => 'sports-wears-polo-shirts',
             ],
             [
                 'title' => 'Premium Team Hoodie',
@@ -39,7 +39,7 @@ class ProductSeeder extends Seeder
                 'description' => 'Stay warm with this heavy duty premium team pullover fleece hoodie featuring front storage pouches and custom drawstrings.',
                 'price' => 79.99,
                 'featured_image' => null,
-                'category_slug' => 'hoodies',
+                'category_slug' => 'sports-wears-hodies',
             ],
             [
                 'title' => 'Athletic Performance Shorts',
@@ -49,7 +49,7 @@ class ProductSeeder extends Seeder
                 'description' => 'Breathable, ultra-lightweight training shorts built to allow maximum range of motion for sprints and squats.',
                 'price' => 34.99,
                 'featured_image' => null,
-                'category_slug' => 'shorts',
+                'category_slug' => 'lacrosse-shorts',
             ],
             [
                 'title' => 'Complete Tracksuit Set',
@@ -59,7 +59,7 @@ class ProductSeeder extends Seeder
                 'description' => 'Full jogger tracksuit set containing dynamic warm-up fleece zip jacket and matching tapered utility pants.',
                 'price' => 129.99,
                 'featured_image' => null,
-                'category_slug' => 'tracksuits',
+                'category_slug' => 'sports-wears-track-suits',
             ],
             [
                 'title' => 'Sports Cap Collection',
@@ -69,7 +69,7 @@ class ProductSeeder extends Seeder
                 'description' => 'A structured classic curved sports cap with laser-perforated back vents and quick-adjustable strap.',
                 'price' => 19.99,
                 'featured_image' => null,
-                'category_slug' => 'accessories',
+                'category_slug' => 'softball-caps',
             ],
             [
                 'title' => 'Classic Sports Jersey',
@@ -79,7 +79,7 @@ class ProductSeeder extends Seeder
                 'description' => 'Durable match day jersey built with robust stitching and custom athletic side mesh extensions.',
                 'price' => 54.99,
                 'featured_image' => null,
-                'category_slug' => 'jerseys',
+                'category_slug' => 'softball-two-button-jerseys',
             ],
             [
                 'title' => 'Compression Training Shirt',
@@ -89,7 +89,7 @@ class ProductSeeder extends Seeder
                 'description' => 'High tension athletic compression top designed to stabilize core muscles and improve local blood flow.',
                 'price' => 39.99,
                 'featured_image' => null,
-                'category_slug' => 't-shirts',
+                'category_slug' => 'sports-wears-polo-shirts',
             ],
             [
                 'title' => 'Custom Zip Hoodie',
@@ -99,7 +99,7 @@ class ProductSeeder extends Seeder
                 'description' => 'Super soft custom cotton warmups featuring zip closures and deep interior media storage pockets.',
                 'price' => 89.99,
                 'featured_image' => null,
-                'category_slug' => 'hoodies',
+                'category_slug' => 'sports-wears-hodies',
             ],
             [
                 'title' => 'Football Training Shorts',
@@ -109,7 +109,7 @@ class ProductSeeder extends Seeder
                 'description' => 'High durability training shorts engineered with side mesh vents to guarantee peak breathability.',
                 'price' => 24.99,
                 'featured_image' => null,
-                'category_slug' => 'shorts',
+                'category_slug' => 'lacrosse-shorts',
             ],
             [
                 'title' => 'Pro Goalkeeper Gloves',
@@ -119,17 +119,18 @@ class ProductSeeder extends Seeder
                 'description' => 'Elite soccer goalkeeper gloves with extra thick latex palms for exceptional control and wrist support strap.',
                 'price' => 44.99,
                 'featured_image' => null,
-                'category_slug' => 'accessories',
+                'category_slug' => 'softball-caps',
             ],
             [
                 'title' => 'Team Training Top',
+                'slug' => 'team-training-top',
                 'slug' => 'team-training-top',
                 'sku' => 'TEM-TEE-012',
                 'short_description' => 'Official Pre-Match Jersey',
                 'description' => 'Highly breathable, lightweight pre-match training top with official contrast panel styling details.',
                 'price' => 34.99,
                 'featured_image' => null,
-                'category_slug' => 't-shirts',
+                'category_slug' => 'sports-wears-polo-shirts',
             ],
         ];
 

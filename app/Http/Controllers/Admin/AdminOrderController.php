@@ -35,24 +35,28 @@ class AdminOrderController extends Controller
             }
         }
 
-        return view('admin.orders.show', compact('order'));
+        $statuses = \App\Models\OrderStatus::all();
+
+        return view('admin.orders.show', compact('order', 'statuses'));
     }
 
     /**
-     * Update storefront customer order delivery status.
+     * Update storefront customer order delivery status and admin notes.
      */
     public function updateStatus(Request $request, $id)
     {
         $request->validate([
-            'status' => ['required', 'in:Processing,Shipped,Delivered,Cancelled'],
+            'status' => ['required', 'string', 'exists:order_statuses,name'],
+            'admin_note' => ['nullable', 'string'],
         ]);
 
         $order = Order::findOrFail($id);
         
         $order->update([
             'status' => $request->status,
+            'admin_note' => $request->admin_note,
         ]);
 
-        return redirect()->back()->with('success', "Order status successfully updated to '{$request->status}'!");
+        return redirect()->back()->with('success', "Order successfully updated!");
     }
 }

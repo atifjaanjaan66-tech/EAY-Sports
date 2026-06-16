@@ -9,23 +9,6 @@ import {
 } from 'lucide-react'
 import { SPACING } from '../config/theme'
 
-/* ─── DATA ─────────────────────────────────── */
-const ALL_PRODUCTS = [
-  { id: 1,  name: 'Pro Performance Jersey',     category: 'BASEBALL',     subcategory: 'FULL BUTTON JERSEYS', price: 49.99,  rating: 4.4, reviews: 234, badge: 'Best Seller', customizable: true,  colors: ['#1D4ED8','#DC2626','#16A34A'], sizes: ['S','M','L','XL'], image: 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=400&h=400&fit=crop&q=80' },
-  { id: 2,  name: 'Elite Training T-Shirt',     category: 'SOFTBALL',   subcategory: 'TWO BUTTON JERSEYS', price: 29.99,  rating: 4.3, reviews: 189, badge: null,           customizable: true,  colors: ['#FFFFFF','#1e293b','#DC2626'], sizes: ['S','M','L','XL','XXL'], image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop&q=80' },
-  { id: 3,  name: 'Premium Team Hoodie',        category: 'SPORTS WEARS',    subcategory: 'HODIES', price: 79.99,  rating: 4.3, reviews: 156, badge: null,           customizable: true,  colors: ['#374151','#4F46E5','#16A34A'], sizes: ['M','L','XL'], image: 'https://images.unsplash.com/photo-1556821840-3a63f15732ce?w=400&h=400&fit=crop&q=80' },
-  { id: 4,  name: 'Athletic Performance Shorts',category: 'AMERICAN FOOTBALL',     subcategory: 'PANTS', price: 34.99,  rating: 4.3, reviews: 298, badge: null,           customizable: true,  colors: ['#1D4ED8','#1e293b','#DC2626'], sizes: ['S','M','L','XL'], image: 'https://images.unsplash.com/photo-1591195853828-11db59a44f43?w=400&h=400&fit=crop&q=80' },
-  { id: 5,  name: 'Complete Tracksuit Set',     category: 'SPORTS WEARS', subcategory: 'TRACK SUITS', price: 129.99, rating: 4.3, reviews: 167, badge: 'Premium',      customizable: true,  colors: ['#1e293b','#4F46E5'], sizes: ['S','M','L','XL','XXL'], image: 'https://images.unsplash.com/photo-1571945153237-4929e783af4a?w=400&h=400&fit=crop&q=80' },
-  { id: 6,  name: 'Sports Cap Collection',      category: 'SOFTBALL',subcategory: 'CAPS', price: 19.99,  rating: 4.3, reviews: 421, badge: null,           customizable: false, colors: ['#FFFFFF','#1e293b','#DC2626'], sizes: ['One Size'], image: 'https://images.unsplash.com/photo-1588850561407-ed78c282e89b?w=400&h=400&fit=crop&q=80' },
-  { id: 7,  name: 'Classic Sports Jersey',      category: 'BASKETBALL',    subcategory: 'TOPS', price: 54.99,  rating: 4.3, reviews: 312, badge: null,           customizable: true,  colors: ['#1D4ED8','#DC2626'], sizes: ['S','M','L','XL'], image: 'https://images.unsplash.com/photo-1529904898663-e9ae7c3d0a94?w=400&h=400&fit=crop&q=80' },
-  { id: 8,  name: 'Compression Training Shirt', category: 'SPORTS WEARS',   subcategory: 'POLO SHIRTS', price: 39.99,  rating: 4.3, reviews: 245, badge: null,           customizable: true,  colors: ['#1e293b','#374151'], sizes: ['S','M','L','XL','XXL'], image: 'https://images.unsplash.com/photo-1583743814966-8936f5b7be1a?w=400&h=400&fit=crop&q=80' },
-  { id: 9,  name: 'Custom Zip Hoodie',          category: 'SPORTS WEARS',    subcategory: 'HODIES', price: 89.99,  rating: 4.7, reviews: 98,  badge: 'New',          customizable: true,  colors: ['#374151','#DC2626','#FFFFFF'], sizes: ['S','M','L','XL'], image: 'https://images.unsplash.com/photo-1620799140408-edc6dcb6d633?w=400&h=400&fit=crop&q=80' },
-  { id: 10, name: 'Football Training Shorts',   category: 'SOCCER',     subcategory: 'SHORTS', price: 24.99,  rating: 4.1, reviews: 178, badge: null,           customizable: false, colors: ['#1D4ED8','#16A34A','#1e293b'], sizes: ['S','M','L','XL'], image: 'https://images.unsplash.com/photo-1571945153237-4929e783af4a?w=400&h=400&fit=crop&q=80' },
-  { id: 11, name: 'Pro Goalkeeper Gloves',      category: 'ICE HOCKEY',subcategory: 'JERSEYS', price: 44.99,  rating: 4.5, reviews: 89,  badge: 'Best Seller',  customizable: false, colors: ['#1e293b','#DC2626'], sizes: ['S','M','L','XL'], image: 'https://images.unsplash.com/photo-1529904898663-e9ae7c3d0a94?w=400&h=400&fit=crop&q=80' },
-  { id: 12, name: 'Team Training Top',          category: 'LACROSSE',   subcategory: 'JERSEY', price: 34.99,  rating: 4.2, reviews: 203, badge: null,           customizable: true,  colors: ['#4F46E5','#DC2626','#16A34A'], sizes: ['S','M','L','XL','XXL'], image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop&q=80' },
-]
-
-const CATEGORIES   = ['All', 'BASEBALL', 'SOFTBALL', 'SPORTS WEARS', 'AMERICAN FOOTBALL', 'BASKETBALL', 'SOCCER', 'VOLLEYBALL', 'ICE HOCKEY', 'LACROSSE']
 const SORT_OPTIONS = ['Featured', 'Price: Low to High', 'Price: High to Low', 'Top Rated', 'Most Reviews']
 
 
@@ -186,38 +169,37 @@ const FilterSidebar = memo(({
 
 /* ─── MAIN EXPORT (page content only) ────── */
 export const Products = ({ onNavigate }) => {
-  const { products = [], filters = {} } = usePage().props
-  const activeProducts = products.length > 0 ? products : ALL_PRODUCTS
+  const { products = [], filters = {}, categories = [] } = usePage().props
   const searchParams = new URLSearchParams(window.location.search)
   const categoryParam = searchParams.get('category')
   const subcategoryParam = searchParams.get('subcategory')
 
-  const [activeCategory, setActiveCategory] = useState('All')
+  const [activeCategory, setActiveCategory] = useState('all')
 
   // Sync category param with activeCategory state
   useEffect(() => {
     if (categoryParam) {
-      const matched = CATEGORIES.find(c => c.toLowerCase() === categoryParam.toLowerCase())
+      const matched = categories.find(c => c.slug.toLowerCase() === categoryParam.toLowerCase())
       if (matched) {
-        setActiveCategory(matched)
+        setActiveCategory(matched.slug)
       } else {
-        setActiveCategory('All')
+        setActiveCategory('all')
       }
     } else {
-      setActiveCategory('All')
+      setActiveCategory('all')
     }
-  }, [categoryParam])
+  }, [categoryParam, categories])
 
   const [isSearching, setIsSearching] = useState(false)
 
-  const handleCategoryClick = useCallback((cat) => {
+  const handleCategoryClick = useCallback((catSlug) => {
     setIsSearching(true)
     const params = new URLSearchParams(window.location.search)
-    if (cat === 'All') {
+    if (catSlug === 'all') {
       params.delete('category')
       params.delete('subcategory')
     } else {
-      params.set('category', cat.toLowerCase())
+      params.set('category', catSlug)
       params.delete('subcategory') // clear subcategory when category changes
     }
     router.visit(`/products?${params.toString()}`, { 
@@ -244,6 +226,28 @@ export const Products = ({ onNavigate }) => {
   
   const [currentPage, setCurrentPage]       = useState(1)
   const ITEMS_PER_PAGE = 10
+
+  // Sync state when filters change externally (e.g. from search overlay or direct navigations)
+  useEffect(() => {
+    if (filters.search !== undefined) {
+      setSearchQuery(filters.search || '')
+    }
+  }, [filters.search])
+
+  useEffect(() => {
+    if (filters.price_max !== undefined) {
+      setPriceRange(Number(filters.price_max) || 200)
+    }
+  }, [filters.price_max])
+
+  useEffect(() => {
+    if (filters.sort !== undefined) {
+      setSortBy(
+        filters.sort === 'low_high' ? 'Price: Low to High' :
+        filters.sort === 'high_low' ? 'Price: High to Low' : 'Featured'
+      )
+    }
+  }, [filters.sort])
 
   // Reactively sync primary search, price limits, and sorting with server-side SQL queries
   useEffect(() => {
@@ -288,17 +292,7 @@ export const Products = ({ onNavigate }) => {
   }, [searchQuery, priceRange, sortBy])
 
   const filtered = useMemo(() => {
-    let list = activeProducts
-
-    // If utilizing fallback mockup data (e.g. database empty), execute primary filters locally
-    if (products.length === 0) {
-      if (activeCategory !== 'All') list = list.filter(p => p.category === activeCategory)
-      if (subcategoryParam) list = list.filter(p => p.subcategory === subcategoryParam.toLowerCase())
-      if (searchQuery.trim())       list = list.filter(p => p.name.toLowerCase().includes(searchQuery.toLowerCase()))
-      list = list.filter(p => p.price <= priceRange)
-      if (sortBy === 'Price: Low to High')  list = [...list].sort((a,b) => a.price - b.price)
-      if (sortBy === 'Price: High to Low')  list = [...list].sort((a,b) => b.price - a.price)
-    }
+    let list = products
 
     // Always execute secondary micro-filters locally
     if (minRating > 0)            list = list.filter(p => p.rating >= minRating)
@@ -307,7 +301,7 @@ export const Products = ({ onNavigate }) => {
     if (selectedSize)             list = list.filter(p => p.sizes && p.sizes.includes(selectedSize))
 
     return list
-  }, [activeProducts, products, activeCategory, subcategoryParam, searchQuery, priceRange, sortBy, minRating, onlyCustomizable, selectedColor, selectedSize])
+  }, [products, minRating, onlyCustomizable, selectedColor, selectedSize])
 
   // Reset page when filters change
   useEffect(() => {
@@ -371,17 +365,17 @@ export const Products = ({ onNavigate }) => {
 
         {/* Category Chips */}
         <div className="flex flex-wrap gap-2 mb-8">
-          {CATEGORIES.map(cat => (
+          {categories.map(cat => (
             <button
-              key={cat}
-              onClick={() => handleCategoryClick(cat)}
+              key={cat.slug}
+              onClick={() => handleCategoryClick(cat.slug)}
               className={`px-5 py-2.5 rounded-full text-sm transition-all ${
-                activeCategory === cat
+                activeCategory === cat.slug
                   ? 'bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white shadow-lg shadow-indigo-200'
                   : 'bg-white border border-gray-200 text-slate-600 hover:border-indigo-200 hover:text-[#4F46E5]'
               }`}
             >
-              {cat}
+              {cat.name}
             </button>
           ))}
         </div>

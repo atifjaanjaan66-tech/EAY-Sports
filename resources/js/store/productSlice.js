@@ -17,12 +17,14 @@ export const productSlice = createSlice({
   name: 'products',
   initialState: {
     searchResults: [],
+    totalResults: 0,
     loading: false,
     error: null,
   },
   reducers: {
     clearSearchResults: (state) => {
       state.searchResults = [];
+      state.totalResults = 0;
     }
   },
   extraReducers: (builder) => {
@@ -33,7 +35,8 @@ export const productSlice = createSlice({
       })
       .addCase(searchProducts.fulfilled, (state, action) => {
         state.loading = false;
-        state.searchResults = action.payload;
+        state.searchResults = action.payload?.products || [];
+        state.totalResults = action.payload?.total || 0;
       })
       .addCase(searchProducts.rejected, (state, action) => {
         state.loading = false;

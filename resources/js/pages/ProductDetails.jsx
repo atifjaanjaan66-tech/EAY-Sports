@@ -24,12 +24,6 @@ const COLOR_OPTIONS = [
   { name: 'Green', hex: '#16A34A' },
 ]
 
-const RELATED_PRODUCTS = [
-  { id: 2,  name: 'Elite Training T-Shirt', price: 29.99,  rating: 4.3, reviews: 189, colors: ['#FFFFFF','#1e293b','#DC2626'], image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop&q=80' },
-  { id: 4,  name: 'Athletic Performance Shorts', price: 34.99,  rating: 4.3, reviews: 298, colors: ['#1D4ED8','#1e293b','#DC2626'], image: 'https://images.unsplash.com/photo-1591195853828-11db59a44f43?w=400&h=400&fit=crop&q=80' },
-  { id: 11, name: 'Pro Goalkeeper Gloves', price: 44.99,  rating: 4.5, reviews: 89, colors: ['#1e293b','#DC2626'], image: 'https://images.unsplash.com/photo-1529904898663-e9ae7c3d0a94?w=400&h=400&fit=crop&q=80' },
-]
-
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
@@ -37,7 +31,7 @@ const fadeUp = {
 
 export const ProductDetails = ({ id, onNavigate }) => {
   const dispatch = useDispatch()
-  const { product: dbProduct } = usePage().props
+  const { product: dbProduct, relatedProducts = [] } = usePage().props
   const currentId = id || window.location.pathname.split('/').pop()
   const wishlistItems = useSelector((state) => state.wishlist.items)
   const isWished = wishlistItems.some(item => (Number(item.id) || item.id) === (Number(currentId) || currentId))
@@ -333,24 +327,26 @@ export const ProductDetails = ({ id, onNavigate }) => {
         </div>
 
         {/* ─── RELATED PRODUCTS ──────────────────────── */}
-        <div className="mt-32 pt-16 border-t border-slate-100">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl text-slate-800 mb-2 tracking-tight">You Might Also Like</h2>
-            <p className="text-slate-500">Customers who viewed this item also viewed these</p>
+        {relatedProducts.length > 0 && (
+          <div className="mt-32 pt-16 border-t border-slate-100">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl text-slate-800 mb-2 tracking-tight">You Might Also Like</h2>
+              <p className="text-slate-500">Customers who viewed this item also viewed these</p>
+            </div>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {relatedProducts.map((product, i) => (
+                <ProductCard 
+                  key={product.id} 
+                  product={product} 
+                  index={i} 
+                  view="grid" 
+                  onNavigate={onNavigate} 
+                />
+              ))}
+            </div>
           </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {RELATED_PRODUCTS.map((product, i) => (
-              <ProductCard 
-                key={product.id} 
-                product={product} 
-                index={i} 
-                view="grid" 
-                onNavigate={onNavigate} 
-              />
-            ))}
-          </div>
-        </div>
+        )}
 
       </div>
     </motion.div>

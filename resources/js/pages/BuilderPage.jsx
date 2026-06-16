@@ -16,13 +16,18 @@ import {
 } from '../features/builder/builderSlice';
 import { getSavedDesign } from '../store/savedDesignSlice';
 import { motion, AnimatePresence } from 'framer-motion';
-import { router } from '@inertiajs/react';
+import { router, usePage } from '@inertiajs/react';
 import toast from 'react-hot-toast';
 
 export const BuilderPage = ({ id, dynamicDesigns }) => {
   const currentId = id || (window.location.pathname.startsWith('/builder/') ? window.location.pathname.split('/').pop() : null);
   const dispatch = useDispatch();
   const { selectedDesign, refreshKey, fromPage, ...builderState } = useSelector((state) => state.builder);
+  
+  const { props: pageProps } = usePage();
+  const { isAuthenticated } = useSelector((state) => state.auth);
+  const isUserAuthenticated = isAuthenticated || !!pageProps.auth?.user || !!pageProps.auth?.dealer;
+
   const availableDesigns = (dynamicDesigns && dynamicDesigns.length > 0)
     ? dynamicDesigns
     : designs;
@@ -34,6 +39,9 @@ export const BuilderPage = ({ id, dynamicDesigns }) => {
   // /builder       → landing page
   // /builder/:id   → 3D builder
   const isBuilderView = !!currentId;
+
+  // Guest users are now allowed to access the builder freely.
+  // Auth check happens only at checkout time (in Builder.jsx handleCheckoutClick).
 
   // Save fromPage to Redux once on first entry and persist in sessionStorage so it survives internal route changes
   useEffect(() => {
@@ -81,7 +89,8 @@ export const BuilderPage = ({ id, dynamicDesigns }) => {
         dispatch(setSelectedDesign(design));
       }
     }
-  }, [currentId, dispatch, availableDesigns]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [currentId, dispatch]);
 
   // Load saved design if present in the URL query string
   useEffect(() => {
@@ -128,6 +137,8 @@ export const BuilderPage = ({ id, dynamicDesigns }) => {
   }, [dispatch]);
 
   const handleSelectDesign = (design) => {
+    // Allow all users (including guests) to enter the builder.
+    // Auth is only required at checkout time.
     const urlParams = new URLSearchParams(window.location.search);
     const fromParam = urlParams.get('from');
     const query = fromParam ? `?from=${fromParam}` : '';

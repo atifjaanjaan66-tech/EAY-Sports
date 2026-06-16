@@ -13,7 +13,7 @@ export const Search = ({ isOpen, onClose }) => {
   const inputRef = useRef(null)
   
   const dispatch = useDispatch()
-  const { searchResults: results, loading: isLoading } = useSelector((state) => state.products)
+  const { searchResults: results, totalResults: total, loading: isLoading } = useSelector((state) => state.products)
 
   // Focus input when overlay opens & lock body scroll
   useEffect(() => {
@@ -130,10 +130,10 @@ export const Search = ({ isOpen, onClose }) => {
                     {results.length > 0 ? (
                       <>
                         <p className="text-xs font-bold text-slate-400 uppercase tracking-widest mb-4">
-                          {results.length} result{results.length !== 1 ? 's' : ''} found
+                          Showing {Math.min(4, results.length)} of {total} result{total !== 1 ? 's' : ''} found
                         </p>
                         <div className="space-y-2">
-                          {results.map((product, i) => (
+                          {results.slice(0, 4).map((product, i) => (
                             <motion.div
                               key={product.id}
                               initial={{ opacity: 0, x: -10 }}
@@ -169,6 +169,20 @@ export const Search = ({ isOpen, onClose }) => {
                             </motion.div>
                           ))}
                         </div>
+                        {total > 4 && (
+                          <div className="mt-5 flex justify-center border-t border-gray-100 pt-4">
+                            <button
+                              onClick={() => {
+                                router.visit(`/products?search=${encodeURIComponent(query)}`)
+                                onClose()
+                              }}
+                              className="px-6 py-3 rounded-full bg-[#4F46E5] text-white hover:bg-indigo-700 transition-all font-bold text-sm flex items-center gap-2 shadow-md hover:shadow-lg active:scale-95 duration-200"
+                            >
+                              <span>View All {total} Matches</span>
+                              <ArrowRight size={16} className="text-white" />
+                            </button>
+                          </div>
+                        )}
                       </>
                     ) : (
                       <div className="text-center py-8">

@@ -19,9 +19,65 @@ import {
   setLightingPreset,
   setMaterialFinish,
   setMouseFollow,
-  setView
+  setView,
+  loadSavedDesignData
 } from './builderSlice';
 import { saveDesign } from '../../store/savedDesignSlice';
+
+// ── Helper: Convert blob URLs to base64 data URLs for localStorage persistence ──
+const blobToDataUrl = (blobUrl) => {
+  return new Promise((resolve) => {
+    // Only convert blob: URLs; leave external URLs and data: URLs as-is
+    if (!blobUrl || !blobUrl.startsWith('blob:')) {
+      resolve(blobUrl);
+      return;
+    }
+    const canvas = document.createElement('canvas');
+    const ctx = canvas.getContext('2d');
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      canvas.width = img.naturalWidth || img.width;
+      canvas.height = img.naturalHeight || img.height;
+      ctx.drawImage(img, 0, 0);
+      try {
+        resolve(canvas.toDataURL('image/png'));
+      } catch {
+        resolve(blobUrl); // Fallback if conversion fails
+      }
+    };
+    img.onerror = () => resolve(blobUrl);
+    img.src = blobUrl;
+  });
+};
+
+const convertDesignForStorage = async (designData) => {
+  const { decals, meshStates, ...rest } = designData;
+
+  // Convert blob URLs in decals (logos, patterns)
+  const convertedDecals = await Promise.all(
+    (decals || []).map(async (d) => {
+      if (d.imageUrl && d.imageUrl.startsWith('blob:')) {
+        const dataUrl = await blobToDataUrl(d.imageUrl);
+        return { ...d, imageUrl: dataUrl };
+      }
+      return d;
+    })
+  );
+
+  // Convert blob URLs in meshStates (per-mesh pattern URLs)
+  const convertedMeshStates = {};
+  for (const [meshId, state] of Object.entries(meshStates || {})) {
+    if (state.pUrl && state.pUrl.startsWith('blob:')) {
+      const dataUrl = await blobToDataUrl(state.pUrl);
+      convertedMeshStates[meshId] = { ...state, pUrl: dataUrl };
+    } else {
+      convertedMeshStates[meshId] = state;
+    }
+  }
+
+  return { ...rest, decals: convertedDecals, meshStates: convertedMeshStates };
+};
 
 const Builder = memo(() => {
   const dispatch = useDispatch();
@@ -32,9 +88,12 @@ const Builder = memo(() => {
   
   // Checkout Form States
   const [checkoutModalOpen, setCheckoutModalOpen] = useState(false);
+  const [billingName, setBillingName] = useState('');
+  const [billingEmail, setBillingEmail] = useState('');
   const [shippingAddress, setShippingAddress] = useState('');
   const [contactPhone, setContactPhone] = useState('');
   const [city, setCity] = useState('');
+  const [zipCode, setZipCode] = useState('');
   const [country, setCountry] = useState('USA');
   const [isSubmitCheckingOut, setIsSubmitCheckingOut] = useState(false);
 
@@ -51,6 +110,12 @@ const Builder = memo(() => {
     globalPattern, lightingPreset, materialFinish, mouseFollow,
     meshes, activeMesh, meshStates, decals, selectedDecalId, roster
   } = useSelector((state) => state.builder);
+
+  const meshStatesRef = React.useRef(meshStates);
+  const pendingDesignRef = React.useRef(null); // Holds parsed pending design data until meshes load
+  useEffect(() => {
+    meshStatesRef.current = meshStates;
+  }, [meshStates]);
 
   const initialColors = {
     primary: { color: primaryColor, isGrad: primaryIsGrad, color2: primaryColor2 },
@@ -85,9 +150,22 @@ const Builder = memo(() => {
       window.dispatchEvent(new CustomEvent('eay:resetCamera'));
     };
 
-    const handleSave = () => {
+    const handleSave = async () => {
       if (!isUserAuthenticated) {
         toast.error('Please sign in to save your custom design!', { icon: '🔐' })
+        const toastId = toast.loading('Preparing design for save...');
+        const converted = await convertDesignForStorage({
+          designId: design.id,
+          meshStates,
+          decals,
+          globalPattern,
+          lightingPreset,
+          materialFinish,
+          roster,
+          autoOpenSave: true,
+        });
+        localStorage.setItem('pending_checkout_design', JSON.stringify(converted));
+        toast.dismiss(toastId);
         router.visit('/auth')
         return
       }
@@ -109,7 +187,63 @@ const Builder = memo(() => {
       window.removeEventListener('eay:save', handleSave);
       window.removeEventListener('eay:toggleHUD', handleToggleHUD);
     };
-  }, [dispatch, meshStates, meshes, design, initialColors, globalPattern, materialFinish, lightingPreset, isUserAuthenticated]);
+  }, [dispatch, meshStates, meshes, design, initialColors, globalPattern, materialFinish, lightingPreset, isUserAuthenticated, decals, roster]);
+
+  // Restore design custom state from guest checkout/save auth redirect if present
+  useEffect(() => {
+    const pending = localStorage.getItem('pending_checkout_design');
+    console.log('[Pending Checkout Design Check]', {
+      hasPending: !!pending,
+      designId: design?.id
+    });
+    if (pending) {
+      try {
+        const parsed = JSON.parse(pending);
+        console.log('[Pending Checkout Design Details]', {
+          parsedId: parsed?.designId,
+          activeId: design?.id,
+          matched: parsed?.designId === design?.id
+        });
+        if (parsed && parsed.designId === design.id) {
+          // Store parsed data in ref so handleMeshesDetected can apply it
+          // after the 3D model loads (prevents race condition)
+          pendingDesignRef.current = parsed;
+
+          // Apply non-mesh design data immediately (these don't depend on mesh detection)
+          dispatch(loadSavedDesignData({
+            meshStates: parsed.meshStates,
+            decals: parsed.decals,
+            globalPattern: parsed.globalPattern,
+            materialFinish: parsed.materialFinish,
+            lightingPreset: parsed.lightingPreset,
+            roster: parsed.roster,
+          }));
+
+          // Update the ref immediately so handleMeshesDetected sees the restored states
+          if (parsed.meshStates) {
+            meshStatesRef.current = parsed.meshStates;
+          }
+
+          toast.success('Restored your custom design!', { icon: '🎨' });
+
+          if (parsed.autoOpenCheckout) {
+            // Delay opening checkout modal until meshes are loaded
+            setTimeout(() => setCheckoutModalOpen(true), 500);
+          } else if (parsed.autoOpenSave) {
+            setSaveName(design.name || "My Custom Design");
+            setTimeout(() => setSaveModalOpen(true), 500);
+          }
+
+          localStorage.removeItem('pending_checkout_design');
+        } else {
+          console.warn('[Pending Checkout Design Mismatch] Design ID in storage does not match active design.');
+        }
+      } catch (e) {
+        console.error('Failed to load pending guest checkout design:', e);
+        localStorage.removeItem('pending_checkout_design');
+      }
+    }
+  }, [design?.id, dispatch]);
 
   const handleMeshesDetected = (meshList) => {
     dispatch(setMeshes(meshList));
@@ -117,9 +251,32 @@ const Builder = memo(() => {
       dispatch(setActiveMesh(meshList[0].id));
     }
 
+    // If a pending design was restored from localStorage, re-apply ALL design data
+    // AFTER mesh detection to ensure they aren't overwritten by defaults.
+    const pendingData = pendingDesignRef.current;
+    if (pendingData) {
+      console.log('[Pending Design] Applying full restored design after mesh detection');
+      
+      // Re-apply the complete design state (meshStates, decals, patterns, etc.)
+      dispatch(loadSavedDesignData({
+        meshStates: pendingData.meshStates,
+        decals: pendingData.decals,
+        globalPattern: pendingData.globalPattern,
+        materialFinish: pendingData.materialFinish,
+        lightingPreset: pendingData.lightingPreset,
+        roster: pendingData.roster,
+      }));
+      
+      if (pendingData.meshStates) {
+        meshStatesRef.current = { ...meshStatesRef.current, ...pendingData.meshStates };
+      }
+      pendingDesignRef.current = null; // Clear after applying
+      return; // Skip default color initialization
+    }
+
     const nextStates = {};
     meshList.forEach(m => {
-      if (!meshStates[m.id]) {
+      if (!meshStatesRef.current[m.id]) {
         let type = 'Body';
         if (m.display.includes('Neck')) type = 'Neck';
         else if (m.display.includes('Sleeve')) type = m.display.includes('R') ? 'R_Sleeve' : 'L_Sleeve';
@@ -169,16 +326,32 @@ const Builder = memo(() => {
       })
   };
 
-  const handleCheckoutClick = () => {
+  const handleCheckoutClick = async () => {
     if (!isUserAuthenticated) {
       toast.error('Please sign in to complete checkout!', { icon: '🔐' });
+      const toastId = toast.loading('Preparing design...');
+      const converted = await convertDesignForStorage({
+        designId: design.id,
+        meshStates,
+        decals,
+        globalPattern,
+        lightingPreset,
+        materialFinish,
+        roster,
+        autoOpenCheckout: true,
+      });
+      localStorage.setItem('pending_checkout_design', JSON.stringify(converted));
+      toast.dismiss(toastId);
       router.visit('/auth');
       return;
     }
     if (currentUser) {
+      if (currentUser.name) setBillingName(currentUser.name);
+      if (currentUser.email) setBillingEmail(currentUser.email);
       if (currentUser.phone) setContactPhone(currentUser.phone);
       if (currentUser.address) setShippingAddress(currentUser.address);
       if (currentUser.city) setCity(currentUser.city);
+      if (currentUser.zip_code) setZipCode(currentUser.zip_code);
     }
     setCheckoutModalOpen(true);
   };
@@ -186,6 +359,14 @@ const Builder = memo(() => {
   const confirmCheckout = (e) => {
     if (e) e.preventDefault();
 
+    if (!billingName.trim()) {
+      toast.error('Please enter your full name.');
+      return;
+    }
+    if (!billingEmail.trim()) {
+      toast.error('Please enter your email address.');
+      return;
+    }
     if (!shippingAddress.trim()) {
       toast.error('Please enter your shipping address.');
       return;
@@ -194,8 +375,12 @@ const Builder = memo(() => {
       toast.error('Please enter your phone number.');
       return;
     }
-    if (isDealer && !city.trim()) {
+    if (!city.trim()) {
       toast.error('Please enter your city.');
+      return;
+    }
+    if (!zipCode.trim()) {
+      toast.error('Please enter your ZIP / postal code.');
       return;
     }
 
@@ -218,13 +403,16 @@ const Builder = memo(() => {
         customNumber: r.number,
         image: design.thumbnail || 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=600&h=400&fit=crop&q=80'
       })),
+      billing_name: billingName,
+      billing_email: billingEmail,
       subtotal,
       shipping,
       tax,
       total,
       shipping_address: shippingAddress,
       phone: contactPhone,
-      city: city || 'Storefront',
+      city: city,
+      zip_code: zipCode,
       country: country || 'USA',
       payment_method: 'Cash on Delivery',
       design_data: { meshStates, decals, globalPattern, materialFinish, lightingPreset },
@@ -436,6 +624,40 @@ const Builder = memo(() => {
                     </div>
                   </div>
 
+                  {/* Full Name & Email */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="checkout-name" className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                        Full Name <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        id="checkout-name"
+                        type="text"
+                        required
+                        placeholder="John Doe"
+                        value={billingName}
+                        onChange={(e) => setBillingName(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                        disabled={isSubmitCheckingOut}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="checkout-email" className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                        Email <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        id="checkout-email"
+                        type="email"
+                        required
+                        placeholder="you@example.com"
+                        value={billingEmail}
+                        onChange={(e) => setBillingEmail(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                        disabled={isSubmitCheckingOut}
+                      />
+                    </div>
+                  </div>
+
                   {/* Delivery Address */}
                   <div className="flex flex-col gap-1.5">
                     <label htmlFor="checkout-address" className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
@@ -445,7 +667,7 @@ const Builder = memo(() => {
                       id="checkout-address"
                       rows="2.5"
                       required
-                      placeholder="Street, City, State, ZIP..."
+                      placeholder="Street address, apartment, suite..."
                       value={shippingAddress}
                       onChange={(e) => setShippingAddress(e.target.value)}
                       className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
@@ -470,41 +692,54 @@ const Builder = memo(() => {
                     />
                   </div>
 
-                  {/* B2B Dealer Fields */}
-                  {isDealer && (
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="flex flex-col gap-1.5">
-                        <label htmlFor="checkout-city" className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
-                          City <span className="text-red-500">*</span>
-                        </label>
-                        <input
-                          id="checkout-city"
-                          type="text"
-                          required
-                          placeholder="City"
-                          value={city}
-                          onChange={(e) => setCity(e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
-                          disabled={isSubmitCheckingOut}
-                        />
-                      </div>
-                      <div className="flex flex-col gap-1.5">
-                        <label htmlFor="checkout-country" className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
-                          Country
-                        </label>
-                        <input
-                          id="checkout-country"
-                          type="text"
-                          required
-                          placeholder="Country"
-                          value={country}
-                          onChange={(e) => setCountry(e.target.value)}
-                          className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
-                          disabled={isSubmitCheckingOut}
-                        />
-                      </div>
+                  {/* City, ZIP, Country */}
+                  <div className="grid grid-cols-3 gap-4">
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="checkout-city" className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                        City <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        id="checkout-city"
+                        type="text"
+                        required
+                        placeholder="City"
+                        value={city}
+                        onChange={(e) => setCity(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                        disabled={isSubmitCheckingOut}
+                      />
                     </div>
-                  )}
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="checkout-zip" className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                        ZIP Code <span className="text-red-500">*</span>
+                      </label>
+                      <input
+                        id="checkout-zip"
+                        type="text"
+                        required
+                        placeholder="10001"
+                        value={zipCode}
+                        onChange={(e) => setZipCode(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                        disabled={isSubmitCheckingOut}
+                      />
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      <label htmlFor="checkout-country" className="text-[10px] font-black text-slate-500 uppercase tracking-wider">
+                        Country
+                      </label>
+                      <input
+                        id="checkout-country"
+                        type="text"
+                        required
+                        placeholder="USA"
+                        value={country}
+                        onChange={(e) => setCountry(e.target.value)}
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                        disabled={isSubmitCheckingOut}
+                      />
+                    </div>
+                  </div>
 
                   {/* Payment Method Badge */}
                   <div className="bg-emerald-50/50 border border-emerald-100/50 p-4 rounded-xl flex items-center justify-between">

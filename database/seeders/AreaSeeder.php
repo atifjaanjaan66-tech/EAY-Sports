@@ -13,6 +13,6 @@ class AreaSeeder extends Seeder
     public function run(): void
     {
         $this->command->info('Creating 10,000 areas. This may take a minute...');
-        Area::factory()->count(10000)->create();
+        Area::factory()->count(100)->create();
     }
 }

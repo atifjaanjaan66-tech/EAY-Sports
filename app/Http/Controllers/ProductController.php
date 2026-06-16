@@ -13,7 +13,7 @@ class ProductController extends Controller
      */
     public function index(Request $request)
     {
-        $query = Product::where('status', true)->with(['categories']);
+        $query = Product::where('status', true)->with(['categories.parent']);
 
         // 1. Search Query (Title, Description, or SKU)
         if ($request->filled('search')) {
@@ -29,7 +29,10 @@ class ProductController extends Controller
         if ($request->filled('category') && strtolower($request->input('category')) !== 'all') {
             $categorySlug = strtolower($request->input('category'));
             $query->whereHas('categories', function ($q) use ($categorySlug) {
-                $q->where('slug', $categorySlug);
+                $q->where('slug', $categorySlug)
+                  ->orWhereHas('parent', function($pq) use ($categorySlug) {
+                      $pq->where('slug', $categorySlug);
+                  });
             });
         }
 
@@ -57,6 +60,13 @@ class ProductController extends Controller
         }
 
         $products = $query->get()->map(function ($product) {
+            $cat = $product->categories->first();
+            $parentCatName = 'Accessories';
+            $subCategorySlug = 'accessories';
+            if ($cat) {
+                $subCategorySlug = $cat->slug;
+                $parentCatName = $cat->parent ? $cat->parent->name : $cat->name;
+            }
             return [
                 'id' => $product->id,
                 'name' => $product->title,
@@ -73,13 +83,26 @@ class ProductController extends Controller
                 'colors' => ['#1D4ED8', '#DC2626', '#16A34A'],
                 'sizes' => ['S', 'M', 'L', 'XL'],
                 'image' => $product->featured_image ? '/storage/' . $product->featured_image : 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=400&h=400&fit=crop&q=80',
-                'category' => $product->categories->first()->name ?? 'Accessories',
-                'subcategory' => $product->categories->first()->slug ?? 'accessories',
+                'category' => $parentCatName,
+                'subcategory' => $subCategorySlug,
             ];
         });
 
+        $dbCategories = \App\Models\Category::where('status', true)
+            ->whereNull('parent_id')
+            ->orderBy('name', 'asc')
+            ->get()
+            ->map(function ($cat) {
+                return [
+                    'name' => $cat->name,
+                    'slug' => $cat->slug,
+                ];
+            })
+            ->toArray();
+
         return Inertia::render('Products', [
             'products' => $products,
+            'categories' => array_merge([['name' => 'All', 'slug' => 'all']], $dbCategories),
             'filters' => $request->only(['search', 'category', 'subcategory', 'price_max', 'sort'])
         ]);
     }
@@ -89,7 +112,7 @@ class ProductController extends Controller
      */
     public function show($id)
     {
-        $product = Product::with(['categories', 'images'])
+        $product = Product::with(['categories.parent', 'images'])
             ->where('id', $id)
             ->orWhere('slug', $id)
             ->first();
@@ -106,6 +129,7 @@ class ProductController extends Controller
                 $images->push('https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=800&h=1000&fit=crop&q=80');
             }
 
+            $cat = $product->categories->first();
             $mappedProduct = [
                 'id' => $product->id,
                 'name' => $product->title,
@@ -128,7 +152,7 @@ class ProductController extends Controller
                 ],
                 'sizes' => ['XS', 'S', 'M', 'L', 'XL', '2XL'],
                 'images' => $images->toArray(),
-                'category' => $product->categories->first()->name ?? 'Accessories',
+                'category' => $cat ? ($cat->parent ? $cat->parent->name : $cat->name) : 'Accessories',
                 'features' => is_array($product->features) && count($product->features) > 0
                     ? $product->features
                     : [
@@ -140,13 +164,47 @@ class ProductController extends Controller
                         'Fully customizable',
                     ],
             ];
+
+            // Fetch related products dynamically
+            $categoryIds = $product->categories->pluck('id')->toArray();
+            $relatedQuery = Product::where('status', true)
+                ->where('id', '!=', $product->id)
+                ->whereHas('categories', function ($q) use ($categoryIds) {
+                    $q->whereIn('categories.id', $categoryIds);
+                })
+                ->limit(3)
+                ->get();
+
+            if ($relatedQuery->count() < 3) {
+                $additionalProducts = Product::where('status', true)
+                    ->where('id', '!=', $product->id)
+                    ->whereNotIn('id', $relatedQuery->pluck('id')->toArray())
+                    ->limit(3 - $relatedQuery->count())
+                    ->get();
+                $relatedQuery = $relatedQuery->concat($additionalProducts);
+            }
+
+            $relatedProducts = $relatedQuery->map(function ($p) {
+                return [
+                    'id' => $p->id,
+                    'name' => $p->title,
+                    'slug' => $p->slug,
+                    'price' => (float) $p->price,
+                    'rating' => 4.5,
+                    'reviews' => 124,
+                    'colors' => ['#1D4ED8', '#DC2626', '#16A34A'],
+                    'image' => $p->featured_image ? '/storage/' . $p->featured_image : 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=400&h=400&fit=crop&q=80',
+                ];
+            })->toArray();
         } else {
             $mappedProduct = null;
+            $relatedProducts = [];
         }
 
         return Inertia::render('ProductDetails', [
             'id' => $id,
-            'product' => $mappedProduct
+            'product' => $mappedProduct,
+            'relatedProducts' => $relatedProducts
         ]);
     }
 
@@ -157,15 +215,21 @@ class ProductController extends Controller
     {
         $search = $request->query('query');
         if (strlen($search) < 2) {
-            return response()->json([]);
+            return response()->json([
+                'products' => [],
+                'total' => 0
+            ]);
         }
 
-        $products = Product::where('status', true)
+        $query = Product::where('status', true)
             ->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
                   ->orWhere('description', 'like', "%{$search}%");
-            })
-            ->with(['categories'])
+            });
+
+        $totalCount = $query->count();
+
+        $products = $query->with(['categories'])
             ->limit(10)
             ->get()
             ->map(function ($product) {
@@ -179,7 +243,10 @@ class ProductController extends Controller
                     'category' => $product->categories->first()->name ?? 'Accessories',
                 ];
             });
-            //api resources check for better and optimize way to get data to reduce size of response json
-            return response()->json($products);
+
+        return response()->json([
+            'products' => $products,
+            'total' => $totalCount
+        ]);
     }
 }

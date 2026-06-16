@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class OrderController extends Controller
 {
@@ -70,9 +71,14 @@ class OrderController extends Controller
             'items.*.name' => ['required', 'string'],
             'items.*.price' => ['required', 'numeric', 'min:0'],
             'items.*.qty' => ['required', 'integer', 'min:1'],
+            'billing_name' => ['required', 'string', 'max:255'],
+            'billing_email' => ['required', 'string', 'email', 'max:255'],
             'shipping_address' => ['required', 'string'],
+            'city' => ['required', 'string', 'max:255'],
+            'zip_code' => ['required', 'string', 'max:255'],
             'phone' => ['required', 'string'],
             'payment_method' => ['nullable', 'string'],
+            'notes' => ['nullable', 'string'],
             'subtotal' => ['required', 'numeric', 'min:0'],
             'shipping' => ['required', 'numeric', 'min:0'],
             'tax' => ['required', 'numeric', 'min:0'],
@@ -136,7 +142,7 @@ class OrderController extends Controller
                     'total_price' => $serverTotal,
                     'status' => 'pending', // B2B orders default to pending
                     'shipping_address' => $request->shipping_address,
-                    'city' => $request->city ?? 'Storefront',
+                    'city' => $request->city,
                     'country' => $request->country ?? 'USA',
                     'notes' => $request->notes ?? 'Placed via Storefront Checkout',
                 ]);
@@ -195,18 +201,22 @@ class OrderController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Wholesale order placed successfully!',
-                    'order_id' => '#B2B-' . $order->id
+                    'order_id' => '#B2B-' . $order->id,
+                    'id' => $order->id
                 ]);
 
             } else {
                 // Route to Retail Customer Order
                 $order = Order::create([
                     'user_id' => Auth::id(), // Associated with user if logged in
-                    'billing_name' => $user ? $user->name : 'Anonymous Storefront User',
-                    'billing_email' => $user ? $user->email : 'anonymous@eaysports.com',
+                    'billing_name' => $request->billing_name,
+                    'billing_email' => $request->billing_email,
                     'shipping_address' => $request->shipping_address,
+                    'city' => $request->city,
+                    'zip_code' => $request->zip_code,
                     'phone' => $request->phone,
                     'payment_method' => $request->payment_method ?? 'Cash on Delivery',
+                    'notes' => $request->notes,
                     'subtotal' => $request->subtotal,
                     'shipping' => $request->shipping,
                     'tax' => $request->tax,
@@ -274,7 +284,8 @@ class OrderController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Order placed successfully!',
-                    'order_id' => '#' . (1000 + $order->id)
+                    'order_id' => '#' . (1000 + $order->id),
+                    'id' => $order->id
                 ]);
             }
 
@@ -298,5 +309,95 @@ class OrderController extends Controller
                 'message' => 'We could not process your order. Please try again or contact support.',
             ], 500);
         }
+    }
+
+    /**
+     * Display the order success / receipt page.
+     */
+    public function successPage($type, $id)
+    {
+        if (!Auth::check()) {
+            return redirect()->route('auth')->with('error', 'Please login to view receipt.');
+        }
+
+        $user = Auth::user();
+
+        if ($type === 'dealer') {
+            $order = \App\Models\DealerOrder::with('items')->find($id);
+            if (!$order || $order->dealer_id !== $user->id) {
+                abort(403, 'Unauthorized access to order.');
+            }
+
+            // Map order data
+            $mappedOrder = [
+                'order_id' => '#B2B-' . $order->id,
+                'type' => 'dealer',
+                'date' => $order->created_at->format('M d, Y h:i A'),
+                'billing_name' => $user->name . ' ' . $user->last_name,
+                'billing_email' => $user->email,
+                'shipping_address' => $order->shipping_address,
+                'city' => $order->city,
+                'zip_code' => '',
+                'phone' => $user->phone ?? '',
+                'payment_method' => 'Cash on Delivery',
+                'notes' => $order->notes,
+                'subtotal' => (float) $order->total_price,
+                'shipping' => 0.0,
+                'tax' => 0.0,
+                'discount' => 0.0,
+                'total' => (float) $order->total_price,
+                'items' => $order->items->map(function($item) {
+                    return [
+                        'name' => $item->product_name,
+                        'qty' => $item->qty,
+                        'price' => (float) $item->unit_price,
+                        'size' => $item->size,
+                        'custom_name' => $item->custom_name,
+                        'custom_number' => $item->custom_number,
+                        'image' => $item->image,
+                    ];
+                })
+            ];
+        } else {
+            $order = Order::with('items')->find($id);
+            if (!$order || $order->user_id !== $user->id) {
+                abort(403, 'Unauthorized access to order.');
+            }
+
+            // Map order data
+            $mappedOrder = [
+                'order_id' => '#' . (1000 + $order->id),
+                'type' => 'retail',
+                'date' => $order->created_at->format('M d, Y h:i A'),
+                'billing_name' => $order->billing_name,
+                'billing_email' => $order->billing_email,
+                'shipping_address' => $order->shipping_address,
+                'city' => $order->city,
+                'zip_code' => $order->zip_code,
+                'phone' => $order->phone,
+                'payment_method' => $order->payment_method,
+                'notes' => $order->notes,
+                'subtotal' => (float) $order->subtotal,
+                'shipping' => (float) $order->shipping,
+                'tax' => (float) $order->tax,
+                'discount' => (float) $order->discount_amount,
+                'coupon_code' => $order->coupon_code,
+                'total' => (float) $order->total,
+                'items' => $order->items->map(function($item) {
+                    return [
+                        'name' => $item->product_name,
+                        'qty' => $item->quantity,
+                        'price' => (float) $item->price,
+                        'size' => $item->size,
+                        'color' => $item->color,
+                        'custom_name' => $item->custom_name,
+                        'custom_number' => $item->custom_number,
+                        'image' => $item->image,
+                    ];
+                })
+            ];
+        }
+
+        return Inertia::render('CheckoutSuccess', ['order' => $mappedOrder]);
     }
 }

@@ -60,6 +60,15 @@ Route::post('/api/auth/profile-image', [App\Http\Controllers\StoreAuthController
 Route::post('/api/auth/settings', [App\Http\Controllers\StoreAuthController::class, 'updateSettings'])->name('api.auth.settings');
 
 // ── Storefront Checkout & Orders History ──
+Route::get('/checkout', function () {
+    if (!Illuminate\Support\Facades\Auth::check()) {
+        return redirect()->route('auth')->with('error', 'Please login to checkout.');
+    }
+    return inertia('Checkout');
+})->name('checkout');
+
+Route::get('/checkout/success/{type}/{id}', [App\Http\Controllers\OrderController::class, 'successPage'])->name('checkout.success');
+
 Route::post('/api/orders/checkout', [App\Http\Controllers\OrderController::class, 'store'])->name('api.orders.checkout');
 Route::get('/api/orders', [App\Http\Controllers\OrderController::class, 'index'])->name('api.orders.index');
 Route::post('/api/apply-coupon', [App\Http\Controllers\CouponController::class, 'apply'])->name('api.apply-coupon');
@@ -104,6 +113,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Coupons CRUD
         Route::get('/coupons/{coupon}/toggle', [\App\Http\Controllers\Admin\AdminCouponController::class, 'toggleStatus'])->name('coupons.toggle');
         Route::resource('/coupons', \App\Http\Controllers\Admin\AdminCouponController::class);
+
+        // Order Statuses CRUD
+        Route::resource('/order-statuses', \App\Http\Controllers\Admin\AdminOrderStatusController::class);
 
         // Admin Profile & Password routes
         Route::get('/profile', [AdminAuthController::class, 'showProfileForm'])->name('profile');

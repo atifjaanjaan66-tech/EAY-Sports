@@ -16,7 +16,8 @@ class DealerOrder extends Model
         'shipping_address',
         'city',
         'country',
-        'notes'
+        'notes',
+        'admin_note'
     ];
 
     /**

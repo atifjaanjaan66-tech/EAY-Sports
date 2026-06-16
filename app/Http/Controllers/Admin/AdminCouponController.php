@@ -42,7 +42,7 @@ class AdminCouponController extends Controller
             'value' => 'required|numeric|min:1|max:' . ($request->type === 'percentage' ? 100 : 99999),
             'min_order_amount' => 'nullable|numeric|min:0',
             'max_uses' => 'nullable|integer|min:1',
-            'expires_at' => 'nullable|date|after:today',
+            'expires_at' => 'nullable|date|after_or_equal:today',
             'dealer_id' => 'nullable|exists:users,id',
         ]);
 
