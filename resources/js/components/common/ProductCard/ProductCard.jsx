@@ -72,9 +72,12 @@ export const ProductCard = memo(({ product, index = 0, view = 'grid', onNavigate
         <p className="text-slate-600 text-[11px] sm:text-sm leading-tight mb-1">{product.name}</p>
         <StarRow rating={product.rating} reviews={product.reviews} />
         <div className="flex gap-1.5 mt-1.5 sm:mt-2.5">
-          {product.colors.map(c => (
-            <span key={c} className="w-3 h-3 sm:w-4 sm:h-4 rounded-full border-2 border-white shadow-sm ring-1 ring-gray-200" style={{ background: c }} />
-          ))}
+          {(product.colors || []).map(c => {
+            const colorVal = typeof c === 'object' && c !== null ? (c.hex || c.name) : c;
+            return (
+              <span key={colorVal} className="w-3 h-3 sm:w-4 sm:h-4 rounded-full border-2 border-white shadow-sm ring-1 ring-gray-200" style={{ background: colorVal }} />
+            );
+          })}
         </div>
         <div className="flex items-center justify-between mt-auto pt-2 sm:pt-4">
           <span className="text-base sm:text-xl text-[#4F46E5] font-semibold">${product.price}</span>

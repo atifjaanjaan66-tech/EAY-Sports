@@ -47,10 +47,18 @@ export const ProductDetails = ({ id, onNavigate }) => {
   }
 
   const activeProduct = dbProduct || defaultProduct
+  const productImages = activeProduct.images || IMAGES
+  const productSizes = activeProduct.sizes || SIZES
+  const productColors = (activeProduct.colors || COLOR_OPTIONS).map(c => {
+    if (typeof c === 'string') {
+      return { name: c, hex: c };
+    }
+    return c;
+  });
 
   const [activeImage, setActiveImage] = useState(0)
-  const [selectedSize, setSelectedSize] = useState(activeProduct.sizes[0] || 'M')
-  const [selectedColor, setSelectedColor] = useState(activeProduct.colors[0]?.name || 'Blue')
+  const [selectedSize, setSelectedSize] = useState(productSizes[0] || 'M')
+  const [selectedColor, setSelectedColor] = useState(productColors[0]?.name || 'Blue')
   const [qty, setQty] = useState(1)
   const [customName, setCustomName] = useState('')
   const [customNumber, setCustomNumber] = useState('')
@@ -119,7 +127,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
                   animate={{ opacity: 1, filter: 'blur(0px)' }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.3 }}
-                  src={activeProduct.images[activeImage] || activeProduct.images[0]} 
+                  src={productImages[activeImage] || productImages[0]} 
                   alt="Product" 
                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
                 />
@@ -127,7 +135,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
             </div>
             {/* Thumbnails */}
             <div className="grid grid-cols-3 gap-4">
-              {activeProduct.images.map((img, idx) => (
+              {productImages.map((img, idx) => (
                 <button 
                   key={idx}
                   onClick={() => setActiveImage(idx)}
@@ -173,8 +181,8 @@ export const ProductDetails = ({ id, onNavigate }) => {
                 <h3 className={`${TEXT.dark} font-medium`}>Select Size</h3>
                 <button className={`text-[${COLORS.primary}] text-sm hover:underline`}>Size Guide</button>
               </div>
-              <div className="flex flex-wrap gap-2.5">
-                {activeProduct.sizes.map(sz => (
+               <div className="flex flex-wrap gap-2.5">
+                {productSizes.map(sz => (
                   <button 
                     key={sz}
                     onClick={() => setSelectedSize(sz)}
@@ -194,7 +202,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
             <motion.div variants={fadeUp} className="mb-8">
               <h3 className={`${TEXT.dark} font-medium mb-3`}>Select Color <span className="text-slate-400 font-normal ml-1">({selectedColor})</span></h3>
               <div className="flex flex-wrap gap-3">
-                {activeProduct.colors.map(c => (
+                {productColors.map(c => (
                   <button 
                     key={c.name}
                     onClick={() => setSelectedColor(c.name)}
