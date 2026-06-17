@@ -589,7 +589,7 @@
                     </div>
 
                     <button type="submit" class="btn btn-primary w-100 py-2.5 fw-bold d-flex align-items-center justify-content-center gap-1.5 shadow-sm" style="border-radius: 0.75rem;">
-                        <i class="bi bi-save fs-5"></i> Save Changes
+                        <i class="bi bi-save fs-5"></i> &nbsp;Save Changes
                     </button>
                 </form>
             </div>
