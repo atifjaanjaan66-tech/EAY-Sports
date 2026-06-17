@@ -44,19 +44,13 @@
                             <td>{{ $order->items_count }} items</td>
                             <td class="fw-bold text-dark">${{ number_format($order->total_price, 2) }}</td>
                             <td>
-                                @if($order->status === 'pending')
-                                    <span class="badge bg-warning text-dark rounded-pill px-3 py-2 text-uppercase font-bold" style="font-size: 10px;">Pending</span>
-                                @elseif($order->status === 'confirmed')
-                                    <span class="badge bg-blue text-white rounded-pill px-3 py-2 text-uppercase font-bold" style="font-size: 10px;">Confirmed</span>
-                                @elseif($order->status === 'processing')
-                                    <span class="badge bg-info text-white rounded-pill px-3 py-2 text-uppercase font-bold" style="font-size: 10px;">Processing</span>
-                                @elseif($order->status === 'shipped')
-                                    <span class="badge bg-primary text-white rounded-pill px-3 py-2 text-uppercase font-bold" style="font-size: 10px;">Shipped</span>
-                                @elseif($order->status === 'delivered')
-                                    <span class="badge bg-success text-white rounded-pill px-3 py-2 text-uppercase font-bold" style="font-size: 10px;">Delivered</span>
-                                @else
-                                    <span class="badge bg-danger text-white rounded-pill px-3 py-2 text-uppercase font-bold" style="font-size: 10px;">Cancelled</span>
-                                @endif
+                                @php
+                                    $badgeColor = $order->statusDetails ? $order->statusDetails->badge_color : 'secondary';
+                                    $textColor = in_array($badgeColor, ['warning', 'info']) ? 'text-dark' : 'text-white';
+                                @endphp
+                                <span class="badge bg-{{ $badgeColor }} {{ $textColor }} rounded-pill px-3 py-2 text-uppercase font-bold" style="font-size: 10px;">
+                                    {{ $order->status }}
+                                </span>
                             </td>
                             <td class="text-end pe-4">
                                 <a href="{{ route('admin.dealer-orders.show', $order->id) }}" 

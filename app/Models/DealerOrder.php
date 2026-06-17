@@ -35,4 +35,9 @@ class DealerOrder extends Model
     {
         return $this->hasMany(DealerOrderItem::class);
     }
+
+    public function statusDetails()
+    {
+        return $this->belongsTo(OrderStatus::class, 'status', 'name');
+    }
 }

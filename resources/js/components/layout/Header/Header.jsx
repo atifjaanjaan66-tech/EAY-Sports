@@ -174,9 +174,8 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                       {link.name}
                       <ChevronDown size={14} className={`transition-transform duration-300 ${isProductsDropdownOpen ? 'rotate-180' : ''}`} />
                     </button>
-                    <span className={`absolute bottom-0 left-0 h-[2px] bg-white transition-all duration-300 ${
-                      isActive ? 'w-full' : 'w-0 group-hover:w-full'
-                    }`} />
+                    <span className={`absolute bottom-0 left-0 h-[2px] bg-white transition-all duration-300 ${isActive ? 'w-full' : 'w-0 group-hover:w-full'
+                      }`} />
                   </div>
                 )
               }
@@ -191,9 +190,8 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                   >
                     {link.name}
                   </button>
-                  <span className={`absolute bottom-0 left-0 h-[2px] bg-white transition-all duration-300 ${
-                    isActive ? 'w-full' : 'w-0 group-hover:w-full'
-                  }`} />
+                  <span className={`absolute bottom-0 left-0 h-[2px] bg-white transition-all duration-300 ${isActive ? 'w-full' : 'w-0 group-hover:w-full'
+                    }`} />
                 </div>
               )
             })}
@@ -205,16 +203,14 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
               onMouseLeave={handlePagesMouseLeave}
             >
               <button
-                className={`text-[13px] font-medium transition-all duration-300 flex items-center gap-1 ${
-                  activeTab === 'Company' ? 'text-white' : 'text-white/80 hover:text-white'
-                }`}
+                className={`text-[13px] font-medium transition-all duration-300 flex items-center gap-1 ${activeTab === 'Company' ? 'text-white' : 'text-white/80 hover:text-white'
+                  }`}
               >
                 Company
                 <ChevronDown size={14} className={`transition-transform duration-300 ${isPagesDropdownOpen ? 'rotate-180' : ''}`} />
               </button>
-              <span className={`absolute bottom-0 left-0 h-[2px] bg-white transition-all duration-300 ${
-                activeTab === 'Company' ? 'w-full' : 'w-0 group-hover:w-full'
-              }`} />
+              <span className={`absolute bottom-0 left-0 h-[2px] bg-white transition-all duration-300 ${activeTab === 'Company' ? 'w-full' : 'w-0 group-hover:w-full'
+                }`} />
             </div>
 
             {/* Custom Builder & Contact Nav Links (Rendered after Company) */}
@@ -231,9 +227,8 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                   >
                     {link.name}
                   </button>
-                  <span className={`absolute bottom-0 left-0 h-[2px] bg-white transition-all duration-300 ${
-                    isActive ? 'w-full' : 'w-0 group-hover:w-full'
-                  }`} />
+                  <span className={`absolute bottom-0 left-0 h-[2px] bg-white transition-all duration-300 ${isActive ? 'w-full' : 'w-0 group-hover:w-full'
+                    }`} />
                 </div>
               )
             })}
@@ -254,7 +249,7 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
               <button onClick={onProfileOpen} className="hover:text-white transition-colors"><User size={21} /></button>
             </div>
             {auth?.user && auth.user.role === 'dealer' && (
-              <button 
+              <button
                 onClick={() => router.visit('/dealer/dashboard')}
                 className="bg-white text-[#4F46E5] px-6 py-2.5 rounded-full font-medium text-[13px] shadow-md hover:bg-indigo-50 hover:scale-105 transition-all"
               >
@@ -439,7 +434,7 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                 <button onClick={() => { onProfileOpen?.(); toggleMenu(); }}><User size={22} className="text-white/70 hover:text-white transition-colors" /></button>
               </div>
               {auth?.user && auth.user.role === 'dealer' && (
-                <button 
+                <button
                   onClick={() => { router.visit('/dealer/dashboard'); toggleMenu(); }}
                   className="w-full mt-3 bg-white text-[#4F46E5] py-3 rounded-xl font-medium shadow-md hover:bg-indigo-50 transition-all text-sm"
                 >
@@ -475,7 +470,7 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                     {category.name}
                   </button>
                   <ul className="space-y-1.5">
-                    {category.subcategories.map((sub) => (
+                    {category?.subcategories?.map((sub) => (
                       <li key={sub.name}>
                         <button
                           onClick={() => {

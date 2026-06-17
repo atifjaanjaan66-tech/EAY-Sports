@@ -566,17 +566,30 @@
                     <div class="mb-3">
                         <label class="form-label text-xs font-bold text-muted uppercase">Set Current Status</label>
                         <select name="status" class="form-select rounded-xl py-2.5 px-3 border-slate-200 cursor-pointer fw-semibold text-dark">
-                            <option value="Processing" {{ $order->status === 'Processing' ? 'selected' : '' }}>Processing</option>
-                            <option value="Shipped" {{ $order->status === 'Shipped' ? 'selected' : '' }}>Shipped</option>
-                            <option value="Delivered" {{ $order->status === 'Delivered' ? 'selected' : '' }}>Delivered</option>
-                            <option value="Cancelled" {{ $order->status === 'Cancelled' ? 'selected' : '' }}>Cancelled</option>
+                            @foreach($statuses as $status)
+                                <option value="{{ $status->name }}" {{ strtolower($order->status) === strtolower($status->name) ? 'selected' : '' }}>
+                                    {{ $status->name }}
+                                </option>
+                            @endforeach
+                            @if($order->status && !$statuses->contains('name', $order->status))
+                                <option value="{{ $order->status }}" selected>{{ $order->status }}</option>
+                            @endif
                         </select>
                         @error('status')
                             <p class="text-xs text-danger mt-1">{{ $message }}</p>
                         @enderror
                     </div>
-                    <button type="submit" class="btn btn-primary w-100 py-2.5 fw-bold d-flex align-items-center justify-content-center gap-1 shadow-sm">
-                        <i class="bi bi-arrow-repeat fs-5"></i> Update Status
+
+                    <div class="mb-3">
+                        <label for="admin_note" class="form-label text-xs font-bold text-muted uppercase">Admin Internal Note</label>
+                        <textarea id="admin_note" name="admin_note" rows="4" class="form-control rounded-xl border-slate-200 p-3 text-sm" placeholder="Write internal processing notes here (visible to admin only)...">{{ old('admin_note', $order->admin_note) }}</textarea>
+                        @error('admin_note')
+                            <p class="text-xs text-danger mt-1">{{ $message }}</p>
+                        @enderror
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-2.5 fw-bold d-flex align-items-center justify-content-center gap-1.5 shadow-sm" style="border-radius: 0.75rem;">
+                        <i class="bi bi-save fs-5"></i> Save Changes
                     </button>
                 </form>
             </div>

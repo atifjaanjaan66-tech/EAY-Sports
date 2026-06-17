@@ -44,4 +44,9 @@ class Order extends Model
     {
         return $this->hasMany(OrderItem::class);
     }
+
+    public function statusDetails()
+    {
+        return $this->belongsTo(OrderStatus::class, 'status', 'name');
+    }
 }

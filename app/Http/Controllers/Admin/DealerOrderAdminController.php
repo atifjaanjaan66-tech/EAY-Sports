@@ -13,7 +13,7 @@ class DealerOrderAdminController extends Controller
      */
     public function index()
     {
-        $orders = DealerOrder::with('dealer')
+        $orders = DealerOrder::with(['dealer', 'statusDetails'])
             ->withCount('items')
             ->orderBy('created_at', 'desc')
             ->paginate(15);

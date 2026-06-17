@@ -255,10 +255,62 @@
             }, 500);
         }
 
+        // Image compression helper function
+        function compressImage(file, maxWidth = 1600, maxHeight = 1600, quality = 0.75) {
+            return new Promise((resolve) => {
+                if (!file.type.startsWith('image/')) {
+                    return resolve(file);
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > height) {
+                            if (width > maxWidth) {
+                                height = Math.round((height * maxWidth) / width);
+                                width = maxWidth;
+                            }
+                        } else {
+                            if (height > maxHeight) {
+                                width = Math.round((width * maxHeight) / height);
+                                height = maxHeight;
+                            }
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        canvas.toBlob((blob) => {
+                            if (blob) {
+                                const compressedFile = new File([blob], file.name.replace(/\.[^/.]+$/, "") + ".jpg", {
+                                    type: 'image/jpeg',
+                                    lastModified: Date.now()
+                                });
+                                resolve(compressedFile);
+                            } else {
+                                resolve(file);
+                            }
+                        }, 'image/jpeg', quality);
+                    };
+                    img.onerror = () => resolve(file);
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => resolve(file);
+                reader.readAsDataURL(file);
+            });
+        }
+
         // ── Featured Image Instant Preview ──────────────────────
         const featuredInput = document.getElementById('featured_image');
         if (featuredInput) {
-            // Create preview container after the input
             let featuredPreview = document.getElementById('featured-image-preview');
             if (!featuredPreview) {
                 featuredPreview = document.createElement('div');
@@ -267,17 +319,25 @@
                 featuredInput.parentNode.insertBefore(featuredPreview, featuredInput.nextSibling);
             }
 
-            featuredInput.addEventListener('change', function() {
-                featuredPreview.innerHTML = '';
+            featuredInput.addEventListener('change', async function() {
+                featuredPreview.innerHTML = '<div class="text-info small"><i class="spinner-border spinner-border-sm me-1"></i> Optimizing image...</div>';
                 if (this.files && this.files[0]) {
+                    const compressed = await compressImage(this.files[0]);
+                    
+                    const dt = new DataTransfer();
+                    dt.items.add(compressed);
+                    this.files = dt.files;
+
                     const reader = new FileReader();
                     reader.onload = function(e) {
                         featuredPreview.innerHTML = `
                             <img src="${e.target.result}" alt="Featured Preview" class="img-thumbnail rounded shadow-sm" style="max-height: 150px; border: 2px solid #4F46E5;">
-                            <div class="text-muted small mt-1"><i class="bi bi-info-circle me-1"></i>Preview — will be saved on submit</div>
+                            <div class="text-muted small mt-1"><i class="bi bi-check-circle-fill text-success me-1"></i> Optimized — ready to save</div>
                         `;
                     };
-                    reader.readAsDataURL(this.files[0]);
+                    reader.readAsDataURL(compressed);
+                } else {
+                    featuredPreview.innerHTML = '';
                 }
             });
         }
@@ -288,9 +348,18 @@
         let fileList = []; // Track files in their reordered sequence
 
         if (galleryImagesInput && newPreviewsContainer) {
-            galleryImagesInput.addEventListener('change', function() {
-                newPreviewsContainer.innerHTML = '';
-                fileList = Array.from(this.files);
+            galleryImagesInput.addEventListener('change', async function() {
+                newPreviewsContainer.innerHTML = '<div class="text-info small w-100"><i class="spinner-border spinner-border-sm me-1"></i> Optimizing gallery files...</div>';
+                
+                const files = Array.from(this.files);
+                const compressedFiles = [];
+                for (let file of files) {
+                    const compressed = await compressImage(file);
+                    compressedFiles.push(compressed);
+                }
+
+                fileList = compressedFiles;
+                rebuildFileInput();
                 renderPreviews();
             });
         }
@@ -381,6 +450,44 @@
             const dt = new DataTransfer();
             fileList.forEach(f => dt.items.add(f));
             galleryImagesInput.files = dt.files;
+        }
+
+        // Check for total POST/file size before form submission to prevent PostTooLargeException
+        const form = document.querySelector('form');
+        if (form) {
+            form.addEventListener('submit', function(e) {
+                let totalSize = 0;
+                
+                // Featured image size
+                const featuredInput = document.getElementById('featured_image');
+                if (featuredInput && featuredInput.files && featuredInput.files.length > 0) {
+                    totalSize += featuredInput.files[0].size;
+                }
+                
+                // Gallery images size
+                if (typeof fileList !== 'undefined' && fileList.length > 0) {
+                    fileList.forEach(file => {
+                        totalSize += file.size;
+                    });
+                } else if (galleryImagesInput && galleryImagesInput.files) {
+                    for (let i = 0; i < galleryImagesInput.files.length; i++) {
+                        totalSize += galleryImagesInput.files[i].size;
+                    }
+                }
+                
+                const totalMB = totalSize / (1024 * 1024);
+                // Safe upload limit of 8MB matching php.ini defaults
+                if (totalMB > 8) {
+                    e.preventDefault();
+                    alert(`Error: The total size of selected images (${totalMB.toFixed(2)} MB) exceeds the server upload limit (8 MB). Please compress your images or upload fewer files.`);
+                    const saveBtn = document.getElementById('save-btn');
+                    if (saveBtn) {
+                        saveBtn.removeAttribute('disabled');
+                        saveBtn.innerHTML = '<i class="bi bi-save me-1"></i> Save';
+                    }
+                    return false;
+                }
+            });
         }
     });
 </script>

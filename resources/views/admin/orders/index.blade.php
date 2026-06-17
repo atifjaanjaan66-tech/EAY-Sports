@@ -14,6 +14,80 @@
         </div>
     @endif
 
+    <style>
+        .toggle-arrow {
+            transition: transform 0.2s ease-in-out;
+        }
+        button:not(.collapsed) .toggle-arrow {
+            transform: rotate(180deg);
+        }
+    </style>
+
+    <!-- Filters and Search Bar -->
+    <div class="card border-0 shadow-sm rounded-3 bg-white p-4 mb-4">
+        <!-- Row 1: Search Input & Toggle Button -->
+        <div class="row g-3 align-items-center">
+            <div class="col-md-9 col-12">
+                <div class="input-group" style="height: 42px;">
+                    <span class="input-group-text bg-light border-end-0 border-slate-200 text-muted" style="border-top-left-radius: 0.75rem; border-bottom-left-radius: 0.75rem; padding: 0.6rem 0.75rem; height: 100%;"><i class="bi bi-search"></i></span>
+                    <input type="text" id="search" name="search" form="filterForm" class="form-control bg-light border-start-0 border-slate-200 text-sm text-dark fw-normal" style="border-top-right-radius: 0.75rem; border-bottom-right-radius: 0.75rem; height: 100%;" placeholder="Search orders by Name, Email, Phone, Order ID..." value="{{ request('search') }}">
+                </div>
+            </div>
+            <div class="col-md-3 col-12 d-flex gap-2">
+                <button type="submit" form="filterForm" class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-1.5" style="border-radius: 0.75rem; height: 42px;">
+                    <i class="bi bi-search"></i> Search
+                </button>
+                <button type="button" class="btn btn-light border d-inline-flex align-items-center justify-content-center gap-1.5 collapsed" data-bs-toggle="collapse" data-bs-target="#advancedFilters" aria-expanded="false" aria-controls="advancedFilters" style="border-radius: 0.75rem; height: 42px; min-width: 120px;">
+                    <i class="bi bi-funnel"></i> Filters
+                    <i class="bi bi-chevron-down toggle-arrow"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Row 2: Collapsible Advanced Filters -->
+        <div class="collapse {{ request()->anyFilled(['status', 'date_from', 'date_to']) ? 'show' : '' }}" id="advancedFilters">
+            <hr class="my-3 border-slate-200">
+            <form id="filterForm" action="{{ route('admin.orders.index') }}" method="GET" class="row g-3 align-items-end">
+                <!-- Status filter -->
+                <div class="col-lg-3 col-md-6 col-12">
+                    <label for="status" class="form-label text-xs text-secondary uppercase mb-2 d-block fw-normal" style="letter-spacing: 0.5px;">Filter by Status</label>
+                    <select id="status" name="status" class="form-select bg-light border-slate-200 text-sm text-dark fw-normal cursor-pointer" style="border-radius: 0.75rem; height: 42px; padding: 0.6rem 0.75rem;">
+                        <option value="">All Statuses</option>
+                        @foreach($statuses as $status)
+                            <option value="{{ $status->name }}" {{ request('status') === $status->name ? 'selected' : '' }}>
+                                {{ $status->name }}
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <!-- Date From filter -->
+                <div class="col-lg-3 col-md-3 col-6">
+                    <label for="date_from" class="form-label text-xs text-secondary uppercase mb-2 d-block fw-normal" style="letter-spacing: 0.5px;">Date From</label>
+                    <input type="date" id="date_from" name="date_from" class="form-control bg-light border-slate-200 text-sm text-dark fw-normal" style="border-radius: 0.75rem; height: 42px; padding: 0.6rem 0.75rem;" value="{{ request('date_from') }}">
+                </div>
+
+                <!-- Date To filter -->
+                <div class="col-lg-3 col-md-3 col-6">
+                    <label for="date_to" class="form-label text-xs text-secondary uppercase mb-2 d-block fw-normal" style="letter-spacing: 0.5px;">Date To</label>
+                    <input type="date" id="date_to" name="date_to" class="form-control bg-light border-slate-200 text-sm text-dark fw-normal" style="border-radius: 0.75rem; height: 42px; padding: 0.6rem 0.75rem;" value="{{ request('date_to') }}">
+                </div>
+
+                <!-- Filter Actions -->
+                <div class="col-lg-3 col-md-12 col-12 d-flex gap-2">
+                    <button type="submit" class="btn btn-primary w-100 d-inline-flex align-items-center justify-content-center gap-1.5" style="border-radius: 0.75rem; height: 42px;">
+                        <i class="bi bi-funnel-fill"></i> Apply
+                    </button>
+                    @if(request()->anyFilled(['search', 'status', 'date_from', 'date_to']))
+                        <a href="{{ route('admin.orders.index') }}" class="btn btn-light border px-3 fw-medium text-sm d-inline-flex align-items-center justify-content-center gap-1.5" style="border-radius: 0.75rem; height: 42px;">
+                            <i class="bi bi-arrow-counterclockwise"></i> Reset
+                        </a>
+                    @endif
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Orders Table Card -->
     <div class="card border-0 shadow-sm rounded-3 overflow-hidden bg-white mb-4">
         <div class="card-body p-0">
@@ -44,15 +118,13 @@
                             <td>{{ $order->items_count }} items</td>
                             <td class="fw-bold text-dark">${{ number_format($order->total, 2) }}</td>
                             <td>
-                                @if(strtolower($order->status) === 'processing')
-                                    <span class="badge bg-warning text-dark rounded-pill px-3 py-2 text-uppercase font-bold" style="font-size: 10px;">Processing</span>
-                                @elseif(strtolower($order->status) === 'shipped')
-                                    <span class="badge bg-primary text-white rounded-pill px-3 py-2 text-uppercase font-bold" style="font-size: 10px;">Shipped</span>
-                                @elseif(strtolower($order->status) === 'delivered')
-                                    <span class="badge bg-success text-white rounded-pill px-3 py-2 text-uppercase font-bold" style="font-size: 10px;">Delivered</span>
-                                @else
-                                    <span class="badge bg-danger text-white rounded-pill px-3 py-2 text-uppercase font-bold" style="font-size: 10px;">{{ $order->status }}</span>
-                                @endif
+                                @php
+                                    $badgeColor = $order->statusDetails ? $order->statusDetails->badge_color : 'secondary';
+                                    $textColor = in_array($badgeColor, ['warning', 'info']) ? 'text-dark' : 'text-white';
+                                @endphp
+                                <span class="badge bg-{{ $badgeColor }} {{ $textColor }} rounded-pill px-3 py-2 text-uppercase font-bold" style="font-size: 10px;">
+                                    {{ $order->status }}
+                                </span>
                             </td>
                             <td class="text-end pe-4">
                                 <a href="{{ route('admin.orders.show', $order->id) }}" 

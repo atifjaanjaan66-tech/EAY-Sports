@@ -96,6 +96,23 @@ class OrderController extends Controller
             $user = Auth::user();
             $isDealer = $user && $user->role === 'dealer';
 
+            // Preemptive Stock Verification
+            foreach ($request->items as $cartItem) {
+                $rawProductId = isset($cartItem['id']) && is_numeric($cartItem['id']) ? (int)$cartItem['id'] : null;
+                if ($rawProductId) {
+                    $product = Product::find($rawProductId);
+                    if ($product && $product->track_stock) {
+                        $requestedQty = (int)$cartItem['qty'];
+                        if ($product->stock <= 0) {
+                            throw new \Exception("Product '{$product->title}' is out of stock.");
+                        }
+                        if ($product->stock < $requestedQty) {
+                            throw new \Exception("Product '{$product->title}' has insufficient stock. Only {$product->stock} units are available.");
+                        }
+                    }
+                }
+            }
+
             // Save custom design if design_data is provided
             $savedDesignId = null;
             if ($request->filled('design_data')) {
@@ -164,6 +181,13 @@ class OrderController extends Controller
                     // Verify product exists in DB before inserting — avoids FK constraint violations
                     $rawProductId = isset($cartItem['id']) && is_numeric($cartItem['id']) ? (int)$cartItem['id'] : null;
                     $productId = ($rawProductId && Product::where('id', $rawProductId)->exists()) ? $rawProductId : null;
+
+                    if ($productId) {
+                        $product = Product::find($productId);
+                        if ($product && $product->track_stock) {
+                            $product->decrement('stock', (int)$cartItem['qty']);
+                        }
+                    }
 
                     // Extract specifications
                     $size = isset($cartItem['size']) ? $cartItem['size'] : 'M';
@@ -245,6 +269,13 @@ class OrderController extends Controller
                     $rawProductId = isset($cartItem['id']) && is_numeric($cartItem['id']) ? (int)$cartItem['id'] : null;
                     $productId = ($rawProductId && Product::where('id', $rawProductId)->exists()) ? $rawProductId : null;
 
+                    if ($productId) {
+                        $product = Product::find($productId);
+                        if ($product && $product->track_stock) {
+                            $product->decrement('stock', (int)$cartItem['qty']);
+                        }
+                    }
+
                     $size = isset($cartItem['size']) ? $cartItem['size'] : null;
                     $color = isset($cartItem['color']) ? $cartItem['color'] : null;
                     $customName = isset($cartItem['customName']) ? $cartItem['customName'] : null;
@@ -306,8 +337,8 @@ class OrderController extends Controller
             ]);
             return response()->json([
                 'success' => false,
-                'message' => 'We could not process your order. Please try again or contact support.',
-            ], 500);
+                'message' => $e->getMessage() ?: 'We could not process your order. Please try again or contact support.',
+            ], 400);
         }
     }
 

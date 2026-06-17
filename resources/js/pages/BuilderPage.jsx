@@ -28,9 +28,7 @@ export const BuilderPage = ({ id, dynamicDesigns }) => {
   const { isAuthenticated } = useSelector((state) => state.auth);
   const isUserAuthenticated = isAuthenticated || !!pageProps.auth?.user || !!pageProps.auth?.dealer;
 
-  const availableDesigns = (dynamicDesigns && dynamicDesigns.length > 0)
-    ? dynamicDesigns
-    : designs;
+  const availableDesigns = dynamicDesigns || [];
 
   // Local transition state — only used for the brief GPU-clearing spinner
   const [isTransitioning, setIsTransitioning] = useState(false);
