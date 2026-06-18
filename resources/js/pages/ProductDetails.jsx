@@ -36,20 +36,10 @@ export const ProductDetails = ({ id, onNavigate }) => {
   const wishlistItems = useSelector((state) => state.wishlist.items)
   const isWished = wishlistItems.some(item => (Number(item.id) || item.id) === (Number(currentId) || currentId))
 
-  const defaultProduct = {
-    id: currentId,
-    name: currentId ? currentId.replace(/-/g, ' ').toUpperCase() : 'Pro Performance Jersey',
-    price: 49.99,
-    description: 'Our premium Pro Performance Jersey is designed for athletes who demand the best. Made with advanced moisture-wicking fabric, this jersey keeps you cool and dry during intense activity. Features include reinforced stitching, lightweight construction, and a comfortable athletic fit.',
-    images: IMAGES,
-    sizes: SIZES,
-    colors: COLOR_OPTIONS,
-  }
-
-  const activeProduct = dbProduct || defaultProduct
-  const productImages = activeProduct.images || IMAGES
-  const productSizes = activeProduct.sizes || SIZES
-  const productColors = (activeProduct.colors || COLOR_OPTIONS).map(c => {
+  const activeProduct = dbProduct || {}
+  const productImages = activeProduct?.images || []
+  const productSizes = activeProduct?.sizes || []
+  const productColors = (activeProduct?.colors || []).map(c => {
     if (typeof c === 'string') {
       return { name: c, hex: c };
     }
@@ -65,17 +55,17 @@ export const ProductDetails = ({ id, onNavigate }) => {
 
   const handleAddToCart = () => {
     dispatch(addItem({
-      id: activeProduct.id,
-      name: activeProduct.name,
-      image: activeProduct.images[0] || IMAGES[0],
-      price: activeProduct.price,
+      id: activeProduct?.id,
+      name: activeProduct?.name || 'Product',
+      image: productImages[0] || '',
+      price: activeProduct?.price || 0,
       qty: qty,
       size: selectedSize,
       color: selectedColor,
       customName: customName.trim(),
       customNumber: customNumber.trim()
     }))
-    toast.success(`${activeProduct.name} has been added to your cart!`, {
+    toast.success(`${activeProduct?.name || 'Product'} has been added to your cart!`, {
       icon: '🛒',
     })
   }
@@ -85,7 +75,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
     if (isWished) {
       toast.success('Removed from wishlist', { icon: '💔' })
     } else {
-      toast.success(`${activeProduct.name} saved to wishlist!`, { icon: '❤️' })
+      toast.success(`${activeProduct?.name || 'Product'} saved to wishlist!`, { icon: '❤️' })
     }
   }
 
@@ -107,7 +97,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
           <ChevronRight size={14} />
           <button onClick={() => router.visit('/products')} className="hover:text-indigo-600 transition-colors">Products</button>
           <ChevronRight size={14} />
-          <span className={TEXT.dark}>{currentId ? currentId.replace(/-/g, ' ').toUpperCase() : 'Pro Performance Jersey'}</span>
+          <span className={TEXT.dark}>{activeProduct?.name || (currentId ? currentId.replace(/-/g, ' ').toUpperCase() : '')}</span>
         </motion.div>
 
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-start">
@@ -157,22 +147,22 @@ export const ProductDetails = ({ id, onNavigate }) => {
             className="w-full lg:w-1/2 flex flex-col"
           >
             <motion.h1 variants={fadeUp} className={`text-4xl md:text-5xl ${TEXT.dark} mb-4 tracking-tight`}>
-              {activeProduct.name}
+              {activeProduct?.name}
             </motion.h1>
             
             <motion.div variants={fadeUp} className="flex items-center gap-3 mb-8">
               <div className="flex text-amber-400">
-                {[1,2,3,4,5].map(s => <Star key={s} size={18} fill="currentColor" className={s <= Math.round(activeProduct.rating) ? 'text-amber-400 fill-amber-400' : 'text-slate-200 fill-slate-200'} />)}
+                {[1,2,3,4,5].map(s => <Star key={s} size={18} fill="currentColor" className={s <= Math.round(activeProduct?.rating || 0) ? 'text-amber-400 fill-amber-400' : 'text-slate-200 fill-slate-200'} />)}
               </div>
-              <span className={TEXT.mid}>{activeProduct.rating} ({activeProduct.reviews} reviews)</span>
+              <span className={TEXT.mid}>{activeProduct?.rating || 0} ({activeProduct?.reviews || 0} reviews)</span>
             </motion.div>
 
             {/* Price */}
-            <motion.div variants={fadeUp} className={`text-4xl text-[${COLORS.primary}] mb-6 tracking-tight`}>${activeProduct.price}</motion.div>
+            <motion.div variants={fadeUp} className={`text-4xl text-[${COLORS.primary}] mb-6 tracking-tight`}>${activeProduct?.price || 0}</motion.div>
 
             {/* Description */}
             <motion.p variants={fadeUp} className={`${TEXT.mid} leading-relaxed mb-8 text-lg`}>
-              {activeProduct.description}
+              {activeProduct?.description}
             </motion.p>
 
             {/* Select Size */}
@@ -182,7 +172,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
                 <button className={`text-[${COLORS.primary}] text-sm hover:underline`}>Size Guide</button>
               </div>
                <div className="flex flex-wrap gap-2.5">
-                {productSizes.map(sz => (
+                {productSizes?.map(sz => (
                   <button 
                     key={sz}
                     onClick={() => setSelectedSize(sz)}
@@ -202,7 +192,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
             <motion.div variants={fadeUp} className="mb-8">
               <h3 className={`${TEXT.dark} font-medium mb-3`}>Select Color <span className="text-slate-400 font-normal ml-1">({selectedColor})</span></h3>
               <div className="flex flex-wrap gap-3">
-                {productColors.map(c => (
+                {productColors?.map(c => (
                   <button 
                     key={c.name}
                     onClick={() => setSelectedColor(c.name)}
@@ -290,7 +280,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
             
             <motion.button 
               variants={fadeUp} 
-              onClick={() => router.visit(`/builder?product_id=${dbProduct?.id || activeProduct.id || ''}`)}
+              onClick={() => router.visit(`/builder?product_id=${dbProduct?.id || activeProduct?.id || ''}`)}
               className={`${BTN.outline} w-full !py-4 rounded-xl flex items-center justify-center gap-2 hover:border-indigo-200 transition-colors`}
             >
               <span className="text-indigo-500"><ShieldCheck size={20} /></span> Customize This Product
@@ -315,14 +305,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
             <motion.div variants={fadeUp}>
               <h3 className={`${TEXT.dark} font-medium mb-5 text-lg border-b border-slate-100 pb-3`}>Product Features</h3>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6">
-                {(activeProduct.features || [
-                  'Moisture-wicking fabric',
-                  'Breathable mesh panels',
-                  'Reinforced stitching',
-                  'Athletic fit',
-                  'Quick-dry technology',
-                  'Fully customizable',
-                ]).map((feature, i) => (
+                {(activeProduct?.features || []).map((feature, i) => (
                   <li key={i} className="flex items-start gap-3">
                     <div className={`w-1.5 h-1.5 rounded-full bg-[${COLORS.primary}] mt-2 flex-shrink-0 shadow-sm`} />
                     <span className="text-slate-600 leading-relaxed">{feature}</span>

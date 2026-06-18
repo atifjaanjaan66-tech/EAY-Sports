@@ -8,6 +8,12 @@ class Category extends Model
 {
     protected $fillable = ['name', 'slug', 'parent_id', 'status'];
 
+    protected static function booted()
+    {
+        static::saved(fn () => \Illuminate\Support\Facades\Cache::forget('storefront_categories'));
+        static::deleted(fn () => \Illuminate\Support\Facades\Cache::forget('storefront_categories'));
+    }
+
     public function parent()
     {
         return $this->belongsTo(Category::class, 'parent_id');

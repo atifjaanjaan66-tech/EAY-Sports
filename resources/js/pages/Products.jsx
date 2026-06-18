@@ -169,7 +169,7 @@ const FilterSidebar = memo(({
 
 /* ─── MAIN EXPORT (page content only) ────── */
 export const Products = ({ onNavigate }) => {
-  const { products = [], filters = {}, categories = [] } = usePage().props
+  const { products = [], filters = {}, categories = [], pagination = {} } = usePage().props
   const searchParams = new URLSearchParams(window.location.search)
   const categoryParam = searchParams.get('category')
   const subcategoryParam = searchParams.get('subcategory')
@@ -223,9 +223,11 @@ export const Products = ({ onNavigate }) => {
   const [selectedColor, setSelectedColor]   = useState(null)
   const [selectedSize, setSelectedSize]     = useState(null)
   const [isFilterOpen, setIsFilterOpen]     = useState(false)
-  
-  const [currentPage, setCurrentPage]       = useState(1)
-  const ITEMS_PER_PAGE = 10
+
+  // Server-side pagination state — page comes from the server via Inertia
+  const currentPage  = pagination.current_page || 1
+  const totalPages   = pagination.last_page    || 1
+  const totalItems   = pagination.total        || products.length
 
   // Sync state when filters change externally (e.g. from search overlay or direct navigations)
   useEffect(() => {
@@ -283,7 +285,7 @@ export const Products = ({ onNavigate }) => {
         preserveState: true,
         preserveScroll: true,
         replace: true,
-        only: ['products', 'filters'], // optimized partial reload
+        only: ['products', 'filters', 'pagination'], // optimized partial reload
         onFinish: () => setIsSearching(false)
       })
     }, 400) // 400ms debounce
@@ -291,25 +293,28 @@ export const Products = ({ onNavigate }) => {
     return () => clearTimeout(delayDebounceFn)
   }, [searchQuery, priceRange, sortBy])
 
+  // Apply local micro-filters (rating, customizable, color, size) on the already-paginated server results
   const filtered = useMemo(() => {
     let list = products
-
-    // Always execute secondary micro-filters locally
-    if (minRating > 0)            list = list.filter(p => p.rating >= minRating)
-    if (onlyCustomizable)         list = list.filter(p => p.customizable)
-    if (selectedColor)            list = list.filter(p => p.colors && p.colors.includes(selectedColor))
-    if (selectedSize)             list = list.filter(p => p.sizes && p.sizes.includes(selectedSize))
-
+    if (minRating > 0)    list = list.filter(p => p.rating >= minRating)
+    if (onlyCustomizable) list = list.filter(p => p.customizable)
+    if (selectedColor)    list = list.filter(p => p.colors && p.colors.includes(selectedColor))
+    if (selectedSize)     list = list.filter(p => p.sizes && p.sizes.includes(selectedSize))
     return list
   }, [products, minRating, onlyCustomizable, selectedColor, selectedSize])
 
-  // Reset page when filters change
-  useEffect(() => {
-    setCurrentPage(1)
-  }, [activeCategory, searchQuery, priceRange, minRating, onlyCustomizable, sortBy, selectedColor, selectedSize])
-
-  const totalPages = Math.ceil(filtered.length / ITEMS_PER_PAGE)
-  const paginatedProducts = filtered.slice((currentPage - 1) * ITEMS_PER_PAGE, currentPage * ITEMS_PER_PAGE)
+  // Navigate to a specific page — server fetches the correct slice
+  const handlePageChange = useCallback((page) => {
+    const params = new URLSearchParams(window.location.search)
+    params.set('page', page)
+    router.visit(`/products?${params.toString()}`, {
+      preserveState: true,
+      preserveScroll: false,
+      replace: true,
+      only: ['products', 'filters', 'pagination'],
+    })
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }, [])
 
   return (
     <motion.div
@@ -445,7 +450,7 @@ export const Products = ({ onNavigate }) => {
                   ? 'grid grid-cols-2 lg:grid-cols-3 gap-4 md:gap-5'
                   : 'flex flex-col gap-4'
                 }>
-                  {paginatedProducts.map((product, i) => (
+                  {filtered.map((product, i) => (
                     <ProductCard key={product.id} product={product} index={i} view={view} onNavigate={onNavigate} />
                   ))}
                 </div>
@@ -453,10 +458,7 @@ export const Products = ({ onNavigate }) => {
                 <Pagination 
                   currentPage={currentPage}
                   totalPages={totalPages}
-                  onPageChange={(page) => {
-                    setCurrentPage(page)
-                    window.scrollTo({ top: 0, behavior: 'smooth' })
-                  }}
+                  onPageChange={handlePageChange}
                 />
               </>
             )}

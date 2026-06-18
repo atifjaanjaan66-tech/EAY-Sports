@@ -13,4 +13,10 @@ class HomeBanner extends Model
         'status',
         'order',
     ];
+
+    protected static function booted()
+    {
+        static::saved(fn () => \Illuminate\Support\Facades\Cache::forget('home_banners'));
+        static::deleted(fn () => \Illuminate\Support\Facades\Cache::forget('home_banners'));
+    }
 }

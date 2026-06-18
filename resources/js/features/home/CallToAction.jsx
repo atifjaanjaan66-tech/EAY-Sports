@@ -1,4 +1,5 @@
 import { COLORS, BTN, GRADIENTS, SPACING } from '../../config/theme'
+import { Link } from '@inertiajs/react'
 
 export default function CallToAction() {
     return (
@@ -10,12 +11,9 @@ export default function CallToAction() {
                     Join thousands of teams who trust EAY SPORTS for their custom sportswear needs.
                 </p>
                 <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                  <button className={`${BTN.secondary} text-lg md:text-xl px-8 md:px-9 py-3.5 md:py-5 hover:scale-105 transition-all shadow-2xl w-full sm:w-auto`}>
+                  <Link href="/builder" className={`${BTN.secondary} text-lg md:text-xl px-8 md:px-9 py-3.5 md:py-5 hover:scale-105 transition-all shadow-2xl w-full sm:w-auto text-center`}>
                       Get Started Now
-                  </button>
-                  <button className={`${BTN.secondary} text-lg md:text-xl px-8 md:px-9 py-3.5 md:py-5 hover:scale-105 transition-all shadow-2xl w-full sm:w-auto`}>
-                      Become a Dealer
-                  </button>
+                  </Link>
                 </div>
             </div>
         </section>

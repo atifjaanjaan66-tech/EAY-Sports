@@ -72,7 +72,7 @@ class Coupon extends Model
     {
         return $query->where(function ($q) {
             $q->whereNull('expires_at')
-              ->orWhere('expires_at', '>', Carbon::now());
+              ->orWhere('expires_at', '>=', Carbon::today());
         });
     }
 
@@ -106,7 +106,7 @@ class Coupon extends Model
         }
 
         // 2. Not expired
-        if ($this->expires_at && $this->expires_at->isPast()) {
+        if ($this->expires_at && $this->expires_at->endOfDay()->isPast()) {
             return "This coupon has expired.";
         }
 

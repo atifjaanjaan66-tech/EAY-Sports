@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\ShowcaseVideo;
 use App\Models\HomeCategory;
 use App\Traits\ImageOptimizer;
+use Illuminate\Support\Facades\Cache;
 
 class HomeController extends Controller
 {
@@ -19,31 +20,37 @@ class HomeController extends Controller
     public function getHomeBanners()
     {
         try {
-            $banners = HomeBanner::where('status', 1)->orderBy('order', 'asc')->get();
+            $banners = Cache::remember('home_banners', 3600, function () {
+                return HomeBanner::where('status', 1)->orderBy('order', 'asc')->get();
+            });
             
-            $showcaseVideos = ShowcaseVideo::where('status', 1)
-                ->orderBy('order', 'asc')
-                ->get()
-                ->map(function ($video) {
-                    return [
-                        'id' => $video->id,
-                        'phase_name' => $video->phase_name,
-                        'video_url' => $video->final_video_url,
-                    ];
-                });
+            $showcaseVideos = Cache::remember('home_showcase_videos', 3600, function () {
+                return ShowcaseVideo::where('status', 1)
+                    ->orderBy('order', 'asc')
+                    ->get()
+                    ->map(function ($video) {
+                        return [
+                            'id' => $video->id,
+                            'phase_name' => $video->phase_name,
+                            'video_url' => $video->final_video_url,
+                        ];
+                    })->toArray();
+            });
 
-            $homeCategories = HomeCategory::where('status', 1)
-                ->orderBy('order', 'asc')
-                ->get()
-                ->map(function ($cat) {
-                    return [
-                        'id' => $cat->id,
-                        'name' => $cat->name,
-                        'count' => $cat->count,
-                        'gradient' => $cat->gradient,
-                        'image' => $cat->final_image_url,
-                    ];
-                });
+            $homeCategories = Cache::remember('home_categories', 3600, function () {
+                return HomeCategory::where('status', 1)
+                    ->orderBy('order', 'asc')
+                    ->get()
+                    ->map(function ($cat) {
+                        return [
+                            'id' => $cat->id,
+                            'name' => $cat->name,
+                            'count' => $cat->count,
+                            'gradient' => $cat->gradient,
+                            'image' => $cat->final_image_url,
+                        ];
+                    })->toArray();
+            });
 
             return Inertia::render('Home', [
                 'banners' => $banners,
@@ -75,7 +82,9 @@ class HomeController extends Controller
     public function GetBanner()
     {
         try {
-            $banners = HomeBanner::where('status', 1)->orderBy('order', 'asc')->get();
+            $banners = Cache::remember('home_banners', 3600, function () {
+                return HomeBanner::where('status', 1)->orderBy('order', 'asc')->get();
+            });
             return response()->json($banners);
         } catch (\Throwable $th) {
             return response()->json(['error' => $th->getMessage()], 500);

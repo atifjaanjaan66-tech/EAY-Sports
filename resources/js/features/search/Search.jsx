@@ -86,6 +86,12 @@ export const Search = ({ isOpen, onClose }) => {
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && query.trim()) {
+                      router.visit(`/products?search=${encodeURIComponent(query.trim())}`)
+                      onClose()
+                    }
+                  }}
                   placeholder="Search jerseys..."
                   className="flex-1 bg-transparent text-slate-800 font-semibold text-sm sm:text-lg placeholder:text-slate-400 focus:outline-none"
                 />

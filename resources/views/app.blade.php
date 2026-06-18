@@ -5,7 +5,9 @@
         <meta name="viewport" content="width=device-width, initial-scale=1">
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
-        <title inertia>{{ config('app.name', 'Laravel') }}</title>
+        <meta name="description" content="Premium custom sportswear and athletic gear from EAY Sports. Design your own jerseys, team uniforms, hoodies, and more.">
+
+        <title inertia>{{ config('app.name', 'EAY Sports') }}</title>
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">

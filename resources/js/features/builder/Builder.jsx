@@ -667,9 +667,10 @@ const Builder = memo(() => {
                       id="checkout-address"
                       rows="2.5"
                       required
+                      maxLength={350}
                       placeholder="Street address, apartment, suite..."
                       value={shippingAddress}
-                      onChange={(e) => setShippingAddress(e.target.value)}
+                      onChange={(e) => setShippingAddress(e.target.value.slice(0, 350))}
                       className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
                       disabled={isSubmitCheckingOut}
                     />

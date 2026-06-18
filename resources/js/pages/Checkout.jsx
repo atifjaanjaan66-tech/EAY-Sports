@@ -295,9 +295,10 @@ export default function Checkout() {
                   id="address"
                   rows="3"
                   required
+                  maxLength={350}
                   placeholder="Enter your complete house number, street address, area name..."
                   value={address}
-                  onChange={(e) => setAddress(e.target.value)}
+                  onChange={(e) => setAddress(e.target.value.slice(0, 350))}
                   className="w-full rounded-xl border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 text-sm p-4 placeholder-gray-400 bg-gray-50/50 transition-all shadow-sm"
                 />
               </div>

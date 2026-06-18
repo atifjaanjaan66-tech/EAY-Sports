@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Sparkles, ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useHero } from './useHero'
@@ -14,11 +14,11 @@ export const Hero = () => {
   const IMAGES = banners && banners.length > 0
     ? banners.map(banner => `/images/${banner.image}`)
     : [
-        '/images/hero/HXE-Web-Banner-Explore.jpg_v=1.png',
-        '/images/hero/S25-BaseballEquipment.jpg_v=1.png',
-        '/images/hero/S25-BasketballEquipment.jpg_v=1.png',
-        '/images/hero/S25-CustomBaseballApparel.jpg_v=1.png'
-      ]
+      '/images/hero/HXE-Web-Banner-Explore.jpg_v=1.png',
+      '/images/hero/S25-BaseballEquipment.jpg_v=1.png',
+      '/images/hero/S25-BasketballEquipment.jpg_v=1.png',
+      '/images/hero/S25-CustomBaseballApparel.jpg_v=1.png'
+    ]
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -27,13 +27,19 @@ export const Hero = () => {
     return () => clearInterval(timer)
   }, [IMAGES.length])
 
-  const nextSlide = () => setCurrentSlide((prev) => (prev + 1) % IMAGES.length)
-  const prevSlide = () => setCurrentSlide((prev) => (prev - 1 + IMAGES.length) % IMAGES.length)
+  const nextSlide = useCallback(() => setCurrentSlide((prev) => (prev + 1) % IMAGES.length), [IMAGES.length])
+  const prevSlide = useCallback(() => setCurrentSlide((prev) => (prev - 1 + IMAGES.length) % IMAGES.length), [IMAGES.length])
 
   return (
     <section className="relative w-full mt-20 bg-[#f4f4f4] overflow-hidden">
       {/* Invisible placeholder sets the exact aspect ratio of the banner images */}
-      <img src={IMAGES[0]} alt="placeholder" className="w-full h-auto invisible pointer-events-none" />
+      <img
+        src={IMAGES[0]}
+        alt="placeholder"
+        className="w-full h-auto invisible pointer-events-none"
+        fetchPriority="high"
+        loading="eager"
+      />
 
       {/* Slider */}
       <div className="absolute inset-0 z-0">
@@ -50,6 +56,10 @@ export const Hero = () => {
               src={IMAGES[currentSlide]}
               alt="Hero Sports Banner"
               className="w-full h-full object-contain"
+              width="1920"
+              height="800"
+              fetchPriority={currentSlide === 0 ? "high" : "low"}
+              loading={currentSlide === 0 ? "eager" : "lazy"}
             />
           </motion.div>
         </AnimatePresence>
@@ -111,6 +121,7 @@ export const Hero = () => {
           <button
             key={index}
             onClick={() => setCurrentSlide(index)}
+            aria-label={`Go to slide ${index + 1}`}
             className={`h-1.5 transition-all duration-400 rounded-full ${currentSlide === index ? 'w-8 bg-white' : 'w-2 bg-white/40'
               }`}
           />
@@ -120,12 +131,14 @@ export const Hero = () => {
       {/* Prev / Next Arrows */}
       <button
         onClick={prevSlide}
+        aria-label="Previous Slide"
         className="absolute left-4 top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-black/20 hover:bg-black/40 border border-white/10 text-white transition-all hidden md:flex"
       >
         <ChevronLeft size={22} />
       </button>
       <button
         onClick={nextSlide}
+        aria-label="Next Slide"
         className="absolute right-4 top-1/2 -translate-y-1/2 z-20 p-3 rounded-full bg-black/20 hover:bg-black/40 border border-white/10 text-white transition-all hidden md:flex"
       >
         <ChevronRight size={22} />

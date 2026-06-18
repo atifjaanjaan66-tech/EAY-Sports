@@ -171,7 +171,7 @@ export const Contact = () => {
                     value={data.message}
                     onChange={handleChange}
                     required
-                    maxLength={5000}
+                    maxLength={350}
                     disabled={processing}
                     rows={5}
                     placeholder="Tell us how we can help..."
@@ -180,10 +180,10 @@ export const Contact = () => {
                   <div className="flex justify-between items-start mt-1.5">
                     <div>
                       {errors.message && <p className="text-red-500 text-xs">{errors.message}</p>}
-                      {data.message.length >= 5000 && <p className="text-orange-500 text-xs">Maximum length reached</p>}
+                      {data.message.length >= 350 && <p className="text-orange-500 text-xs">Maximum length reached</p>}
                     </div>
                     <span className="text-[10px] text-slate-400 font-medium">
-                      {data.message.length} / 5000
+                      {data.message.length} / 350
                     </span>
                   </div>
                 </div>

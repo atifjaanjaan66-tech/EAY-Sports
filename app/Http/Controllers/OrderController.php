@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CheckoutRequest;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Coupon;
@@ -63,32 +64,10 @@ class OrderController extends Controller
 
     /**
      * Store a newly created order record (Checkout processing).
+     * Validation is handled by CheckoutRequest Form Request class.
      */
-    public function store(Request $request)
+    public function store(CheckoutRequest $request)
     {
-        $request->validate([
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.name' => ['required', 'string'],
-            'items.*.price' => ['required', 'numeric', 'min:0'],
-            'items.*.qty' => ['required', 'integer', 'min:1'],
-            'billing_name' => ['required', 'string', 'max:255'],
-            'billing_email' => ['required', 'string', 'email', 'max:255'],
-            'shipping_address' => ['required', 'string'],
-            'city' => ['required', 'string', 'max:255'],
-            'zip_code' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string'],
-            'payment_method' => ['nullable', 'string'],
-            'notes' => ['nullable', 'string'],
-            'subtotal' => ['required', 'numeric', 'min:0'],
-            'shipping' => ['required', 'numeric', 'min:0'],
-            'tax' => ['required', 'numeric', 'min:0'],
-            'total' => ['required', 'numeric', 'min:0'],
-            'coupon_code' => ['nullable', 'string'],
-            'design_data' => ['nullable', 'array'],
-            'model_name' => ['nullable', 'string'],
-            'thumbnail' => ['nullable', 'string'],
-        ]);
-
         // Smart MVC Best Practice: Wrap order writes inside database transaction to ensure atomicity
         DB::beginTransaction();
 
