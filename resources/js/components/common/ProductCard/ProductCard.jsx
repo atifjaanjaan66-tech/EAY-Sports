@@ -44,8 +44,8 @@ export const ProductCard = memo(({ product, index = 0, view = 'grid', onNavigate
       onClick={() => onNavigate ? onNavigate(`product-details/${product.id}`) : router.visit(`/product-details/${product.id}`)}
       className={`group bg-white rounded-2xl overflow-hidden border border-gray-100 hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300 cursor-pointer flex ${isList ? 'flex-row h-[220px]' : 'flex-col h-full'}`}
     >
-      <div className={`relative overflow-hidden bg-gray-50 flex-shrink-0 ${isList ? 'h-full w-48 border-r border-gray-100' : 'h-36 sm:h-52 w-full'}`}>
-        <img src={product.image} alt={product.name} className="w-full h-full object-cover m-2 group-hover:scale-105 transition-transform duration-500" />
+      <div className={`relative overflow-hidden bg-white flex-shrink-0 p-1 flex items-center justify-center ${isList ? 'h-full w-48 border-r border-gray-100' : 'h-36 sm:h-52 w-full'}`}>
+        <img src={product.image} alt={product.name} className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" />
         {/* Badges */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5">
           {/* {product.badge && (

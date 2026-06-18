@@ -109,7 +109,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
             transition={{ duration: 0.5 }}
             className="w-full lg:w-1/2 flex flex-col gap-4 lg:sticky lg:top-28"
           >
-            <div className="w-full aspect-[4/5] rounded-2xl overflow-hidden bg-white shadow-lg shadow-indigo-100/50 border border-slate-100 group relative cursor-crosshair p-6 flex items-center justify-center">
+            <div className="w-full aspect-square rounded-2xl overflow-hidden bg-white shadow-lg shadow-indigo-100/50 border border-slate-100 group relative cursor-crosshair p-6 flex items-center justify-center">
               <AnimatePresence mode="wait">
                 <motion.img 
                   key={activeImage}
