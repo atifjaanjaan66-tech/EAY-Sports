@@ -279,6 +279,59 @@
     }
 </script>
 
+{{-- SweetAlert2 CDN & Global Confirm Interceptor --}}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+    // Strip inline confirm onsubmit attributes on page load to prevent native popups
+    document.addEventListener('DOMContentLoaded', function () {
+        const forms = document.querySelectorAll('form[onsubmit*="confirm("]');
+        forms.forEach(form => {
+            const onsubmitAttr = form.getAttribute('onsubmit');
+            if (onsubmitAttr) {
+                const match = onsubmitAttr.match(/confirm\(['"]([^'"]+)['"]\)/);
+                if (match) {
+                    form.setAttribute('data-confirm-message', match[1]);
+                    form.removeAttribute('onsubmit');
+                }
+            }
+        });
+    });
+
+    document.addEventListener('submit', function (e) {
+        const form = e.target;
+        const confirmMessage = form.getAttribute('data-confirm-message');
+        
+        if (confirmMessage) {
+            e.preventDefault();
+            e.stopPropagation();
+            
+            Swal.fire({
+                title: 'Confirmation Required',
+                text: confirmMessage,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel',
+                background: '#ffffff',
+                color: '#1e293b',
+                customClass: {
+                    popup: 'rounded-4 shadow-lg border-0',
+                    confirmButton: 'btn btn-danger px-4 py-2 rounded-3 fw-bold me-2',
+                    cancelButton: 'btn btn-secondary px-4 py-2 rounded-3 fw-bold'
+                },
+                buttonsStyling: false
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    form.removeAttribute('data-confirm-message');
+                    form.submit();
+                }
+            });
+        }
+    });
+</script>
+
 @yield('scripts')
 @stack('scripts')
 

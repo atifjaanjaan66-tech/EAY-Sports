@@ -19,7 +19,7 @@ const contactInfo = [
 ]
 
 export const Contact = () => {
-  const { data, setData, post, processing, reset } = useForm({
+  const { data, setData, post, processing, reset, errors } = useForm({
     name: '',
     email: '',
     subject: '',
@@ -41,9 +41,14 @@ export const Contact = () => {
       onSuccess: () => {
         setSubmitted(true)
         reset()
+      },
+      onError: (err) => {
+        console.error("Form submission errors:", err);
       }
     })
   }
+
+  console.log("Current form errors:", errors);
 
   return (
     <div className="pt-20 bg-white min-h-screen">
@@ -119,10 +124,13 @@ export const Contact = () => {
                       value={data.name}
                       onChange={handleChange}
                       required
+                      maxLength={255}
                       disabled={processing}
                       placeholder="John Doe"
-                      className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/40 focus:border-[#4F46E5] transition-all disabled:opacity-65"
+                      className={`w-full px-4 py-3 rounded-xl border ${errors.name ? 'border-red-400 focus:ring-red-400/40 focus:border-red-400' : 'border-slate-200 focus:ring-[#4F46E5]/40 focus:border-[#4F46E5]'} text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all disabled:opacity-65`}
                     />
+                    {errors.name && <p className="text-red-500 text-xs mt-1.5">{errors.name}</p>}
+                    {data.name.length >= 255 && <p className="text-orange-500 text-xs mt-1.5">Maximum length reached</p>}
                   </div>
                   <div>
                     <label className="block text-xs text-slate-500 mb-1.5 uppercase tracking-wider">Email Address</label>
@@ -132,10 +140,12 @@ export const Contact = () => {
                       value={data.email}
                       onChange={handleChange}
                       required
+                      maxLength={255}
                       disabled={processing}
                       placeholder="john@example.com"
-                      className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/40 focus:border-[#4F46E5] transition-all disabled:opacity-65"
+                      className={`w-full px-4 py-3 rounded-xl border ${errors.email ? 'border-red-400 focus:ring-red-400/40 focus:border-red-400' : 'border-slate-200 focus:ring-[#4F46E5]/40 focus:border-[#4F46E5]'} text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all disabled:opacity-65`}
                     />
+                    {errors.email && <p className="text-red-500 text-xs mt-1.5">{errors.email}</p>}
                   </div>
                 </div>
                 <div>
@@ -146,10 +156,13 @@ export const Contact = () => {
                     value={data.subject}
                     onChange={handleChange}
                     required
+                    maxLength={255}
                     disabled={processing}
                     placeholder="e.g. Bulk Order Inquiry"
-                    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/40 focus:border-[#4F46E5] transition-all disabled:opacity-65"
+                    className={`w-full px-4 py-3 rounded-xl border ${errors.subject ? 'border-red-400 focus:ring-red-400/40 focus:border-red-400' : 'border-slate-200 focus:ring-[#4F46E5]/40 focus:border-[#4F46E5]'} text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all disabled:opacity-65`}
                   />
+                  {errors.subject && <p className="text-red-500 text-xs mt-1.5">{errors.subject}</p>}
+                  {data.subject.length >= 255 && <p className="text-orange-500 text-xs mt-1.5">Maximum length reached (255 characters)</p>}
                 </div>
                 <div>
                   <label className="block text-xs text-slate-500 mb-1.5 uppercase tracking-wider">Message</label>
@@ -158,11 +171,21 @@ export const Contact = () => {
                     value={data.message}
                     onChange={handleChange}
                     required
+                    maxLength={350}
                     disabled={processing}
                     rows={5}
                     placeholder="Tell us how we can help..."
-                    className="w-full px-4 py-3 rounded-xl border border-slate-200 text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/40 focus:border-[#4F46E5] transition-all resize-none disabled:opacity-65"
+                    className={`w-full px-4 py-3 rounded-xl border ${errors.message ? 'border-red-400 focus:ring-red-400/40 focus:border-red-400' : 'border-slate-200 focus:ring-[#4F46E5]/40 focus:border-[#4F46E5]'} text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all resize-none disabled:opacity-65`}
                   />
+                  <div className="flex justify-between items-start mt-1.5">
+                    <div>
+                      {errors.message && <p className="text-red-500 text-xs">{errors.message}</p>}
+                      {data.message.length >= 350 && <p className="text-orange-500 text-xs">Maximum length reached</p>}
+                    </div>
+                    <span className="text-[10px] text-slate-400 font-medium">
+                      {data.message.length} / 350
+                    </span>
+                  </div>
                 </div>
                 <button
                   type="submit"

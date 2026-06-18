@@ -231,7 +231,7 @@ export const Profile = ({ isOpen, onClose, onLogout }) => {
   const handleLoadSavedDesign = (design) => {
     onClose()
     const modelId = design.model_name || 'M1'
-    router.visit(`/builder/${modelId}?saved_id=${design.id}`)
+    router.visit(`/builder/${encodeURIComponent(modelId)}?saved_id=${design.id}`)
   }
 
   const handleDeleteSavedDesign = (id, e) => {

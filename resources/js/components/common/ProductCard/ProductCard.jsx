@@ -44,8 +44,8 @@ export const ProductCard = memo(({ product, index = 0, view = 'grid', onNavigate
       onClick={() => onNavigate ? onNavigate(`product-details/${product.id}`) : router.visit(`/product-details/${product.id}`)}
       className={`group bg-white rounded-2xl overflow-hidden border border-gray-100 hover:shadow-xl hover:shadow-slate-200/50 transition-all duration-300 cursor-pointer flex ${isList ? 'flex-row h-[220px]' : 'flex-col h-full'}`}
     >
-      <div className={`relative overflow-hidden bg-gray-50 flex-shrink-0 ${isList ? 'h-full w-48 border-r border-gray-100' : 'h-36 sm:h-52 w-full'}`}>
-        <img src={product.image} alt={product.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+      <div className={`relative overflow-hidden bg-white flex-shrink-0 p-1 flex items-center justify-center ${isList ? 'h-full w-48 border-r border-gray-100' : 'h-36 sm:h-52 w-full'}`}>
+        <img src={product.image} alt={product.name} className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500" />
         {/* Badges */}
         <div className="absolute top-3 left-3 flex flex-col gap-1.5">
           {/* {product.badge && (
@@ -72,9 +72,12 @@ export const ProductCard = memo(({ product, index = 0, view = 'grid', onNavigate
         <p className="text-slate-600 text-[11px] sm:text-sm leading-tight mb-1">{product.name}</p>
         <StarRow rating={product.rating} reviews={product.reviews} />
         <div className="flex gap-1.5 mt-1.5 sm:mt-2.5">
-          {product.colors.map(c => (
-            <span key={c} className="w-3 h-3 sm:w-4 sm:h-4 rounded-full border-2 border-white shadow-sm ring-1 ring-gray-200" style={{ background: c }} />
-          ))}
+          {(product.colors || []).map(c => {
+            const colorVal = typeof c === 'object' && c !== null ? (c.hex || c.name) : c;
+            return (
+              <span key={colorVal} className="w-3 h-3 sm:w-4 sm:h-4 rounded-full border-2 border-white shadow-sm ring-1 ring-gray-200" style={{ background: colorVal }} />
+            );
+          })}
         </div>
         <div className="flex items-center justify-between mt-auto pt-2 sm:pt-4">
           <span className="text-base sm:text-xl text-[#4F46E5] font-semibold">${product.price}</span>

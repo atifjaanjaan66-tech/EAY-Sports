@@ -16,7 +16,8 @@ class DealerOrder extends Model
         'shipping_address',
         'city',
         'country',
-        'notes'
+        'notes',
+        'admin_note'
     ];
 
     /**
@@ -33,5 +34,10 @@ class DealerOrder extends Model
     public function items()
     {
         return $this->hasMany(DealerOrderItem::class);
+    }
+
+    public function statusDetails()
+    {
+        return $this->belongsTo(OrderStatus::class, 'status', 'name');
     }
 }

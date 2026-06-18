@@ -1,12 +1,12 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { motion } from 'framer-motion'
 import { Play, Pause, Volume2, VolumeX, Sparkles, ChevronRight, Zap, Scissors, Wind, Cpu, X } from 'lucide-react'
 import { COLORS, GRADIENTS, SPACING, BTN } from '../../config/theme'
 
 export const VideoShowcase = ({ showcaseVideos }) => {
-  const [isPlaying1, setIsPlaying1] = useState(true)
+  const [isPlaying1, setIsPlaying1] = useState(false)
   const [isMuted1, setIsMuted1] = useState(true)
-  const [isPlaying2, setIsPlaying2] = useState(true)
+  const [isPlaying2, setIsPlaying2] = useState(false)
   const [isMuted2, setIsMuted2] = useState(true)
 
   const [isModalOpen, setIsModalOpen] = useState(false)
@@ -14,6 +14,9 @@ export const VideoShowcase = ({ showcaseVideos }) => {
 
   const videoRef1 = useRef(null)
   const videoRef2 = useRef(null)
+  const sectionRef = useRef(null)
+  const [inView, setInView] = useState(false)
+  const [isMobile, setIsMobile] = useState(false)
 
   // Default values / fallbacks
   const defaultVideos = [
@@ -30,7 +33,36 @@ export const VideoShowcase = ({ showcaseVideos }) => {
   const video1 = (showcaseVideos && showcaseVideos[0]) ? showcaseVideos[0] : defaultVideos[0]
   const video2 = (showcaseVideos && showcaseVideos[1]) ? showcaseVideos[1] : defaultVideos[1]
 
+  useEffect(() => {
+    const checkMobile = () => {
+      const mobile = window.innerWidth < 768
+      setIsMobile(mobile)
+      setIsPlaying1(!mobile)
+      setIsPlaying2(!mobile)
+    }
+    checkMobile()
+    window.addEventListener('resize', checkMobile)
+    return () => window.removeEventListener('resize', checkMobile)
+  }, [])
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting) {
+          setInView(true)
+          observer.disconnect()
+        }
+      },
+      { threshold: 0.05, rootMargin: '200px' }
+    )
+    if (sectionRef.current) {
+      observer.observe(sectionRef.current)
+    }
+    return () => observer.disconnect()
+  }, [])
+
   const togglePlay1 = () => {
+    if (!videoRef1.current) return
     if (videoRef1.current.paused) {
       videoRef1.current.play()
       setIsPlaying1(true)
@@ -41,11 +73,13 @@ export const VideoShowcase = ({ showcaseVideos }) => {
   }
 
   const toggleMute1 = () => {
+    if (!videoRef1.current) return
     videoRef1.current.muted = !videoRef1.current.muted
     setIsMuted1(videoRef1.current.muted)
   }
 
   const togglePlay2 = () => {
+    if (!videoRef2.current) return
     if (videoRef2.current.paused) {
       videoRef2.current.play()
       setIsPlaying2(true)
@@ -56,6 +90,7 @@ export const VideoShowcase = ({ showcaseVideos }) => {
   }
 
   const toggleMute2 = () => {
+    if (!videoRef2.current) return
     videoRef2.current.muted = !videoRef2.current.muted
     setIsMuted2(videoRef2.current.muted)
   }
@@ -64,12 +99,14 @@ export const VideoShowcase = ({ showcaseVideos }) => {
     <div className="absolute bottom-4 right-4 flex items-center gap-2 z-20">
       <button
         onClick={onTogglePlay}
+        aria-label={isPlaying ? "Pause Video" : "Play Video"}
         className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-white hover:bg-white hover:text-indigo-600 transition-all shadow-lg"
       >
         {isPlaying ? <Pause size={14} fill="currentColor" /> : <Play size={14} fill="currentColor" />}
       </button>
       <button
         onClick={onToggleMute}
+        aria-label={isMuted ? "Unmute Video" : "Mute Video"}
         className="w-8 h-8 rounded-full bg-white/20 backdrop-blur-md border border-white/30 flex items-center justify-center text-white hover:bg-white hover:text-indigo-600 transition-all shadow-lg"
       >
         {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
@@ -78,7 +115,7 @@ export const VideoShowcase = ({ showcaseVideos }) => {
   )
 
   return (
-    <section className="bg-white mt-2 overflow-hidden border-y border-slate-100 relative">
+    <section ref={sectionRef} className="bg-white mt-2 overflow-hidden border-y border-slate-100 relative">
       <div className="flex flex-col lg:flex-row items-stretch min-h-[600px] lg:min-h-[750px]">
 
         {/* Left Side: Modern Overlapping Media Cluster */}
@@ -98,18 +135,27 @@ export const VideoShowcase = ({ showcaseVideos }) => {
               className="absolute top-0 right-0 w-[85%] h-[60%] rounded-[2rem] overflow-hidden shadow-2xl shadow-indigo-900/15 z-10 group"
             >
               <div className="absolute inset-0 bg-indigo-900/10 mix-blend-overlay z-10 pointer-events-none" />
-              <video
-                key={video1.video_url}
-                ref={videoRef1}
-                autoPlay muted loop playsInline
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-              >
-                <source src={video1.video_url} type="video/mp4" />
-              </video>
+              {inView ? (
+                <video
+                  key={video1.video_url}
+                  ref={videoRef1}
+                  autoPlay={!isMobile}
+                  muted
+                  loop
+                  playsInline
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                >
+                  <source src={video1.video_url} type="video/mp4" />
+                </video>
+              ) : (
+                <div className="w-full h-full bg-slate-900/5 animate-pulse" />
+              )}
               <div className="absolute top-4 left-4 px-4 py-1.5 bg-white/20 backdrop-blur-xl border border-white/30 rounded-full text-white text-[10px] font-bold uppercase tracking-widest z-20 shadow-lg">
                 {video1.phase_name}
               </div>
-              <VideoControls isPlaying={isPlaying1} isMuted={isMuted1} onTogglePlay={togglePlay1} onToggleMute={toggleMute1} />
+              {inView && (
+                <VideoControls isPlaying={isPlaying1} isMuted={isMuted1} onTogglePlay={togglePlay1} onToggleMute={toggleMute1} />
+              )}
             </motion.div>
 
             {/* Bottom Left Video: Process/Craft */}
@@ -121,18 +167,27 @@ export const VideoShowcase = ({ showcaseVideos }) => {
               className="absolute bottom-0 left-0 w-[75%] h-[55%] rounded-[2rem] overflow-hidden shadow-2xl shadow-purple-900/20 z-20 group border-4 border-white"
             >
               <div className="absolute inset-0 bg-purple-900/10 mix-blend-overlay z-10 pointer-events-none" />
-              <video
-                key={video2.video_url}
-                ref={videoRef2}
-                autoPlay muted loop playsInline
-                className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
-              >
-                <source src={video2.video_url} type="video/mp4" />
-              </video>
+              {inView ? (
+                <video
+                  key={video2.video_url}
+                  ref={videoRef2}
+                  autoPlay={!isMobile}
+                  muted
+                  loop
+                  playsInline
+                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                >
+                  <source src={video2.video_url} type="video/mp4" />
+                </video>
+              ) : (
+                <div className="w-full h-full bg-slate-900/5 animate-pulse" />
+              )}
               <div className="absolute top-4 left-4 px-4 py-1.5 bg-white/20 backdrop-blur-xl border border-white/30 rounded-full text-white text-[10px] font-bold uppercase tracking-widest z-20 shadow-lg">
                 {video2.phase_name}
               </div>
-              <VideoControls isPlaying={isPlaying2} isMuted={isMuted2} onTogglePlay={togglePlay2} onToggleMute={toggleMute2} />
+              {inView && (
+                <VideoControls isPlaying={isPlaying2} isMuted={isMuted2} onTogglePlay={togglePlay2} onToggleMute={toggleMute2} />
+              )}
             </motion.div>
           </div>
         </div>

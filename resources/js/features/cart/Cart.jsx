@@ -13,19 +13,6 @@ export const Cart = ({ isOpen, onClose }) => {
   const { isAuthenticated } = useSelector((state) => state.auth)
   const { isCheckingOut } = useSelector((state) => state.cart)
 
-  // Checkout Form States
-  const [showCheckoutForm, setShowCheckoutForm] = useState(false)
-  const [address, setAddress] = useState('')
-  const [phone, setPhone] = useState('')
-  const [paymentMethod] = useState('Cash on Delivery')
-
-  // Coupon States
-  const [couponCode, setCouponCode] = useState('')
-  const [appliedCoupon, setAppliedCoupon] = useState(null) // { code, discount, isAuto }
-  const [couponError, setCouponError] = useState('')
-  const [autoCouponBanner, setAutoCouponBanner] = useState('')
-  const [isApplying, setIsApplying] = useState(false)
-
   // Fetch B2B partner info if any
   const isDealer = AuthGuardIsDealer(); // We will implement or detect based on store state.
   // Actually, we can check if Auth user role/email corresponds to a dealer, or let's read storefront B2B auth indicator.
@@ -38,14 +25,6 @@ export const Cart = ({ isOpen, onClose }) => {
     } else {
       document.documentElement.classList.remove('lenis-stopped')
       document.body.style.overflow = ''
-      // Reset checkout states on close
-      setShowCheckoutForm(false)
-      setAddress('')
-      setPhone('')
-      setCouponCode('')
-      setAppliedCoupon(null)
-      setCouponError('')
-      setAutoCouponBanner('')
     }
     return () => {
       document.documentElement.classList.remove('lenis-stopped')
@@ -55,73 +34,6 @@ export const Cart = ({ isOpen, onClose }) => {
 
   const subtotal = items.reduce((s, i) => s + i.price * i.qty, 0)
 
-  // Fetch Auto Coupons on open or subtotal change
-  useEffect(() => {
-    if (isOpen && subtotal > 0 && !appliedCoupon) {
-      fetch(`/api/auto-coupons?cart_total=${subtotal}`)
-        .then(res => res.json())
-        .then(data => {
-          if (data.success && data.coupon_code) {
-            setAppliedCoupon({
-              code: data.coupon_code,
-              discount: data.discount_amount,
-              isAuto: true
-            })
-            setAutoCouponBanner(data.message)
-          }
-        })
-        .catch(err => console.error('Error fetching auto coupons:', err))
-    }
-  }, [isOpen, subtotal])
-
-  const handleApplyCoupon = (e) => {
-    if (e) e.preventDefault()
-    if (!couponCode.trim()) return
-
-    setCouponError('')
-    setIsApplying(true)
-
-    fetch('/api/apply-coupon', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
-      },
-      body: JSON.stringify({
-        code: couponCode,
-        cart_total: subtotal
-      })
-    })
-      .then(res => res.json())
-      .then(data => {
-        setIsApplying(false)
-        if (data.success) {
-          setAppliedCoupon({
-            code: data.coupon_code,
-            discount: data.discount_amount,
-            isAuto: false
-          })
-          setAutoCouponBanner('')
-          toast.success(data.message || 'Coupon applied successfully!', { icon: '🏷️' })
-        } else {
-          setCouponError(data.message || 'Failed to apply coupon.')
-        }
-      })
-      .catch(err => {
-        setIsApplying(false);
-        setCouponError('Invalid coupon code or validation error.');
-      })
-  }
-
-  const handleRemoveCoupon = () => {
-    setAppliedCoupon(null)
-    setCouponCode('')
-    setCouponError('')
-    setAutoCouponBanner('')
-    toast.success('Coupon removed.')
-  }
-
   // Detect B2B Dealer context
   function AuthGuardIsDealer() {
     const authState = useSelector((state) => state.auth)
@@ -129,11 +41,9 @@ export const Cart = ({ isOpen, onClose }) => {
     return authState?.user?.last_name === 'B2B Partner' || window.location.pathname.startsWith('/dealer');
   }
 
-  const discount = appliedCoupon ? appliedCoupon.discount : 0
-  const discountedSubtotal = Math.max(0, subtotal - discount)
-  const shipping = items.length > 0 ? (discountedSubtotal > 100 ? 0 : 15.0) : 0
-  const tax = discountedSubtotal * 0.08
-  const total = discountedSubtotal + shipping + tax
+  const shipping = items.length > 0 ? (subtotal > 100 ? 0 : 15.0) : 0
+  const tax = subtotal * 0.08
+  const total = subtotal + shipping + tax
 
   const handleUpdateQty = (uniqueKey, currentQty, increment) => {
     const newQty = currentQty + (increment ? 1 : -1)
@@ -157,55 +67,8 @@ export const Cart = ({ isOpen, onClose }) => {
       router.visit('/auth')
       return
     }
-    
-    // Switch to shipping address form
-    setShowCheckoutForm(true)
-  }
-
-  const handlePlaceOrder = (e) => {
-    if (e) e.preventDefault()
-
-    if (!address.trim()) {
-      toast.error('Please enter your shipping address')
-      return
-    }
-
-    if (!phone.trim()) {
-      toast.error('Please enter your phone number')
-      return
-    }
-
-    const toastId = toast.loading('Processing order...')
-
-    dispatch(checkoutOrder({
-      items,
-      subtotal,
-      shipping,
-      tax,
-      total,
-      shipping_address: address,
-      phone: phone,
-      payment_method: paymentMethod,
-      coupon_code: appliedCoupon ? appliedCoupon.code : null
-    }))
-      .unwrap()
-      .then((data) => {
-        toast.success(data.message || 'Order placed successfully!', { id: toastId, icon: '🎉' })
-        setShowCheckoutForm(false)
-        setAddress('')
-        setPhone('')
-        onClose()
-        router.visit('/')
-      })
-      .catch((err) => {
-        // Extract a safe, user-friendly message — never show raw SQL or technical errors
-        const safeMessage = (typeof err === 'string' && err)
-          ? err
-          : (err?.message && typeof err.message === 'string' && !err.message.includes('SQLSTATE') && !err.message.includes('Error:'))
-            ? err.message
-            : 'We could not process your order. Please try again or contact support.'
-        toast.error(safeMessage, { id: toastId })
-      })
+    onClose()
+    router.visit('/checkout')
   }
 
   return (
@@ -232,9 +95,10 @@ export const Cart = ({ isOpen, onClose }) => {
             className="fixed top-0 right-0 h-full w-full max-w-[480px] bg-white z-[2100] flex flex-col shadow-2xl shadow-indigo-100/50"
           >
             {/* Header */}
+            {/* Header Title Switch */}
             <div className="flex items-center justify-between px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-[#4F46E5]/5 to-[#7C3AED]/5">
               <div>
-                <h2 className="text-2xl text-slate-800">{showCheckoutForm ? 'Checkout Details' : 'Shopping Cart'}</h2>
+                <h2 className="text-2xl text-slate-800">Shopping Cart</h2>
                 <p className="text-sm text-slate-400 mt-0.5">
                   {items.length} item{items.length !== 1 ? 's' : ''} in your cart
                 </p>
@@ -247,88 +111,14 @@ export const Cart = ({ isOpen, onClose }) => {
               </button>
             </div>
 
-            {/* Auto Coupon Banner */}
-            {autoCouponBanner && (
-              <div className="bg-emerald-50 border-b border-emerald-200 px-6 py-3 text-emerald-800 text-xs font-semibold flex items-center justify-between shadow-inner">
-                <span className="flex items-center gap-1.5">
-                  <span className="text-base">🎉</span> {autoCouponBanner}
-                </span>
-                <button 
-                  type="button" 
-                  onClick={handleRemoveCoupon} 
-                  className="text-emerald-500 hover:text-emerald-700 w-5 h-5 rounded-full flex items-center justify-center hover:bg-emerald-100/50 font-bold transition-all"
-                >
-                  <X size={12} />
-                </button>
-              </div>
-            )}
 
-            {/* Items or Checkout Form */}
+
+            {/* Items */}
             <div 
               className="flex-1 overflow-y-auto px-4 py-4 overscroll-contain custom-scrollbar"
               data-lenis-prevent
             >
-              {showCheckoutForm ? (
-                <motion.form 
-                  onSubmit={handlePlaceOrder}
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="space-y-5"
-                >
-                  <div className="bg-indigo-50/50 p-4 rounded-xl border border-indigo-100/50 mb-2">
-                    <h3 className="text-xs font-bold text-indigo-900 uppercase tracking-wider mb-1">Delivery Details</h3>
-                    <p className="text-xs text-indigo-700/80 leading-relaxed">
-                      Please enter your shipping address and contact details to proceed with Cash on Delivery payment.
-                    </p>
-                  </div>
-
-                  {/* Shipping Address */}
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="address" className="text-xs font-bold text-slate-700 uppercase tracking-wide">
-                      Shipping Address <span className="text-red-500">*</span>
-                    </label>
-                    <textarea
-                      id="address"
-                      rows="3"
-                      required
-                      placeholder="Enter your complete house number, street address, city, and zip code..."
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      className="w-full rounded-xl border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 text-sm p-3.5 placeholder-gray-400 bg-gray-50/50 transition-all shadow-sm"
-                    />
-                  </div>
-
-                  {/* Phone Number */}
-                  <div className="flex flex-col gap-1.5">
-                    <label htmlFor="phone" className="text-xs font-bold text-slate-700 uppercase tracking-wide">
-                      Contact Phone <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      id="phone"
-                      type="tel"
-                      required
-                      placeholder="e.g. +92 300 1234567"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      className="w-full rounded-xl border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 text-sm px-4 py-3 placeholder-gray-400 bg-gray-50/50 transition-all shadow-sm"
-                    />
-                  </div>
-
-                  {/* Payment Method */}
-                  <div className="flex flex-col gap-1.5">
-                    <label className="text-xs font-bold text-slate-700 uppercase tracking-wide">
-                      Payment Method
-                    </label>
-                    <div className="flex items-center gap-3 p-3.5 bg-green-50 border border-green-200 rounded-xl">
-                      <div className="w-5 h-5 rounded-full bg-green-500 text-white flex items-center justify-center text-xs font-bold">✓</div>
-                      <div>
-                        <p className="text-sm font-bold text-green-900 leading-none">{paymentMethod}</p>
-                        <p className="text-[10px] text-green-700/80 mt-1">Pay with cash upon package arrival.</p>
-                      </div>
-                    </div>
-                  </div>
-                </motion.form>
-              ) : items.length > 0 ? (
+              {items.length > 0 ? (
                 <div className="space-y-2">
                   {items.map((item) => (
                     <motion.div
@@ -405,102 +195,40 @@ export const Cart = ({ isOpen, onClose }) => {
             {items.length > 0 && (
               <div className="px-4 py-3 border-t border-gray-100 bg-white">
 
-                {/* Dealer Badge */}
-                {appliedCoupon && isDealer && (
-                  <div className="bg-amber-50 border border-amber-200 text-amber-800 text-[10px] font-bold px-2.5 py-1.5 rounded-lg mb-2 flex items-center gap-1">
-                    <span>🏷️ Dealer Exclusive Discount Applied</span>
-                  </div>
-                )}
-
-                {/* Coupon Code */}
-                {!showCheckoutForm && (
-                  <div className="mb-2 pb-2 border-b border-gray-100">
-                    {appliedCoupon ? (
-                      <div className="flex items-center justify-between bg-emerald-50 border border-emerald-200 rounded-lg px-2.5 py-1.5">
-                        <div className="flex items-center gap-1.5">
-                          <span className="text-emerald-600 font-bold text-[10px] bg-emerald-100 px-1.5 py-0.5 rounded uppercase">{appliedCoupon.code}</span>
-                          <span className="text-[10px] text-emerald-800 font-semibold">-${appliedCoupon.discount.toFixed(2)}</span>
-                        </div>
-                        <button type="button" onClick={handleRemoveCoupon} className="text-emerald-500 hover:text-emerald-700 w-5 h-5 rounded-full flex items-center justify-center text-xs font-bold">✕</button>
-                      </div>
-                    ) : (
-                      <form onSubmit={handleApplyCoupon} className="flex gap-2">
-                        <input
-                          type="text"
-                          placeholder="PROMO CODE"
-                          value={couponCode}
-                          onChange={(e) => setCouponCode(e.target.value.toUpperCase())}
-                          className="flex-1 rounded-lg border-gray-200 focus:border-indigo-500 focus:ring-indigo-500 text-[11px] px-3 py-2 uppercase font-semibold bg-gray-50/50"
-                        />
-                        <button type="submit" disabled={isApplying || !couponCode.trim()} className="bg-indigo-600 text-white text-[11px] font-bold px-3 py-2 rounded-lg hover:bg-indigo-700 transition-colors disabled:opacity-50">
-                          {isApplying ? '...' : 'Apply'}
-                        </button>
-                      </form>
-                    )}
-                    {couponError && <p className="text-red-500 text-[10px] font-bold mt-1 px-1">{couponError}</p>}
-                  </div>
-                )}
-
                 {/* Summary rows */}
-                {!showCheckoutForm && (
-                  <div className="space-y-1.5 text-[12px] mb-2">
-                    <div className="flex justify-between text-slate-500">
-                      <span>Subtotal</span>
-                      <span className="font-semibold text-slate-700">${subtotal.toFixed(2)}</span>
-                    </div>
-                    {appliedCoupon && (
-                      <div className="flex justify-between text-emerald-600 font-semibold">
-                        <span>Coupon ({appliedCoupon.code})</span>
-                        <span>-${appliedCoupon.discount.toFixed(2)}</span>
-                      </div>
-                    )}
-                    <div className="flex justify-between text-slate-500">
-                      <span>Shipping</span>
-                      <span className="font-semibold text-slate-700">{shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-500">
-                      <span>Tax (8%)</span>
-                      <span className="font-semibold text-slate-700">${tax.toFixed(2)}</span>
-                    </div>
-                    <div className="flex justify-between text-slate-800 pt-2 border-t border-gray-100">
-                      <span className="font-semibold text-[13px]">Total</span>
-                      <span className="text-indigo-600 font-bold text-[14px]">${total.toFixed(2)}</span>
-                    </div>
+                <div className="space-y-1.5 text-[12px] mb-2">
+                  <div className="flex justify-between text-slate-500">
+                    <span>Subtotal</span>
+                    <span className="font-semibold text-slate-700">${subtotal.toFixed(2)}</span>
                   </div>
-                )}
+                  <div className="flex justify-between text-slate-500">
+                    <span>Shipping</span>
+                    <span className="font-semibold text-slate-700">{shipping === 0 ? 'FREE' : `$${shipping.toFixed(2)}`}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-500">
+                    <span>Tax (8%)</span>
+                    <span className="font-semibold text-slate-700">${tax.toFixed(2)}</span>
+                  </div>
+                  <div className="flex justify-between text-slate-800 pt-2 border-t border-gray-100">
+                    <span className="font-semibold text-[13px]">Total</span>
+                    <span className="text-indigo-600 font-bold text-[14px]">${total.toFixed(2)}</span>
+                  </div>
+                </div>
 
                 {/* Buttons */}
                 <div className="flex flex-col gap-2 mt-2">
-                  {showCheckoutForm ? (
-                    <>
-                      <button
-                        onClick={handlePlaceOrder}
-                        disabled={isCheckingOut}
-                        className={`${BTN.primary} w-full !py-2.5 rounded-lg text-[13px] flex items-center justify-center gap-1.5 ${isCheckingOut ? 'opacity-70 cursor-not-allowed' : ''}`}
-                      >
-                        {isCheckingOut ? 'Placing Order...' : `Confirm & Place Order ($${total.toFixed(2)})`}
-                        {!isCheckingOut && <ArrowRight size={15} />}
-                      </button>
-                      <button onClick={() => setShowCheckoutForm(false)} className="w-full py-2.5 rounded-lg text-[13px] text-slate-600 bg-gray-50 border border-gray-200 hover:bg-gray-100 transition-colors">
-                        Back to Cart
-                      </button>
-                    </>
-                  ) : (
-                    <>
-                      <button
-                        onClick={handleCheckout}
-                        disabled={isCheckingOut}
-                        className={`${BTN.primary} w-full !py-2.5 rounded-lg text-[13px] flex items-center justify-center gap-1.5 ${isCheckingOut ? 'opacity-70 cursor-not-allowed' : ''}`}
-                      >
-                        {isCheckingOut ? 'Processing...' : 'Proceed to Checkout'}
-                        {!isCheckingOut && <ArrowRight size={15} />}
-                      </button>
-                      <button onClick={onClose} className="w-full py-2 rounded-lg text-[12px] text-slate-500 bg-gray-50 border border-gray-200 hover:bg-gray-100 transition-colors flex items-center justify-center gap-1.5">
-                        <ShoppingBag size={13} />
-                        Continue Shopping
-                      </button>
-                    </>
-                  )}
+                  <button
+                    onClick={handleCheckout}
+                    disabled={isCheckingOut}
+                    className={`${BTN.primary} w-full !py-2.5 rounded-lg text-[13px] flex items-center justify-center gap-1.5 ${isCheckingOut ? 'opacity-70 cursor-not-allowed' : ''}`}
+                  >
+                    {isCheckingOut ? 'Processing...' : 'Proceed to Checkout'}
+                    {!isCheckingOut && <ArrowRight size={15} />}
+                  </button>
+                  <button onClick={onClose} className="w-full py-2 rounded-lg text-[12px] text-slate-500 bg-gray-50 border border-gray-200 hover:bg-gray-100 transition-colors flex items-center justify-center gap-1.5">
+                    <ShoppingBag size={13} />
+                    Continue Shopping
+                  </button>
                 </div>
               </div>
             )}

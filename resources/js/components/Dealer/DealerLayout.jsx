@@ -1,12 +1,12 @@
 import React, { useState } from 'react'
 import { Link, router, usePage } from '@inertiajs/react'
-import { 
-  FaTachometerAlt, 
-  FaShoppingBag, 
-  FaPlusCircle, 
-  FaPalette, 
-  FaUserAlt, 
-  FaSignOutAlt, 
+import {
+  FaTachometerAlt,
+  FaShoppingBag,
+  FaPlusCircle,
+  FaPalette,
+  FaUserAlt,
+  FaSignOutAlt,
   FaHandshake,
   FaChevronLeft
 } from 'react-icons/fa'
@@ -46,22 +46,6 @@ export default function DealerLayout({ children }) {
           </div>
         </div>
 
-        {/* Dealer Profile summary in sidebar */}
-        <div className="p-5 border-b border-slate-800 bg-slate-950/40">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center text-indigo-400 font-bold">
-              <FaHandshake size={18} />
-            </div>
-            <div className="min-w-0">
-              <p className="text-sm font-bold text-white truncate">{dealer.name || 'Wholesale Partner'}</p>
-              <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full mt-1 border border-emerald-500/20">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
-                Active Dealer
-              </span>
-            </div>
-          </div>
-        </div>
-
         {/* Sidebar Nav */}
         <nav className="flex-1 p-4 space-y-1.5">
           {navItems.map((item, index) => {
@@ -70,11 +54,10 @@ export default function DealerLayout({ children }) {
               <Link
                 key={index}
                 href={item.href}
-                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${
-                  isActive 
-                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30' 
+                className={`flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium transition-all ${isActive
+                    ? 'bg-indigo-600 text-white shadow-lg shadow-indigo-600/30'
                     : 'hover:bg-slate-800/60 hover:text-white text-slate-400'
-                }`}
+                  }`}
               >
                 <span className={isActive ? 'text-white' : 'text-slate-500'}>
                   {item.icon}
@@ -145,24 +128,24 @@ export default function DealerLayout({ children }) {
       {isLogoutModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           {/* Backdrop Blur Overlay */}
-          <div 
+          <div
             className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm transition-opacity duration-300 animate-fadeIn"
             onClick={() => setIsLogoutModalOpen(false)}
           />
-          
+
           {/* Animated Modal Container */}
           <div className="bg-white rounded-2xl border border-slate-100 shadow-2xl w-full max-w-sm p-6 relative z-10 transform scale-100 transition-all duration-300 animate-fadeIn">
             {/* Warning Icon Badge */}
             <div className="w-12 h-12 rounded-full bg-rose-50 border border-rose-100 flex items-center justify-center text-rose-500 mx-auto mb-4">
               <FaSignOutAlt size={20} />
             </div>
-            
+
             {/* Typography content */}
             <h3 className="text-lg font-extrabold text-slate-800 text-center uppercase tracking-wide">Confirm Portal Logout</h3>
             <p className="text-xs font-semibold text-slate-500 text-center mt-2 leading-relaxed">
               Are you sure you want to log out from your wholesale B2B partner session? Any unsaved changes inside active orders will be lost.
             </p>
-            
+
             {/* Actions Grid */}
             <div className="flex items-center gap-3 mt-6">
               <button

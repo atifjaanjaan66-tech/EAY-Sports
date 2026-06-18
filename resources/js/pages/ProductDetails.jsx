@@ -24,12 +24,6 @@ const COLOR_OPTIONS = [
   { name: 'Green', hex: '#16A34A' },
 ]
 
-const RELATED_PRODUCTS = [
-  { id: 2,  name: 'Elite Training T-Shirt', price: 29.99,  rating: 4.3, reviews: 189, colors: ['#FFFFFF','#1e293b','#DC2626'], image: 'https://images.unsplash.com/photo-1521572163474-6864f9cf17ab?w=400&h=400&fit=crop&q=80' },
-  { id: 4,  name: 'Athletic Performance Shorts', price: 34.99,  rating: 4.3, reviews: 298, colors: ['#1D4ED8','#1e293b','#DC2626'], image: 'https://images.unsplash.com/photo-1591195853828-11db59a44f43?w=400&h=400&fit=crop&q=80' },
-  { id: 11, name: 'Pro Goalkeeper Gloves', price: 44.99,  rating: 4.5, reviews: 89, colors: ['#1e293b','#DC2626'], image: 'https://images.unsplash.com/photo-1529904898663-e9ae7c3d0a94?w=400&h=400&fit=crop&q=80' },
-]
-
 const fadeUp = {
   hidden: { opacity: 0, y: 20 },
   visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
@@ -37,43 +31,41 @@ const fadeUp = {
 
 export const ProductDetails = ({ id, onNavigate }) => {
   const dispatch = useDispatch()
-  const { product: dbProduct } = usePage().props
+  const { product: dbProduct, relatedProducts = [] } = usePage().props
   const currentId = id || window.location.pathname.split('/').pop()
   const wishlistItems = useSelector((state) => state.wishlist.items)
   const isWished = wishlistItems.some(item => (Number(item.id) || item.id) === (Number(currentId) || currentId))
 
-  const defaultProduct = {
-    id: currentId,
-    name: currentId ? currentId.replace(/-/g, ' ').toUpperCase() : 'Pro Performance Jersey',
-    price: 49.99,
-    description: 'Our premium Pro Performance Jersey is designed for athletes who demand the best. Made with advanced moisture-wicking fabric, this jersey keeps you cool and dry during intense activity. Features include reinforced stitching, lightweight construction, and a comfortable athletic fit.',
-    images: IMAGES,
-    sizes: SIZES,
-    colors: COLOR_OPTIONS,
-  }
-
-  const activeProduct = dbProduct || defaultProduct
+  const activeProduct = dbProduct || {}
+  const productImages = activeProduct?.images || []
+  const productSizes = activeProduct?.sizes || []
+  const productColors = (activeProduct?.colors || []).map(c => {
+    if (typeof c === 'string') {
+      return { name: c, hex: c };
+    }
+    return c;
+  });
 
   const [activeImage, setActiveImage] = useState(0)
-  const [selectedSize, setSelectedSize] = useState(activeProduct.sizes[0] || 'M')
-  const [selectedColor, setSelectedColor] = useState(activeProduct.colors[0]?.name || 'Blue')
+  const [selectedSize, setSelectedSize] = useState(productSizes[0] || 'M')
+  const [selectedColor, setSelectedColor] = useState(productColors[0]?.name || 'Blue')
   const [qty, setQty] = useState(1)
   const [customName, setCustomName] = useState('')
   const [customNumber, setCustomNumber] = useState('')
 
   const handleAddToCart = () => {
     dispatch(addItem({
-      id: activeProduct.id,
-      name: activeProduct.name,
-      image: activeProduct.images[0] || IMAGES[0],
-      price: activeProduct.price,
+      id: activeProduct?.id,
+      name: activeProduct?.name || 'Product',
+      image: productImages[0] || '',
+      price: activeProduct?.price || 0,
       qty: qty,
       size: selectedSize,
       color: selectedColor,
       customName: customName.trim(),
       customNumber: customNumber.trim()
     }))
-    toast.success(`${activeProduct.name} has been added to your cart!`, {
+    toast.success(`${activeProduct?.name || 'Product'} has been added to your cart!`, {
       icon: '🛒',
     })
   }
@@ -83,7 +75,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
     if (isWished) {
       toast.success('Removed from wishlist', { icon: '💔' })
     } else {
-      toast.success(`${activeProduct.name} saved to wishlist!`, { icon: '❤️' })
+      toast.success(`${activeProduct?.name || 'Product'} saved to wishlist!`, { icon: '❤️' })
     }
   }
 
@@ -105,7 +97,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
           <ChevronRight size={14} />
           <button onClick={() => router.visit('/products')} className="hover:text-indigo-600 transition-colors">Products</button>
           <ChevronRight size={14} />
-          <span className={TEXT.dark}>{currentId ? currentId.replace(/-/g, ' ').toUpperCase() : 'Pro Performance Jersey'}</span>
+          <span className={TEXT.dark}>{activeProduct?.name || (currentId ? currentId.replace(/-/g, ' ').toUpperCase() : '')}</span>
         </motion.div>
 
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-start">
@@ -117,7 +109,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
             transition={{ duration: 0.5 }}
             className="w-full lg:w-1/2 flex flex-col gap-4 lg:sticky lg:top-28"
           >
-            <div className="w-full aspect-[4/5] rounded-2xl overflow-hidden bg-white shadow-lg shadow-indigo-100/50 border border-slate-100 group relative cursor-crosshair">
+            <div className="w-full aspect-square rounded-2xl overflow-hidden bg-white shadow-lg shadow-indigo-100/50 border border-slate-100 group relative cursor-crosshair p-6 flex items-center justify-center">
               <AnimatePresence mode="wait">
                 <motion.img 
                   key={activeImage}
@@ -125,21 +117,21 @@ export const ProductDetails = ({ id, onNavigate }) => {
                   animate={{ opacity: 1, filter: 'blur(0px)' }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.3 }}
-                  src={activeProduct.images[activeImage] || activeProduct.images[0]} 
+                  src={productImages[activeImage] || productImages[0]} 
                   alt="Product" 
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-700"
                 />
               </AnimatePresence>
             </div>
             {/* Thumbnails */}
-            <div className="grid grid-cols-3 gap-4">
-              {activeProduct.images.map((img, idx) => (
+            <div className={`grid gap-3 ${productImages.length > 4 ? 'grid-cols-5' : productImages.length > 3 ? 'grid-cols-4' : 'grid-cols-3'}`} style={{ maxHeight: '200px', overflowY: productImages.length > 10 ? 'auto' : 'visible' }}>
+              {productImages.map((img, idx) => (
                 <button 
                   key={idx}
                   onClick={() => setActiveImage(idx)}
-                  className={`aspect-square rounded-xl overflow-hidden border-2 transition-all duration-300 ${activeImage === idx ? `border-[${COLORS.primary}] shadow-lg ring-4 ring-indigo-50` : 'border-transparent opacity-60 hover:opacity-100'}`}
+                  className={`aspect-square rounded-xl overflow-hidden border-2 transition-all duration-300 bg-slate-50/50 p-2 flex items-center justify-center ${activeImage === idx ? `border-[${COLORS.primary}] shadow-lg ring-4 ring-indigo-50` : 'border-transparent opacity-60 hover:opacity-100'}`}
                 >
-                  <img src={img} alt={`Thumbnail ${idx}`} className="w-full h-full object-cover" />
+                  <img src={img} alt={`Thumbnail ${idx}`} className="w-full h-full object-contain" />
                 </button>
               ))}
             </div>
@@ -155,22 +147,22 @@ export const ProductDetails = ({ id, onNavigate }) => {
             className="w-full lg:w-1/2 flex flex-col"
           >
             <motion.h1 variants={fadeUp} className={`text-4xl md:text-5xl ${TEXT.dark} mb-4 tracking-tight`}>
-              {activeProduct.name}
+              {activeProduct?.name}
             </motion.h1>
             
             <motion.div variants={fadeUp} className="flex items-center gap-3 mb-8">
               <div className="flex text-amber-400">
-                {[1,2,3,4,5].map(s => <Star key={s} size={18} fill="currentColor" className={s <= Math.round(activeProduct.rating) ? 'text-amber-400 fill-amber-400' : 'text-slate-200 fill-slate-200'} />)}
+                {[1,2,3,4,5].map(s => <Star key={s} size={18} fill="currentColor" className={s <= Math.round(activeProduct?.rating || 0) ? 'text-amber-400 fill-amber-400' : 'text-slate-200 fill-slate-200'} />)}
               </div>
-              <span className={TEXT.mid}>{activeProduct.rating} ({activeProduct.reviews} reviews)</span>
+              <span className={TEXT.mid}>{activeProduct?.rating || 0} ({activeProduct?.reviews || 0} reviews)</span>
             </motion.div>
 
             {/* Price */}
-            <motion.div variants={fadeUp} className={`text-4xl text-[${COLORS.primary}] mb-6 tracking-tight`}>${activeProduct.price}</motion.div>
+            <motion.div variants={fadeUp} className={`text-4xl text-[${COLORS.primary}] mb-6 tracking-tight`}>${activeProduct?.price || 0}</motion.div>
 
             {/* Description */}
             <motion.p variants={fadeUp} className={`${TEXT.mid} leading-relaxed mb-8 text-lg`}>
-              {activeProduct.description}
+              {activeProduct?.description}
             </motion.p>
 
             {/* Select Size */}
@@ -179,8 +171,8 @@ export const ProductDetails = ({ id, onNavigate }) => {
                 <h3 className={`${TEXT.dark} font-medium`}>Select Size</h3>
                 <button className={`text-[${COLORS.primary}] text-sm hover:underline`}>Size Guide</button>
               </div>
-              <div className="flex flex-wrap gap-2.5">
-                {activeProduct.sizes.map(sz => (
+               <div className="flex flex-wrap gap-2.5">
+                {productSizes?.map(sz => (
                   <button 
                     key={sz}
                     onClick={() => setSelectedSize(sz)}
@@ -200,7 +192,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
             <motion.div variants={fadeUp} className="mb-8">
               <h3 className={`${TEXT.dark} font-medium mb-3`}>Select Color <span className="text-slate-400 font-normal ml-1">({selectedColor})</span></h3>
               <div className="flex flex-wrap gap-3">
-                {activeProduct.colors.map(c => (
+                {productColors?.map(c => (
                   <button 
                     key={c.name}
                     onClick={() => setSelectedColor(c.name)}
@@ -288,7 +280,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
             
             <motion.button 
               variants={fadeUp} 
-              onClick={() => router.visit(`/builder?product_id=${dbProduct?.id || activeProduct.id || ''}`)}
+              onClick={() => router.visit(`/builder?product_id=${dbProduct?.id || activeProduct?.id || ''}`)}
               className={`${BTN.outline} w-full !py-4 rounded-xl flex items-center justify-center gap-2 hover:border-indigo-200 transition-colors`}
             >
               <span className="text-indigo-500"><ShieldCheck size={20} /></span> Customize This Product
@@ -313,14 +305,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
             <motion.div variants={fadeUp}>
               <h3 className={`${TEXT.dark} font-medium mb-5 text-lg border-b border-slate-100 pb-3`}>Product Features</h3>
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6">
-                {(activeProduct.features || [
-                  'Moisture-wicking fabric',
-                  'Breathable mesh panels',
-                  'Reinforced stitching',
-                  'Athletic fit',
-                  'Quick-dry technology',
-                  'Fully customizable',
-                ]).map((feature, i) => (
+                {(activeProduct?.features || []).map((feature, i) => (
                   <li key={i} className="flex items-start gap-3">
                     <div className={`w-1.5 h-1.5 rounded-full bg-[${COLORS.primary}] mt-2 flex-shrink-0 shadow-sm`} />
                     <span className="text-slate-600 leading-relaxed">{feature}</span>
@@ -333,24 +318,26 @@ export const ProductDetails = ({ id, onNavigate }) => {
         </div>
 
         {/* ─── RELATED PRODUCTS ──────────────────────── */}
-        <div className="mt-32 pt-16 border-t border-slate-100">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl text-slate-800 mb-2 tracking-tight">You Might Also Like</h2>
-            <p className="text-slate-500">Customers who viewed this item also viewed these</p>
+        {relatedProducts.length > 0 && (
+          <div className="mt-32 pt-16 border-t border-slate-100">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl text-slate-800 mb-2 tracking-tight">You Might Also Like</h2>
+              <p className="text-slate-500">Customers who viewed this item also viewed these</p>
+            </div>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {relatedProducts.map((product, i) => (
+                <ProductCard 
+                  key={product.id} 
+                  product={product} 
+                  index={i} 
+                  view="grid" 
+                  onNavigate={onNavigate} 
+                />
+              ))}
+            </div>
           </div>
-          
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {RELATED_PRODUCTS.map((product, i) => (
-              <ProductCard 
-                key={product.id} 
-                product={product} 
-                index={i} 
-                view="grid" 
-                onNavigate={onNavigate} 
-              />
-            ))}
-          </div>
-        </div>
+        )}
 
       </div>
     </motion.div>

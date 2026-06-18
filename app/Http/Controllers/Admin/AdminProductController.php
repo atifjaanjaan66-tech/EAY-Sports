@@ -90,10 +90,12 @@ class AdminProductController extends Controller
         $product->categories()->sync($request->categories);
 
         if ($request->hasFile('gallery_images')) {
+            $order = 0;
             foreach ($request->file('gallery_images') as $image) {
                 $path = $this->optimizeAndSave($image, 'products/gallery', true);
                 $product->images()->create([
                     'image_path' => $path,
+                    'sort_order' => $order++,
                 ]);
             }
         }
@@ -162,11 +164,24 @@ class AdminProductController extends Controller
 
         $product->categories()->sync($request->categories);
 
+        // Update existing gallery image sequence/sort order
+        if ($request->filled('gallery_order')) {
+            $orderIds = explode(',', $request->input('gallery_order'));
+            foreach ($orderIds as $index => $imgId) {
+                if (!empty($imgId)) {
+                    $product->images()->where('id', $imgId)->update(['sort_order' => $index]);
+                }
+            }
+        }
+
         if ($request->hasFile('gallery_images')) {
+            $maxOrder = $product->images()->max('sort_order') ?? 0;
             foreach ($request->file('gallery_images') as $image) {
                 $path = $this->optimizeAndSave($image, 'products/gallery', true);
+                $maxOrder++;
                 $product->images()->create([
                     'image_path' => $path,
+                    'sort_order' => $maxOrder,
                 ]);
             }
         }

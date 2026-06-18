@@ -18,14 +18,21 @@ export default defineConfig({
         },
     },
     build: {
-        // Increase the chunk size limit to avoid the warning for slightly larger chunks
-        chunkSizeWarningLimit: 1000,
+        chunkSizeWarningLimit: 1500,
         rollupOptions: {
             output: {
-                // Split large dependencies into separate chunks
                 manualChunks(id) {
                     if (id.includes('node_modules')) {
-                        return 'vendor'; // Groups all node_modules into a 'vendor' chunk
+                        if (id.includes('three') || id.includes('@react-three') || id.includes('three-stdlib')) {
+                            return 'three-bundle';
+                        }
+                        if (id.includes('framer-motion')) {
+                            return 'framer-motion';
+                        }
+                        if (id.includes('lucide-react')) {
+                            return 'lucide';
+                        }
+                        return 'vendor';
                     }
                 }
             }

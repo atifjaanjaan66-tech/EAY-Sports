@@ -11,7 +11,16 @@
         <div class="card-body p-4">
             <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-4 gap-3">
                 <h5 class="card-title mb-0">Categories List</h5>
-                <div class="d-flex flex-column flex-md-row gap-2">
+                <div class="d-flex flex-column flex-md-row gap-3 align-items-md-center justify-content-md-end w-100" style="max-width: 650px;">
+                    <!-- Search Input -->
+                    <div class="input-group shadow-sm border rounded-3 overflow-hidden bg-white" style="max-width: 320px;">
+                        <span class="input-group-text bg-white border-0 text-muted"><i class="bi bi-search"></i></span>
+                        <input type="text" 
+                               id="categorySearch" 
+                               class="form-control border-0 ps-0 bg-white" 
+                               placeholder="Search categories or slugs..." 
+                               onkeyup="filterCategories()">
+                    </div>
                     <a href="{{ route('admin.categories.create') }}" class="btn btn-primary text-nowrap">
                         <i class="bi bi-plus-circle me-1"></i> Add New
                     </a>
@@ -136,4 +145,52 @@
             </div>
         </div>
     </div>
+
+    <script>
+        function filterCategories() {
+            const query = document.getElementById('categorySearch').value.toLowerCase().trim();
+            const rows = document.querySelectorAll('table tbody tr');
+            let visibleRows = 0;
+            
+            rows.forEach(row => {
+                if (row.id === 'no-results-row') {
+                    return;
+                }
+                
+                const nameCell = row.cells[0];
+                const slugCell = row.cells[1];
+                
+                if (nameCell && slugCell) {
+                    const nameText = nameCell.textContent.toLowerCase();
+                    const slugText = slugCell.textContent.toLowerCase();
+                    
+                    if (nameText.includes(query) || slugText.includes(query)) {
+                        row.style.setProperty('display', '', 'important');
+                        visibleRows++;
+                    } else {
+                        row.style.setProperty('display', 'none', 'important');
+                    }
+                }
+            });
+            
+            let noResultsRow = document.getElementById('no-results-row');
+            if (visibleRows === 0 && query !== '') {
+                if (!noResultsRow) {
+                    noResultsRow = document.createElement('tr');
+                    noResultsRow.id = 'no-results-row';
+                    noResultsRow.innerHTML = `
+                        <td colspan="5" class="text-center py-4 text-muted fw-semibold">
+                            <i class="bi bi-info-circle me-1"></i> No matching categories found for "${query}"
+                        </td>
+                    `;
+                    document.querySelector('table tbody').appendChild(noResultsRow);
+                } else {
+                    noResultsRow.querySelector('td').innerHTML = `<i class="bi bi-info-circle me-1"></i> No matching categories found for "${query}"`;
+                    noResultsRow.style.display = '';
+                }
+            } else if (noResultsRow) {
+                noResultsRow.style.display = 'none';
+            }
+        }
+    </script>
 @endsection

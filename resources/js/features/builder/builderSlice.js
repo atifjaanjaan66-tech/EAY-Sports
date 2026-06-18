@@ -121,7 +121,17 @@ export const builderSlice = createSlice({
         imageUrl: decal.imageUrl || null,
         color: '#ffffff',
         font: 'Outfit',
-        decalScale: decal.type === 'image' ? 0.12 : 0.15,
+        decalScale: decal.type === 'image' ? 0.12 : decal.type === 'pattern' ? 0.8 : 0.15,
+        decalScaleX: decal.type === 'image' ? 0.12 : decal.type === 'pattern' ? 0.8 : 0.15,
+        decalScaleY: decal.type === 'image' ? 0.12 : decal.type === 'pattern' ? 0.8 : 0.15,
+        pFadeTop: 0.0,
+        pFadeBottom: 0.0,
+        pFadeLeft: 0.0,
+        pFadeRight: 0.0,
+        pFadeTopLeft: 0.0,
+        pFadeTopRight: 0.0,
+        pFadeBottomLeft: 0.0,
+        pFadeBottomRight: 0.0,
         ...decal
       };
       state.decals.push(newDecal);
@@ -152,12 +162,13 @@ export const builderSlice = createSlice({
       state.refreshKey += 1;
     },
     loadSavedDesignData: (state, action) => {
-      const { meshStates, decals, globalPattern, materialFinish, lightingPreset } = action.payload;
+      const { meshStates, decals, globalPattern, materialFinish, lightingPreset, roster } = action.payload;
       if (meshStates) state.meshStates = meshStates;
       if (decals) state.decals = decals;
       if (globalPattern !== undefined) state.globalPattern = globalPattern;
       if (materialFinish !== undefined) state.materialFinish = materialFinish;
       if (lightingPreset !== undefined) state.lightingPreset = lightingPreset;
+      if (roster) state.roster = roster;
     }
   },
 });

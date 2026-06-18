@@ -35,6 +35,29 @@ export const Auth = () => {
       .unwrap()
       .then((data) => {
         toast.success(data.message || 'Welcome!', { icon: '👋' })
+        
+        // Check for redirection path
+        const redirectAfterLogin = localStorage.getItem('redirect_after_login');
+        if (redirectAfterLogin) {
+          localStorage.removeItem('redirect_after_login');
+          router.visit(redirectAfterLogin);
+          return;
+        }
+
+        // Redirect to pending design in builder if present
+        const pending = localStorage.getItem('pending_checkout_design');
+        if (pending) {
+          try {
+            const parsed = JSON.parse(pending);
+            if (parsed && parsed.designId) {
+              router.visit(`/builder/${parsed.designId}`);
+              return;
+            }
+          } catch (e) {
+            console.error('Failed to parse pending design:', e);
+          }
+        }
+        
         router.visit('/')
       })
       .catch((err) => {

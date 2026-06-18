@@ -1,5 +1,13 @@
+/**
+ * Redux Store — Central state configuration.
+ *
+ * Slice location convention:
+ *  - builderSlice lives in features/builder/ (feature-sliced pattern)
+ *  - All other slices live here in store/ for simplicity
+ *  - Future slices should be co-located with their feature in features/<name>/<name>Slice.js
+ */
 import { configureStore } from '@reduxjs/toolkit';
-import builderReducer from '../features/builder/builderSlice';
+import builderReducer from '../features/builder/builderSlice';  // feature-sliced
 import cartReducer from './cartSlice';
 import authReducer from './authSlice';
 import orderReducer from './orderSlice';

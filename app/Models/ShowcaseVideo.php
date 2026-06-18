@@ -16,6 +16,12 @@ class ShowcaseVideo extends Model
         'order',
     ];
 
+    protected static function booted()
+    {
+        static::saved(fn () => \Illuminate\Support\Facades\Cache::forget('home_showcase_videos'));
+        static::deleted(fn () => \Illuminate\Support\Facades\Cache::forget('home_showcase_videos'));
+    }
+
     /**
      * Get the final video URL depending on whether a file is uploaded or a URL is supplied.
      */

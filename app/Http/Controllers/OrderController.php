@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\CheckoutRequest;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Coupon;
@@ -11,6 +12,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Inertia\Inertia;
 
 class OrderController extends Controller
 {
@@ -24,7 +26,7 @@ class OrderController extends Controller
         }
 
         // Smart dynamic query with relational eager loading of ordered items
-        $orders = Order::with('items')
+        $orders = Order::with('items.savedDesign')
             ->where('user_id', Auth::id())
             ->latest()
             ->get()
@@ -47,6 +49,11 @@ class OrderController extends Controller
                             'custom_name' => $item->custom_name,
                             'custom_number' => $item->custom_number,
                             'image' => $item->image,
+                            'saved_design' => $item->savedDesign ? [
+                                'id' => $item->savedDesign->id,
+                                'name' => $item->savedDesign->name,
+                                'design_data' => $item->savedDesign->design_data,
+                            ] : null,
                         ];
                     })
                 ];
@@ -57,30 +64,46 @@ class OrderController extends Controller
 
     /**
      * Store a newly created order record (Checkout processing).
+     * Validation is handled by CheckoutRequest Form Request class.
      */
-    public function store(Request $request)
+    public function store(CheckoutRequest $request)
     {
-        $request->validate([
-            'items' => ['required', 'array', 'min:1'],
-            'items.*.name' => ['required', 'string'],
-            'items.*.price' => ['required', 'numeric', 'min:0'],
-            'items.*.qty' => ['required', 'integer', 'min:1'],
-            'shipping_address' => ['required', 'string'],
-            'phone' => ['required', 'string'],
-            'payment_method' => ['nullable', 'string'],
-            'subtotal' => ['required', 'numeric', 'min:0'],
-            'shipping' => ['required', 'numeric', 'min:0'],
-            'tax' => ['required', 'numeric', 'min:0'],
-            'total' => ['required', 'numeric', 'min:0'],
-            'coupon_code' => ['nullable', 'string'],
-        ]);
-
         // Smart MVC Best Practice: Wrap order writes inside database transaction to ensure atomicity
         DB::beginTransaction();
 
         try {
             $user = Auth::user();
             $isDealer = $user && $user->role === 'dealer';
+
+            // Preemptive Stock Verification
+            foreach ($request->items as $cartItem) {
+                $rawProductId = isset($cartItem['id']) && is_numeric($cartItem['id']) ? (int)$cartItem['id'] : null;
+                if ($rawProductId) {
+                    $product = Product::find($rawProductId);
+                    if ($product && $product->track_stock) {
+                        $requestedQty = (int)$cartItem['qty'];
+                        if ($product->stock <= 0) {
+                            throw new \Exception("Product '{$product->title}' is out of stock.");
+                        }
+                        if ($product->stock < $requestedQty) {
+                            throw new \Exception("Product '{$product->title}' has insufficient stock. Only {$product->stock} units are available.");
+                        }
+                    }
+                }
+            }
+
+            // Save custom design if design_data is provided
+            $savedDesignId = null;
+            if ($request->filled('design_data')) {
+                $design = \App\Models\SavedDesign::create([
+                    'user_id' => $user->id,
+                    'name' => 'Order Design - ' . ($request->model_name ?? 'Jersey') . ' (' . now()->format('Y-m-d H:i') . ')',
+                    'model_name' => $request->model_name ?? 'jersey',
+                    'design_data' => $request->design_data,
+                    'thumbnail' => $request->thumbnail ?? 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=600&h=400&fit=crop&q=80',
+                ]);
+                $savedDesignId = $design->id;
+            }
             
             // Coupon Processing
             $couponId = null;
@@ -115,7 +138,7 @@ class OrderController extends Controller
                     'total_price' => $serverTotal,
                     'status' => 'pending', // B2B orders default to pending
                     'shipping_address' => $request->shipping_address,
-                    'city' => $request->city ?? 'Storefront',
+                    'city' => $request->city,
                     'country' => $request->country ?? 'USA',
                     'notes' => $request->notes ?? 'Placed via Storefront Checkout',
                 ]);
@@ -138,6 +161,13 @@ class OrderController extends Controller
                     $rawProductId = isset($cartItem['id']) && is_numeric($cartItem['id']) ? (int)$cartItem['id'] : null;
                     $productId = ($rawProductId && Product::where('id', $rawProductId)->exists()) ? $rawProductId : null;
 
+                    if ($productId) {
+                        $product = Product::find($productId);
+                        if ($product && $product->track_stock) {
+                            $product->decrement('stock', (int)$cartItem['qty']);
+                        }
+                    }
+
                     // Extract specifications
                     $size = isset($cartItem['size']) ? $cartItem['size'] : 'M';
                     $customName = isset($cartItem['customName']) ? $cartItem['customName'] : null;
@@ -158,14 +188,14 @@ class OrderController extends Controller
                     \App\Models\DealerOrderItem::create([
                         'dealer_order_id' => $order->id,
                         'product_id' => $productId,
-                        'saved_design_id' => $cartItem['saved_design_id'] ?? null,
+                        'saved_design_id' => $savedDesignId ?: ($cartItem['saved_design_id'] ?? null),
                         'product_name' => $cartItem['name'],
                         'qty' => $cartItem['qty'],
                         'size' => $size,
                         'custom_name' => $customName,
                         'custom_number' => $customNumber,
                         'unit_price' => $cartItem['price'],
-                        'image' => isset($cartItem['image']) ? $cartItem['image'] : null,
+                        'image' => isset($cartItem['image']) ? $cartItem['image'] : ($request->thumbnail ?? null),
                     ]);
                 }
 
@@ -174,18 +204,22 @@ class OrderController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Wholesale order placed successfully!',
-                    'order_id' => '#B2B-' . $order->id
+                    'order_id' => '#B2B-' . $order->id,
+                    'id' => $order->id
                 ]);
 
             } else {
                 // Route to Retail Customer Order
                 $order = Order::create([
                     'user_id' => Auth::id(), // Associated with user if logged in
-                    'billing_name' => $user ? $user->name : 'Anonymous Storefront User',
-                    'billing_email' => $user ? $user->email : 'anonymous@eaysports.com',
+                    'billing_name' => $request->billing_name,
+                    'billing_email' => $request->billing_email,
                     'shipping_address' => $request->shipping_address,
+                    'city' => $request->city,
+                    'zip_code' => $request->zip_code,
                     'phone' => $request->phone,
                     'payment_method' => $request->payment_method ?? 'Cash on Delivery',
+                    'notes' => $request->notes,
                     'subtotal' => $request->subtotal,
                     'shipping' => $request->shipping,
                     'tax' => $request->tax,
@@ -214,6 +248,13 @@ class OrderController extends Controller
                     $rawProductId = isset($cartItem['id']) && is_numeric($cartItem['id']) ? (int)$cartItem['id'] : null;
                     $productId = ($rawProductId && Product::where('id', $rawProductId)->exists()) ? $rawProductId : null;
 
+                    if ($productId) {
+                        $product = Product::find($productId);
+                        if ($product && $product->track_stock) {
+                            $product->decrement('stock', (int)$cartItem['qty']);
+                        }
+                    }
+
                     $size = isset($cartItem['size']) ? $cartItem['size'] : null;
                     $color = isset($cartItem['color']) ? $cartItem['color'] : null;
                     $customName = isset($cartItem['customName']) ? $cartItem['customName'] : null;
@@ -236,6 +277,7 @@ class OrderController extends Controller
                     OrderItem::create([
                         'order_id' => $order->id,
                         'product_id' => $productId,
+                        'saved_design_id' => $savedDesignId ?: ($cartItem['saved_design_id'] ?? null),
                         'product_name' => $cartItem['name'],
                         'price' => $cartItem['price'],
                         'quantity' => $cartItem['qty'],
@@ -243,7 +285,7 @@ class OrderController extends Controller
                         'color' => $color,
                         'custom_name' => $customName,
                         'custom_number' => $customNumber,
-                        'image' => isset($cartItem['image']) ? $cartItem['image'] : null,
+                        'image' => isset($cartItem['image']) ? $cartItem['image'] : ($request->thumbnail ?? null),
                     ]);
                 }
 
@@ -252,7 +294,8 @@ class OrderController extends Controller
                 return response()->json([
                     'success' => true,
                     'message' => 'Order placed successfully!',
-                    'order_id' => '#' . (1000 + $order->id)
+                    'order_id' => '#' . (1000 + $order->id),
+                    'id' => $order->id
                 ]);
             }
 
@@ -273,8 +316,98 @@ class OrderController extends Controller
             ]);
             return response()->json([
                 'success' => false,
-                'message' => 'We could not process your order. Please try again or contact support.',
-            ], 500);
+                'message' => $e->getMessage() ?: 'We could not process your order. Please try again or contact support.',
+            ], 400);
         }
+    }
+
+    /**
+     * Display the order success / receipt page.
+     */
+    public function successPage($type, $id)
+    {
+        if (!Auth::check()) {
+            return redirect()->route('auth')->with('error', 'Please login to view receipt.');
+        }
+
+        $user = Auth::user();
+
+        if ($type === 'dealer') {
+            $order = \App\Models\DealerOrder::with('items')->find($id);
+            if (!$order || $order->dealer_id !== $user->id) {
+                abort(403, 'Unauthorized access to order.');
+            }
+
+            // Map order data
+            $mappedOrder = [
+                'order_id' => '#B2B-' . $order->id,
+                'type' => 'dealer',
+                'date' => $order->created_at->format('M d, Y h:i A'),
+                'billing_name' => $user->name . ' ' . $user->last_name,
+                'billing_email' => $user->email,
+                'shipping_address' => $order->shipping_address,
+                'city' => $order->city,
+                'zip_code' => '',
+                'phone' => $user->phone ?? '',
+                'payment_method' => 'Cash on Delivery',
+                'notes' => $order->notes,
+                'subtotal' => (float) $order->total_price,
+                'shipping' => 0.0,
+                'tax' => 0.0,
+                'discount' => 0.0,
+                'total' => (float) $order->total_price,
+                'items' => $order->items->map(function($item) {
+                    return [
+                        'name' => $item->product_name,
+                        'qty' => $item->qty,
+                        'price' => (float) $item->unit_price,
+                        'size' => $item->size,
+                        'custom_name' => $item->custom_name,
+                        'custom_number' => $item->custom_number,
+                        'image' => $item->image,
+                    ];
+                })
+            ];
+        } else {
+            $order = Order::with('items')->find($id);
+            if (!$order || $order->user_id !== $user->id) {
+                abort(403, 'Unauthorized access to order.');
+            }
+
+            // Map order data
+            $mappedOrder = [
+                'order_id' => '#' . (1000 + $order->id),
+                'type' => 'retail',
+                'date' => $order->created_at->format('M d, Y h:i A'),
+                'billing_name' => $order->billing_name,
+                'billing_email' => $order->billing_email,
+                'shipping_address' => $order->shipping_address,
+                'city' => $order->city,
+                'zip_code' => $order->zip_code,
+                'phone' => $order->phone,
+                'payment_method' => $order->payment_method,
+                'notes' => $order->notes,
+                'subtotal' => (float) $order->subtotal,
+                'shipping' => (float) $order->shipping,
+                'tax' => (float) $order->tax,
+                'discount' => (float) $order->discount_amount,
+                'coupon_code' => $order->coupon_code,
+                'total' => (float) $order->total,
+                'items' => $order->items->map(function($item) {
+                    return [
+                        'name' => $item->product_name,
+                        'qty' => $item->quantity,
+                        'price' => (float) $item->price,
+                        'size' => $item->size,
+                        'color' => $item->color,
+                        'custom_name' => $item->custom_name,
+                        'custom_number' => $item->custom_number,
+                        'image' => $item->image,
+                    ];
+                })
+            ];
+        }
+
+        return Inertia::render('CheckoutSuccess', ['order' => $mappedOrder]);
     }
 }

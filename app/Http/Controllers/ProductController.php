@@ -2,18 +2,22 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\ProductResource;
 use App\Models\Product;
+use App\Models\Category;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
+use Illuminate\Support\Facades\Cache;
 
 class ProductController extends Controller
 {
     /**
      * Display the storefront product catalog with database-level search and filtering.
+     * Uses server-side pagination to avoid loading all products into memory.
      */
     public function index(Request $request)
     {
-        $query = Product::where('status', true)->with(['categories']);
+        $query = Product::where('status', true)->with(['categories.parent']);
 
         // 1. Search Query (Title, Description, or SKU)
         if ($request->filled('search')) {
@@ -29,7 +33,10 @@ class ProductController extends Controller
         if ($request->filled('category') && strtolower($request->input('category')) !== 'all') {
             $categorySlug = strtolower($request->input('category'));
             $query->whereHas('categories', function ($q) use ($categorySlug) {
-                $q->where('slug', $categorySlug);
+                $q->where('slug', $categorySlug)
+                  ->orWhereHas('parent', function ($pq) use ($categorySlug) {
+                      $pq->where('slug', $categorySlug);
+                  });
             });
         }
 
@@ -56,130 +63,117 @@ class ProductController extends Controller
             $query->latest('id'); // Featured or Latest
         }
 
-        $products = $query->get()->map(function ($product) {
-            return [
-                'id' => $product->id,
-                'name' => $product->title,
-                'slug' => $product->slug,
-                'sku' => $product->sku,
-                'short_description' => $product->short_description,
-                'description' => $product->description,
-                'price' => (float) $product->price,
-                'sale_price' => $product->sale_price ? (float) $product->sale_price : null,
-                'badge' => $product->is_featured ? 'Featured' : null,
-                'customizable' => true,
-                'rating' => 4.5,
-                'reviews' => 124,
-                'colors' => ['#1D4ED8', '#DC2626', '#16A34A'],
-                'sizes' => ['S', 'M', 'L', 'XL'],
-                'image' => $product->featured_image ? '/storage/' . $product->featured_image : 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=400&h=400&fit=crop&q=80',
-                'category' => $product->categories->first()->name ?? 'Accessories',
-                'subcategory' => $product->categories->first()->slug ?? 'accessories',
-            ];
+        // Server-side pagination — only load 12 products at a time, not all of them
+        $paginated = $query->paginate(12)->withQueryString();
+
+        // Transform using the centralized ProductResource
+        $products = ProductResource::collection($paginated->items())->toArray(request());
+
+        $dbCategories = Cache::remember('storefront_categories', 3600, function () {
+            return Category::where('status', true)
+                ->whereNull('parent_id')
+                ->orderBy('name', 'asc')
+                ->get()
+                ->map(fn($cat) => ['name' => $cat->name, 'slug' => $cat->slug])
+                ->toArray();
         });
 
         return Inertia::render('Products', [
-            'products' => $products,
-            'filters' => $request->only(['search', 'category', 'subcategory', 'price_max', 'sort'])
+            'products'   => $products,
+            'pagination' => [
+                'current_page' => $paginated->currentPage(),
+                'last_page'    => $paginated->lastPage(),
+                'total'        => $paginated->total(),
+                'per_page'     => $paginated->perPage(),
+            ],
+            'categories' => array_merge([['name' => 'All', 'slug' => 'all']], $dbCategories),
+            'filters'    => $request->only(['search', 'category', 'subcategory', 'price_max', 'sort']),
         ]);
     }
 
     /**
      * Display details of a single product.
+     * Explicitly handles numeric IDs vs slugs to avoid orWhere ambiguity.
      */
-    public function show($id)
+    public function show(string $id)
     {
-        $product = Product::with(['categories', 'images'])
-            ->where('id', $id)
-            ->orWhere('slug', $id)
-            ->first();
+        // Unambiguous lookup: numeric string = ID, otherwise = slug
+        if (is_numeric($id)) {
+            $product = Product::with(['categories.parent', 'images'])->find((int) $id);
+        } else {
+            $product = Product::with(['categories.parent', 'images'])->where('slug', $id)->first();
+        }
+
+        $mappedProduct   = null;
+        $relatedProducts = [];
 
         if ($product) {
-            $images = collect();
-            if ($product->featured_image) {
-                $images->push('/storage/' . $product->featured_image);
-            }
-            foreach ($product->images as $img) {
-                $images->push('/storage/' . $img->image_path);
-            }
-            if ($images->isEmpty()) {
-                $images->push('https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=800&h=1000&fit=crop&q=80');
+            // Use resource in detailed mode for full gallery + features
+            $mappedProduct = (new ProductResource($product))->withDetails()->toArray(request());
+
+            // Fetch related products from same category
+            $categoryIds  = $product->categories->pluck('id')->toArray();
+            $relatedQuery = Product::where('status', true)
+                ->where('id', '!=', $product->id)
+                ->whereHas('categories', fn($q) => $q->whereIn('categories.id', $categoryIds))
+                ->with(['categories.parent'])
+                ->limit(3)
+                ->get();
+
+            if ($relatedQuery->count() < 3) {
+                $additional = Product::where('status', true)
+                    ->where('id', '!=', $product->id)
+                    ->whereNotIn('id', $relatedQuery->pluck('id')->toArray())
+                    ->with(['categories.parent'])
+                    ->limit(3 - $relatedQuery->count())
+                    ->get();
+                $relatedQuery = $relatedQuery->concat($additional);
             }
 
-            $mappedProduct = [
-                'id' => $product->id,
-                'name' => $product->title,
-                'slug' => $product->slug,
-                'sku' => $product->sku,
-                'short_description' => $product->short_description,
-                'description' => $product->description,
-                'price' => (float) $product->price,
-                'sale_price' => $product->sale_price ? (float) $product->sale_price : null,
-                'badge' => $product->is_featured ? 'Featured' : null,
-                'customizable' => true,
-                'rating' => 4.5,
-                'reviews' => 124,
-                'colors' => [
-                    ['name' => 'Blue', 'hex' => '#1D4ED8'],
-                    ['name' => 'Red', 'hex' => '#DC2626'],
-                    ['name' => 'Black', 'hex' => '#1e293b'],
-                    ['name' => 'White', 'hex' => '#ffffff'],
-                    ['name' => 'Green', 'hex' => '#16A34A']
-                ],
-                'sizes' => ['XS', 'S', 'M', 'L', 'XL', '2XL'],
-                'images' => $images->toArray(),
-                'category' => $product->categories->first()->name ?? 'Accessories',
-                'features' => is_array($product->features) && count($product->features) > 0
-                    ? $product->features
-                    : [
-                        'Moisture-wicking fabric',
-                        'Breathable mesh panels',
-                        'Reinforced stitching',
-                        'Athletic fit',
-                        'Quick-dry technology',
-                        'Fully customizable',
-                    ],
-            ];
-        } else {
-            $mappedProduct = null;
+            $relatedProducts = ProductResource::collection($relatedQuery)->toArray(request());
         }
 
         return Inertia::render('ProductDetails', [
-            'id' => $id,
-            'product' => $mappedProduct
+            'id'              => $id,
+            'product'         => $mappedProduct,
+            'relatedProducts' => $relatedProducts,
         ]);
     }
 
     /**
-     * Search products via clean backend database query.
+     * Search products via clean backend database query (used by search overlay).
      */
     public function search(Request $request)
     {
-        $search = $request->query('query');
+        $search = $request->query('query', '');
+
         if (strlen($search) < 2) {
-            return response()->json([]);
+            return response()->json(['products' => [], 'total' => 0]);
         }
 
-        $products = Product::where('status', true)
+        $query = Product::where('status', true)
             ->where(function ($q) use ($search) {
                 $q->where('title', 'like', "%{$search}%")
                   ->orWhere('description', 'like', "%{$search}%");
-            })
-            ->with(['categories'])
+            });
+
+        $totalCount = $query->count();
+
+        $products = $query->with(['categories'])
             ->limit(10)
             ->get()
-            ->map(function ($product) {
-                return [
-                    'id' => $product->id,
-                    'name' => $product->title,
-                    'slug' => $product->slug,
-                    'price' => (float) $product->price,
-                    'rating' => 4.5,
-                    'image' => $product->featured_image ? '/storage/' . $product->featured_image : 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=80&h=80&fit=crop',
-                    'category' => $product->categories->first()->name ?? 'Accessories',
-                ];
-            });
-            //api resources check for better and optimize way to get data to reduce size of response json
-            return response()->json($products);
+            ->map(fn($product) => [
+                'id'       => $product->id,
+                'name'     => $product->title,
+                'slug'     => $product->slug,
+                'price'    => (float) $product->price,
+                'rating'   => 4.5,
+                'image'    => $product->featured_image
+                    ? '/storage/' . $product->featured_image
+                    : 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=80&h=80&fit=crop',
+                'category' => $product->categories->first()?->name ?? 'Accessories',
+            ]);
+
+        return response()->json(['products' => $products, 'total' => $totalCount]);
     }
 }

@@ -122,6 +122,8 @@
                                    class="form-control border-start-0 ps-0 bg-light-focus" 
                                    id="expires_at" 
                                    name="expires_at" 
+                                   min={{ today() }}
+                                   
                                    value="{{ old('expires_at') }}">
                         </div>
                         <small class="text-muted mt-1 d-block">Leave blank for no expiration.</small>
@@ -137,7 +139,7 @@
                             <!-- B2B Dealer Exclusive -->
                             <div class="col-md-4">
                                 <div class="form-check form-switch p-3 border rounded-3 bg-light-subtle shadow-sm">
-                                    <input class="form-check-input ms-0 me-2" type="checkbox" role="switch" id="for_dealers_only" name="for_dealers_only" onchange="toggleDealerSelect()" {{ old('for_dealers_only') ? 'checked' : '' }}>
+                                    <input class="form-check-input ms-0 me-2" type="checkbox" role="switch" id="for_dealers_only" name="for_dealers_only" {{ old('for_dealers_only') ? 'checked' : '' }}>
                                     <label class="form-check-label fw-bold text-dark" for="for_dealers_only">For B2B Dealers Only</label>
                                     <small class="d-block text-muted mt-1" style="font-size: 0.75rem;">If enabled, only logged-in dealers can redeem this coupon.</small>
                                 </div>
@@ -160,22 +162,6 @@
                                     <small class="d-block text-muted mt-1" style="font-size: 0.75rem;">Control coupon active status state instantly.</small>
                                 </div>
                             </div>
-                        </div>
-                    </div>
-
-                    <!-- Dealer Assignment dropdown (collapsible) -->
-                    <div class="col-md-6 d-none" id="dealerSelectContainer">
-                        <div class="p-3 border rounded-3 bg-warning-subtle border-warning-subtle shadow-sm">
-                            <label for="dealer_id" class="form-label fw-bold text-warning-emphasis"><i class="bi bi-person-check me-1"></i>Assign to Specific B2B Dealer (Optional)</label>
-                            <select class="form-select bg-white" id="dealer_id" name="dealer_id">
-                                <option value="">-- Apply to All B2B Dealers --</option>
-                                @foreach($dealers as $dealer)
-                                    <option value="{{ $dealer->id }}" {{ old('dealer_id') == $dealer->id ? 'selected' : '' }}>
-                                        {{ $dealer->name }} ({{ $dealer->email }})
-                                    </option>
-                                @endforeach
-                            </select>
-                            <small class="text-warning-emphasis mt-2 d-block" style="font-size: 0.75rem;">Choose a specific dealer if this promo code is exclusively reserved for their partner account.</small>
                         </div>
                     </div>
                 </div>
@@ -228,22 +214,9 @@
         }
     }
 
-    function toggleDealerSelect() {
-        const toggle = document.getElementById('for_dealers_only');
-        const container = document.getElementById('dealerSelectContainer');
-        
-        if (toggle.checked) {
-            container.classList.remove('d-none');
-        } else {
-            container.classList.add('d-none');
-            document.getElementById('dealer_id').value = ''; // Reset option
-        }
-    }
-
     // Run on initial load to maintain state if validation failed
     document.addEventListener('DOMContentLoaded', function() {
         updateValueLabels();
-        toggleDealerSelect();
     });
 </script>
 @endsection

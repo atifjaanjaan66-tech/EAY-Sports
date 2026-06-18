@@ -11,8 +11,11 @@ class Order extends Model
         'billing_name',
         'billing_email',
         'shipping_address',
+        'city',
+        'zip_code',
         'phone',
         'payment_method',
+        'notes',
         'subtotal',
         'shipping',
         'tax',
@@ -21,6 +24,7 @@ class Order extends Model
         'coupon_id',
         'coupon_code',
         'discount_amount',
+        'admin_note',
     ];
 
     protected $casts = [
@@ -39,5 +43,10 @@ class Order extends Model
     public function items()
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    public function statusDetails()
+    {
+        return $this->belongsTo(OrderStatus::class, 'status', 'name');
     }
 }

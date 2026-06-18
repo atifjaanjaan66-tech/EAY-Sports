@@ -42,7 +42,7 @@ class AdminCouponController extends Controller
             'value' => 'required|numeric|min:1|max:' . ($request->type === 'percentage' ? 100 : 99999),
             'min_order_amount' => 'nullable|numeric|min:0',
             'max_uses' => 'nullable|integer|min:1',
-            'expires_at' => 'nullable|date|after:today',
+            'expires_at' => 'nullable|date|after_or_equal:today',
             'dealer_id' => 'nullable|exists:users,id',
         ]);
 
@@ -53,7 +53,7 @@ class AdminCouponController extends Controller
                 'value' => $request->value,
                 'min_order_amount' => $request->min_order_amount,
                 'max_uses' => $request->max_uses,
-                'expires_at' => $request->expires_at ? Carbon::parse($request->expires_at) : null,
+                'expires_at' => $request->expires_at ? Carbon::parse($request->expires_at)->endOfDay() : null,
                 'for_dealers_only' => $request->has('for_dealers_only'),
                 'dealer_id' => $request->has('for_dealers_only') ? $request->dealer_id : null,
                 'auto_apply' => $request->has('auto_apply'),
@@ -89,7 +89,7 @@ class AdminCouponController extends Controller
             'value' => 'required|numeric|min:1|max:' . ($request->type === 'percentage' ? 100 : 99999),
             'min_order_amount' => 'nullable|numeric|min:0',
             'max_uses' => 'nullable|integer|min:1',
-            'expires_at' => 'nullable|date|after:today',
+            'expires_at' => 'nullable|date|after_or_equal:today',
             'dealer_id' => 'nullable|exists:users,id',
         ]);
 
@@ -100,7 +100,7 @@ class AdminCouponController extends Controller
                 'value' => $request->value,
                 'min_order_amount' => $request->min_order_amount,
                 'max_uses' => $request->max_uses,
-                'expires_at' => $request->expires_at ? Carbon::parse($request->expires_at) : null,
+                'expires_at' => $request->expires_at ? Carbon::parse($request->expires_at)->endOfDay() : null,
                 'for_dealers_only' => $request->has('for_dealers_only'),
                 'dealer_id' => $request->has('for_dealers_only') ? $request->dealer_id : null,
                 'auto_apply' => $request->has('auto_apply'),

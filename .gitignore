@@ -39,6 +39,7 @@ Homestead.json
 Homestead.yaml
 
 # --- FRONTEND (NODE / VITE / BUILD) ---
+
 /node_modules/
 /public/hot/
 /public/storage/

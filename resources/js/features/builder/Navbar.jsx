@@ -17,7 +17,7 @@ const Navbar = ({ onBack, backTo }) => {
     return () => document.removeEventListener('mousedown', handler);
   }, []);
 
-  const menuData = [
+  let menuData = [
     {
       label: 'File',
       items: [
@@ -43,7 +43,7 @@ const Navbar = ({ onBack, backTo }) => {
     {
       label: 'Edit',
       items: [
-        { label: 'Reset All Colors', icon: <VscHistory />, action: () => window.dispatchEvent(new CustomEvent('eay:resetAll')) },
+        { label: 'Clear Colors', icon: <VscHistory />, action: () => window.dispatchEvent(new CustomEvent('eay:resetAll')) },
       ]
     },
     {
@@ -53,6 +53,12 @@ const Navbar = ({ onBack, backTo }) => {
         ]
     }
   ];
+
+  const isLandingPage = !window.location.pathname.includes('/builder/');
+  
+  if (isLandingPage) {
+    menuData = menuData.filter(m => m.label !== 'File' && m.label !== 'View');
+  }
 
   // Helper to determine where the Exit button should go
   const handleExit = () => {

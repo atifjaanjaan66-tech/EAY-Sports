@@ -18,6 +18,12 @@ class HomeCategory extends Model
         'order',
     ];
 
+    protected static function booted()
+    {
+        static::saved(fn () => \Illuminate\Support\Facades\Cache::forget('home_categories'));
+        static::deleted(fn () => \Illuminate\Support\Facades\Cache::forget('home_categories'));
+    }
+
     /**
      * Get the final image URL depending on whether a file is uploaded or a URL is supplied.
      */
