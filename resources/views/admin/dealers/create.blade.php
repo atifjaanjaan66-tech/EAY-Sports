@@ -60,13 +60,41 @@
                             <!-- Email -->
                             <div class="col-md-6">
                                 <label for="email" class="form-label">
-                                    Email
+                                    Email <span class="text-danger">*</span>
                                 </label>
                                 <input type="email"
                                        class="form-control"
                                        id="email"
                                        name="email"
-                                       value="{{ old('email') }}">
+                                       value="{{ old('email') }}"
+                                       required>
+                            </div>
+
+                            <!-- Password -->
+                            <div class="col-md-6">
+                                <label for="password" class="form-label">
+                                    Password <span class="text-danger">*</span>
+                                </label>
+                                <input type="password"
+                                       class="form-control"
+                                       id="password"
+                                       name="password"
+                                       minlength="6"
+                                       required>
+                                <small class="text-muted">Minimum 6 characters. This will be emailed to the dealer.</small>
+                            </div>
+
+                            <!-- Confirm Password -->
+                            <div class="col-md-6">
+                                <label for="password_confirmation" class="form-label">
+                                    Confirm Password <span class="text-danger">*</span>
+                                </label>
+                                <input type="password"
+                                       class="form-control"
+                                       id="password_confirmation"
+                                       name="password_confirmation"
+                                       minlength="6"
+                                       required>
                             </div>
 
                             <!-- City -->

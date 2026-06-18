@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Mail\DealerCredentialsMail;
 use App\Models\User;
 use App\Traits\FlashNotifications;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Mail;
 
 class AdminDealerController extends Controller
 {
@@ -55,19 +57,33 @@ class AdminDealerController extends Controller
             'phone' => 'nullable|string',
             'address' => 'nullable|string',
             'email' => 'required|email|unique:users,email',
+            'password' => 'required|string|min:6|confirmed',
             'city' => 'nullable|string',
             'latitude' => 'required|numeric',
             'longitude' => 'required|numeric',
             'status' => 'required|string',
         ]);
 
+        // Store the plain password before hashing (for email)
+        $plainPassword = $data['password'];
+
         $data['role'] = 'dealer';
-        $data['password'] = Hash::make('password'); // Default fallback password
+        $data['password'] = Hash::make($plainPassword);
         $data['approved_at'] = now();
 
-        User::create($data);
+        $dealer = User::create($data);
 
-        $this->successNotification('Dealer created successfully.');
+        // Send credentials email to the dealer
+        try {
+            Mail::to($dealer->email)->send(
+                new DealerCredentialsMail($dealer->name, $dealer->email, $plainPassword)
+            );
+        } catch (\Exception $e) {
+            // Log the error but don't block dealer creation
+            \Log::error('Failed to send dealer credentials email: ' . $e->getMessage());
+        }
+
+        $this->successNotification('Dealer created successfully. Credentials email sent to ' . $dealer->email);
         return to_route('admin.dealers.index');
     }
 
