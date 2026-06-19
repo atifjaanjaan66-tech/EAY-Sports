@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion'
 import { Shield, Zap, Heart, Award, Users, Globe, ChevronRight } from 'lucide-react'
 import { COLORS, TEXT, BG, SPACING, GRADIENTS, BTN } from '../config/theme'
+import { router } from '@inertiajs/react'
 
 const fadeUp = (delay = 0) => ({
   initial: { opacity: 0, y: 30 },
@@ -123,7 +124,10 @@ export const About = () => {
           <Globe size={40} className="text-indigo-600 mx-auto mb-5" />
           <h2 className="text-[30px] md:text-[40px] text-slate-700 mb-4">Ready to gear up your team?</h2>
           <p className="text-slate-500 mb-8">Join thousands of teams worldwide who trust EAY Sports for their custom sportswear.</p>
-          <button className="inline-flex items-center gap-2 bg-indigo-600 text-white px-8 py-4 rounded-full text-lg hover:bg-indigo-700 hover:scale-105 transition-all shadow-xl shadow-zinc-200">
+          <button 
+            onClick={() => router.visit('/builder')}
+            className="inline-flex items-center gap-2 bg-indigo-600 text-white px-8 py-4 rounded-full text-lg hover:bg-indigo-700 hover:scale-105 transition-all shadow-xl shadow-zinc-200"
+          >
             Start Designing <ChevronRight size={20} />
           </button>
         </motion.div>
