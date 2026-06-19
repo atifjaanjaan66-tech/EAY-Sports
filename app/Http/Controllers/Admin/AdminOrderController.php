@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
 
 class AdminOrderController extends Controller
 {
@@ -93,6 +95,16 @@ class AdminOrderController extends Controller
             'status' => $request->status,
             'admin_note' => $request->admin_note,
         ]);
+
+        // Notify customer
+        try {
+            Mail::send('emails.order-status-changed-customer', ['order' => $order], function ($message) use ($order) {
+                $message->to($order->billing_email)
+                        ->subject("Your Order Status Updated: #" . (1000 + $order->id) . " (" . $order->status . ")");
+            });
+        } catch (\Exception $e) {
+            Log::error('Failed to send order status update email: ' . $e->getMessage());
+        }
 
         return redirect()->back()->with('success', "Order successfully updated!");
     }

@@ -12,6 +12,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
+use App\Models\Admin;
 use Inertia\Inertia;
 
 class OrderController extends Controller
@@ -201,6 +203,31 @@ class OrderController extends Controller
 
                 DB::commit();
 
+                // Send email notifications
+                try {
+                    // Send to admin
+                    $adminEmails = Admin::pluck('email')->filter()->toArray();
+                    if (empty($adminEmails)) {
+                        $adminEmails = ['admin@eaysports.com'];
+                    }
+                    Mail::send('emails.dealer-order-placed-admin', ['order' => $order, 'dealer' => $user], function ($message) use ($adminEmails, $order) {
+                        $message->to($adminEmails)
+                                ->subject("New Dealer Wholesale Order Received: #B2B-" . $order->id);
+                    });
+                } catch (\Exception $e) {
+                    Log::error('Failed to send admin wholesale order notification: ' . $e->getMessage());
+                }
+
+                try {
+                    // Send to dealer
+                    Mail::send('emails.dealer-order-placed-customer', ['order' => $order, 'dealer' => $user], function ($message) use ($user, $order) {
+                        $message->to($user->email)
+                                ->subject("Your Wholesale Order Placed Successfully: #B2B-" . $order->id);
+                    });
+                } catch (\Exception $e) {
+                    Log::error('Failed to send dealer wholesale order notification: ' . $e->getMessage());
+                }
+
                 return response()->json([
                     'success' => true,
                     'message' => 'Wholesale order placed successfully!',
@@ -290,6 +317,34 @@ class OrderController extends Controller
                 }
 
                 DB::commit();
+
+                // Load items for mail rendering
+                $order->load('items');
+
+                // Send email notifications
+                try {
+                    // Send to admin
+                    $adminEmails = Admin::pluck('email')->filter()->toArray();
+                    if (empty($adminEmails)) {
+                        $adminEmails = ['admin@eaysports.com'];
+                    }
+                    Mail::send('emails.order-placed-admin', ['order' => $order], function ($message) use ($adminEmails, $order) {
+                        $message->to($adminEmails)
+                                ->subject("New Storefront Order Received: #" . (1000 + $order->id));
+                    });
+                } catch (\Exception $e) {
+                    Log::error('Failed to send admin retail order notification: ' . $e->getMessage());
+                }
+
+                try {
+                    // Send to customer
+                    Mail::send('emails.order-placed-customer', ['order' => $order], function ($message) use ($order) {
+                        $message->to($order->billing_email)
+                                ->subject("Thank You for Your Order: #" . (1000 + $order->id));
+                    });
+                } catch (\Exception $e) {
+                    Log::error('Failed to send customer retail order confirmation email: ' . $e->getMessage());
+                }
 
                 return response()->json([
                     'success' => true,

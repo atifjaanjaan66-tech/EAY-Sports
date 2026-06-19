@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useMemo, useCallback, memo } from 'react'
 import { router, usePage } from '@inertiajs/react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Star, Heart, ShoppingCart, Truck, RefreshCcw, ShieldCheck, ChevronRight, Check } from 'lucide-react'
@@ -29,22 +29,28 @@ const fadeUp = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.5 } }
 }
 
-export const ProductDetails = ({ id, onNavigate }) => {
+export const ProductDetails = memo(({ id, onNavigate }) => {
   const dispatch = useDispatch()
   const { product: dbProduct, relatedProducts = [] } = usePage().props
   const currentId = id || window.location.pathname.split('/').pop()
   const wishlistItems = useSelector((state) => state.wishlist.items)
-  const isWished = wishlistItems.some(item => (Number(item.id) || item.id) === (Number(currentId) || currentId))
 
-  const activeProduct = dbProduct || {}
-  const productImages = activeProduct?.images || []
-  const productSizes = activeProduct?.sizes || []
-  const productColors = (activeProduct?.colors || []).map(c => {
-    if (typeof c === 'string') {
-      return { name: c, hex: c };
-    }
-    return c;
-  });
+  const isWished = useMemo(() => {
+    return wishlistItems.some(item => (Number(item.id) || item.id) === (Number(currentId) || currentId))
+  }, [wishlistItems, currentId])
+
+  const activeProduct = useMemo(() => dbProduct || {}, [dbProduct])
+  const productImages = useMemo(() => activeProduct?.images || [], [activeProduct?.images])
+  const productSizes = useMemo(() => activeProduct?.sizes || [], [activeProduct?.sizes])
+  
+  const productColors = useMemo(() => {
+    return (activeProduct?.colors || []).map(c => {
+      if (typeof c === 'string') {
+        return { name: c, hex: c };
+      }
+      return c;
+    });
+  }, [activeProduct?.colors])
 
   const [activeImage, setActiveImage] = useState(0)
   const [selectedSize, setSelectedSize] = useState(productSizes[0] || 'M')
@@ -53,7 +59,20 @@ export const ProductDetails = ({ id, onNavigate }) => {
   const [customName, setCustomName] = useState('')
   const [customNumber, setCustomNumber] = useState('')
 
-  const handleAddToCart = () => {
+  // Sync state values with props updates
+  useEffect(() => {
+    if (productSizes.length > 0 && !productSizes.includes(selectedSize)) {
+      setSelectedSize(productSizes[0])
+    }
+  }, [productSizes])
+
+  useEffect(() => {
+    if (productColors.length > 0 && !productColors.some(c => c.name === selectedColor)) {
+      setSelectedColor(productColors[0]?.name || 'Blue')
+    }
+  }, [productColors])
+
+  const handleAddToCart = useCallback(() => {
     dispatch(addItem({
       id: activeProduct?.id,
       name: activeProduct?.name || 'Product',
@@ -68,27 +87,27 @@ export const ProductDetails = ({ id, onNavigate }) => {
     toast.success(`${activeProduct?.name || 'Product'} has been added to your cart!`, {
       icon: '🛒',
     })
-  }
+  }, [dispatch, activeProduct, productImages, qty, selectedSize, selectedColor, customName, customNumber])
 
-  const handleToggleWishlist = () => {
+  const handleToggleWishlist = useCallback(() => {
     dispatch(toggleWishlist(activeProduct))
     if (isWished) {
       toast.success('Removed from wishlist', { icon: '💔' })
     } else {
       toast.success(`${activeProduct?.name || 'Product'} saved to wishlist!`, { icon: '❤️' })
     }
-  }
+  }, [dispatch, activeProduct, isWished])
 
   return (
-    <motion.div 
+    <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       className={`pt-28 pb-20 min-h-screen ${BG.section}`}
     >
       <div className={SPACING.container}>
-        
+
         {/* Breadcrumbs */}
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, x: -20 }}
           animate={{ opacity: 1, x: 0 }}
           className="flex items-center gap-2 text-sm text-slate-400 mb-8"
@@ -101,9 +120,9 @@ export const ProductDetails = ({ id, onNavigate }) => {
         </motion.div>
 
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-start">
-          
+
           {/* ─── LEFT: Images ──────────────────────── */}
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0, scale: 0.95 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 0.5 }}
@@ -111,14 +130,14 @@ export const ProductDetails = ({ id, onNavigate }) => {
           >
             <div className="w-full aspect-square rounded-2xl overflow-hidden bg-white shadow-lg shadow-indigo-100/50 border border-slate-100 group relative cursor-crosshair p-6 flex items-center justify-center">
               <AnimatePresence mode="wait">
-                <motion.img 
+                <motion.img
                   key={activeImage}
                   initial={{ opacity: 0, filter: 'blur(10px)' }}
                   animate={{ opacity: 1, filter: 'blur(0px)' }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.3 }}
-                  src={productImages[activeImage] || productImages[0]} 
-                  alt="Product" 
+                  src={productImages[activeImage] || productImages[0]}
+                  alt="Product"
                   className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-700"
                 />
               </AnimatePresence>
@@ -126,7 +145,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
             {/* Thumbnails */}
             <div className={`grid gap-3 ${productImages.length > 4 ? 'grid-cols-5' : productImages.length > 3 ? 'grid-cols-4' : 'grid-cols-3'}`} style={{ maxHeight: '200px', overflowY: productImages.length > 10 ? 'auto' : 'visible' }}>
               {productImages.map((img, idx) => (
-                <button 
+                <button
                   key={idx}
                   onClick={() => setActiveImage(idx)}
                   className={`aspect-square rounded-xl overflow-hidden border-2 transition-all duration-300 bg-slate-50/50 p-2 flex items-center justify-center ${activeImage === idx ? `border-[${COLORS.primary}] shadow-lg ring-4 ring-indigo-50` : 'border-transparent opacity-60 hover:opacity-100'}`}
@@ -138,7 +157,7 @@ export const ProductDetails = ({ id, onNavigate }) => {
           </motion.div>
 
           {/* ─── RIGHT: Details ────────────────────── */}
-          <motion.div 
+          <motion.div
             initial="hidden"
             animate="visible"
             variants={{
@@ -149,10 +168,10 @@ export const ProductDetails = ({ id, onNavigate }) => {
             <motion.h1 variants={fadeUp} className={`text-4xl md:text-5xl ${TEXT.dark} mb-4 tracking-tight`}>
               {activeProduct?.name}
             </motion.h1>
-            
+
             <motion.div variants={fadeUp} className="flex items-center gap-3 mb-8">
               <div className="flex text-amber-400">
-                {[1,2,3,4,5].map(s => <Star key={s} size={18} fill="currentColor" className={s <= Math.round(activeProduct?.rating || 0) ? 'text-amber-400 fill-amber-400' : 'text-slate-200 fill-slate-200'} />)}
+                {[1, 2, 3, 4, 5].map(s => <Star key={s} size={18} fill="currentColor" className={s <= Math.round(activeProduct?.rating || 0) ? 'text-amber-400 fill-amber-400' : 'text-slate-200 fill-slate-200'} />)}
               </div>
               <span className={TEXT.mid}>{activeProduct?.rating || 0} ({activeProduct?.reviews || 0} reviews)</span>
             </motion.div>
@@ -171,16 +190,15 @@ export const ProductDetails = ({ id, onNavigate }) => {
                 <h3 className={`${TEXT.dark} font-medium`}>Select Size</h3>
                 <button className={`text-[${COLORS.primary}] text-sm hover:underline`}>Size Guide</button>
               </div>
-               <div className="flex flex-wrap gap-2.5">
+              <div className="flex flex-wrap gap-2.5">
                 {productSizes?.map(sz => (
-                  <button 
+                  <button
                     key={sz}
                     onClick={() => setSelectedSize(sz)}
-                    className={`w-14 h-12 rounded-xl border flex items-center justify-center transition-all duration-300 ${
-                      selectedSize === sz 
-                        ? `bg-[${COLORS.primary}] border-[${COLORS.primary}] text-white shadow-lg shadow-indigo-200/50 scale-105` 
+                    className={`w-14 h-12 rounded-xl border flex items-center justify-center transition-all duration-300 ${selectedSize === sz
+                        ? `bg-[${COLORS.primary}] border-[${COLORS.primary}] text-white shadow-lg shadow-indigo-200/50 scale-105`
                         : 'bg-white border-slate-200 text-slate-600 hover:border-indigo-300 hover:bg-slate-50'
-                    }`}
+                      }`}
                   >
                     {sz}
                   </button>
@@ -193,14 +211,13 @@ export const ProductDetails = ({ id, onNavigate }) => {
               <h3 className={`${TEXT.dark} font-medium mb-3`}>Select Color <span className="text-slate-400 font-normal ml-1">({selectedColor})</span></h3>
               <div className="flex flex-wrap gap-3">
                 {productColors?.map(c => (
-                  <button 
+                  <button
                     key={c.name}
                     onClick={() => setSelectedColor(c.name)}
-                    className={`relative w-12 h-12 rounded-full border-2 transition-all duration-300 flex items-center justify-center ${
-                      selectedColor === c.name 
-                        ? `border-[${COLORS.primary}] scale-110 shadow-md` 
+                    className={`relative w-12 h-12 rounded-full border-2 transition-all duration-300 flex items-center justify-center ${selectedColor === c.name
+                        ? `border-[${COLORS.primary}] scale-110 shadow-md`
                         : 'border-transparent hover:scale-110 shadow-sm'
-                    }`}
+                      }`}
                     style={{ backgroundColor: c.hex === '#ffffff' ? '#F8fafc' : c.hex }}
                     title={c.name}
                   >
@@ -232,22 +249,22 @@ export const ProductDetails = ({ id, onNavigate }) => {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <label className="block text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1.5">Name on Back</label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     value={customName}
                     onChange={e => setCustomName(e.target.value)}
-                    placeholder="Enter Name" 
+                    placeholder="Enter Name"
                     className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-sm"
                   />
                 </div>
                 <div>
                   <label className="block text-[10px] uppercase tracking-wider font-bold text-slate-400 mb-1.5">Number</label>
-                  <input 
-                    type="text" 
+                  <input
+                    type="text"
                     maxLength={2}
                     value={customNumber}
                     onChange={e => setCustomNumber(e.target.value)}
-                    placeholder="00" 
+                    placeholder="00"
                     className="w-full px-4 py-3 bg-white border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-sm"
                   />
                 </div>
@@ -259,27 +276,26 @@ export const ProductDetails = ({ id, onNavigate }) => {
 
             {/* Action Buttons */}
             <motion.div variants={fadeUp} className="flex flex-col sm:flex-row items-center gap-4 mb-6">
-              <button 
+              <button
                 onClick={handleAddToCart}
                 className={`${BTN.primary} flex-1 w-full !py-4 rounded-xl shadow-xl shadow-indigo-200/50 flex items-center justify-center gap-2 text-[15px]`}
               >
                 <ShoppingCart size={20} />
                 Add to Cart
               </button>
-              <button 
+              <button
                 onClick={handleToggleWishlist}
-                className={`w-full sm:w-16 h-14 rounded-xl border flex items-center justify-center transition-all shadow-sm hover:shadow-md ${
-                  isWished 
-                    ? 'bg-red-50 border-red-200 text-red-500' 
+                className={`w-full sm:w-16 h-14 rounded-xl border flex items-center justify-center transition-all shadow-sm hover:shadow-md ${isWished
+                    ? 'bg-red-50 border-red-200 text-red-500'
                     : 'bg-white border-slate-200 text-slate-400 hover:text-red-500 hover:border-red-200'
-                }`}
+                  }`}
               >
                 <Heart size={22} className={isWished ? 'fill-red-500 text-red-500' : ''} />
               </button>
             </motion.div>
-            
-            <motion.button 
-              variants={fadeUp} 
+
+            <motion.button
+              variants={fadeUp}
               onClick={() => router.visit(`/builder?product_id=${dbProduct?.id || activeProduct?.id || ''}`)}
               className={`${BTN.outline} w-full !py-4 rounded-xl flex items-center justify-center gap-2 hover:border-indigo-200 transition-colors`}
             >
@@ -324,15 +340,15 @@ export const ProductDetails = ({ id, onNavigate }) => {
               <h2 className="text-3xl text-slate-800 mb-2 tracking-tight">You Might Also Like</h2>
               <p className="text-slate-500">Customers who viewed this item also viewed these</p>
             </div>
-            
+
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {relatedProducts.map((product, i) => (
-                <ProductCard 
-                  key={product.id} 
-                  product={product} 
-                  index={i} 
-                  view="grid" 
-                  onNavigate={onNavigate} 
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  index={i}
+                  view="grid"
+                  onNavigate={onNavigate}
                 />
               ))}
             </div>
@@ -342,4 +358,4 @@ export const ProductDetails = ({ id, onNavigate }) => {
       </div>
     </motion.div>
   )
-}
+})

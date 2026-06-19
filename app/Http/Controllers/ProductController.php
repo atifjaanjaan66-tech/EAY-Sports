@@ -27,7 +27,7 @@ class ProductController extends Controller
                   ->orWhere('description', 'like', "%{$search}%")
                   ->orWhere('sku', 'like', "%{$search}%");
             });
-        }1 =-0987as
+        }
 
         // 2. Category Filter
         if ($request->filled('category') && strtolower($request->input('category')) !== 'all') {

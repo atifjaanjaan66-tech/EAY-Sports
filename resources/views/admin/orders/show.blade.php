@@ -595,24 +595,24 @@
             </div>
 
             <!-- Customer & Payment details -->
-            <div class="card border-0 shadow-sm rounded-3 bg-white p-4 mb-4">
+            <div class="card border-0 shadow-sm rounded-3 bg-white p-4 mb-4" style="word-break: break-word;">
                 <h5 class="fw-bold border-bottom pb-3 mb-4 text-dark uppercase tracking-wide">Customer Details</h5>
                 <div class="space-y-2 small fw-semibold text-slate-500 mb-3">
-                    <div class="d-flex justify-content-between mb-2">
-                        <span>Name:</span>
-                        <strong class="text-dark">{{ $order->billing_name }}</strong>
+                    <div class="d-flex justify-content-between align-items-center mb-2 gap-3">
+                        <span class="flex-shrink-0">Name:</span>
+                        <strong class="text-dark text-end" style="word-break: break-word;">{{ $order->billing_name }}</strong>
                     </div>
-                    <div class="d-flex justify-content-between mb-2">
-                        <span>Email:</span>
-                        <strong class="text-dark">{{ $order->billing_email }}</strong>
+                    <div class="d-flex justify-content-between align-items-center mb-2 gap-3">
+                        <span class="flex-shrink-0">Email:</span>
+                        <strong class="text-dark text-end" style="word-break: break-all;">{{ $order->billing_email }}</strong>
                     </div>
-                    <div class="d-flex justify-content-between mb-2">
-                        <span>Phone:</span>
-                        <strong class="text-dark">{{ $order->phone }}</strong>
+                    <div class="d-flex justify-content-between align-items-center mb-2 gap-3">
+                        <span class="flex-shrink-0">Phone:</span>
+                        <strong class="text-dark text-end">{{ $order->phone }}</strong>
                     </div>
-                    <div class="d-flex justify-content-between mb-2">
-                        <span>Payment Method:</span>
-                        <strong class="text-dark">{{ $order->payment_method }}</strong>
+                    <div class="d-flex justify-content-between align-items-center mb-2 gap-3">
+                        <span class="flex-shrink-0">Payment Method:</span>
+                        <strong class="text-dark text-end">{{ $order->payment_method }}</strong>
                     </div>
                 </div>
             </div>

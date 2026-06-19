@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\DealerOrder;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
 
 class DealerOrderAdminController extends Controller
 {
@@ -56,6 +58,18 @@ class DealerOrderAdminController extends Controller
             'status' => $request->status,
             'admin_note' => $request->admin_note,
         ]);
+
+        $order->load('dealer');
+
+        // Notify dealer
+        try {
+            Mail::send('emails.dealer-order-status-changed-customer', ['order' => $order, 'dealer' => $order->dealer], function ($message) use ($order) {
+                $message->to($order->dealer->email)
+                        ->subject("Your Wholesale Order Status Updated: #B2B-" . $order->id . " (" . $order->status . ")");
+            });
+        } catch (\Exception $e) {
+            Log::error('Failed to send dealer order status update email: ' . $e->getMessage());
+        }
 
         return redirect()->back()->with('success', "Order successfully updated!");
     }
