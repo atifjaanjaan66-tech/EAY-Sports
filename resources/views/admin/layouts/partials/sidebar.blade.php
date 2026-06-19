@@ -1,7 +1,9 @@
 <div class="sidebar d-flex flex-column p-0" id="sidebar">
     <div class="sidebar-brand">
         <div class="sidebar-brand-content">
-            <div class="logo-icon">C</div>
+            <div class="logo-icon bg-transparent border-0" style="padding: 0; width: 30px; height: 30px; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0;">
+                <img src="/eay-logo.png" alt="Logo" style="object-fit: contain; width: 100%; height: 100%;" />
+            </div>
             <span>{{ config('app.name') }}</span>
         </div>
         <button class="btn text-white d-md-none p-0 bg-transparent border-0" id="sidebarClose">

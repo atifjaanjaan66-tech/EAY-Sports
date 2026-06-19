@@ -229,6 +229,14 @@ class AdminDashboardController extends Controller
             }
         }
 
+        // Read maintenance mode status
+        $settingsPath = storage_path('app/settings.json');
+        $maintenanceEnabled = false;
+        if (file_exists($settingsPath)) {
+            $settings = json_decode(file_get_contents($settingsPath), true);
+            $maintenanceEnabled = $settings['maintenance_mode'] ?? false;
+        }
+
         return view('admin.dashboard', compact(
             'totalSales',
             'salesChangePercentage',
@@ -243,8 +251,32 @@ class AdminDashboardController extends Controller
             'monthlyOrders',
             'categoriesLabels',
             'categoriesData',
-            'topProducts'
+            'topProducts',
+            'maintenanceEnabled'
         ));
+    }
+
+    public function toggleMaintenance(Request $request)
+    {
+        $settingsPath = storage_path('app/settings.json');
+        
+        $settings = [];
+        if (file_exists($settingsPath)) {
+            $settings = json_decode(file_get_contents($settingsPath), true);
+        }
+        
+        $currentMode = $settings['maintenance_mode'] ?? false;
+        $settings['maintenance_mode'] = !$currentMode;
+        
+        if (!file_exists(dirname($settingsPath))) {
+            mkdir(dirname($settingsPath), 0755, true);
+        }
+        
+        file_put_contents($settingsPath, json_encode($settings, JSON_PRETTY_PRINT));
+        
+        $statusMsg = $settings['maintenance_mode'] ? 'enabled' : 'disabled';
+        
+        return redirect()->back()->with('success', "Maintenance Mode successfully {$statusMsg}!");
     }
 
     private function getStatusClass($status)

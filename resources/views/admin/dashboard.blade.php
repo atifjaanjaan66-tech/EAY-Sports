@@ -5,6 +5,36 @@
 @section('header', 'Dashboard Overview')
 
 @section('content')
+    <!-- Maintenance Mode Status Card -->
+    <div class="card border-0 shadow-sm rounded-3 bg-white p-4 mb-4">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-3">
+            <div class="d-flex align-items-center gap-3">
+                <div class="rounded-circle p-3 d-flex align-items-center justify-content-center {{ $maintenanceEnabled ? 'bg-danger-subtle text-danger' : 'bg-success-subtle text-success' }}" style="width: 54px; height: 54px; flex-shrink: 0;">
+                    <i class="bi {{ $maintenanceEnabled ? 'bi-shield-fill-exclamation fs-3' : 'bi-shield-fill-check fs-3' }}"></i>
+                </div>
+                <div>
+                    <h5 class="fw-bold mb-1 text-dark">Storefront Maintenance Mode</h5>
+                    <p class="text-muted mb-0 small">
+                        @if($maintenanceEnabled)
+                            <span class="badge bg-danger text-white rounded-pill px-2.5 py-1">Active</span> Storefront is offline and showing downtime screen. Admins can still access dashboard.
+                        @else
+                            <span class="badge bg-success text-white rounded-pill px-2.5 py-1">Inactive</span> Storefront is fully online and accessible to visitors.
+                        @endif
+                    </p>
+                </div>
+            </div>
+            <div>
+                <form action="{{ route('admin.toggleMaintenance') }}" method="POST" class="m-0">
+                    @csrf
+                    <button type="submit" class="btn {{ $maintenanceEnabled ? 'btn-success' : 'btn-danger' }} px-4 py-2.5 fw-bold rounded-3 shadow-sm d-flex align-items-center gap-2">
+                        <i class="bi {{ $maintenanceEnabled ? 'bi-power' : 'bi-exclamation-triangle' }}"></i>
+                        {{ $maintenanceEnabled ? 'Go Live / Enable Storefront' : 'Put Storefront Offline' }}
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- eCommerce Stats Row -->
     <div class="row g-4 mb-4">
         <div class="col-md-3">

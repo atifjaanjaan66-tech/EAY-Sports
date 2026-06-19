@@ -29,6 +29,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
     Route::middleware(RedirectAdminIfNotAuthenticated::class)->group(function () {
 
         Route::get('/', [AdminDashboardController::class, 'index'])->name('dashboard');
+        Route::post('/toggle-maintenance', [AdminDashboardController::class, 'toggleMaintenance'])->name('toggleMaintenance');
         Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
 
         // Profile & Password

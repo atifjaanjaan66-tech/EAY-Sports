@@ -148,7 +148,7 @@ export const ProductDetails = memo(({ id, onNavigate }) => {
                 <button
                   key={idx}
                   onClick={() => setActiveImage(idx)}
-                  className={`aspect-square rounded-xl overflow-hidden border-2 transition-all duration-300 bg-slate-50/50 p-2 flex items-center justify-center ${activeImage === idx ? `border-[${COLORS.primary}] shadow-lg ring-4 ring-indigo-50` : 'border-transparent opacity-60 hover:opacity-100'}`}
+                  className={`aspect-square rounded-xl overflow-hidden border-2 transition-all duration-300 bg-slate-50/50 p-2 flex items-center justify-center ${activeImage === idx ? 'border-indigo-600 shadow-lg ring-4 ring-indigo-50' : 'border-transparent opacity-60 hover:opacity-100'}`}
                 >
                   <img src={img} alt={`Thumbnail ${idx}`} className="w-full h-full object-contain" />
                 </button>
@@ -177,7 +177,7 @@ export const ProductDetails = memo(({ id, onNavigate }) => {
             </motion.div>
 
             {/* Price */}
-            <motion.div variants={fadeUp} className={`text-4xl text-[${COLORS.primary}] mb-6 tracking-tight`}>${activeProduct?.price || 0}</motion.div>
+            <motion.div variants={fadeUp} className="text-4xl text-indigo-600 mb-6 tracking-tight">${activeProduct?.price || 0}</motion.div>
 
             {/* Description */}
             <motion.p variants={fadeUp} className={`${TEXT.mid} leading-relaxed mb-8 text-lg`}>
@@ -188,7 +188,7 @@ export const ProductDetails = memo(({ id, onNavigate }) => {
             <motion.div variants={fadeUp} className="mb-8">
               <div className="flex items-center justify-between mb-3">
                 <h3 className={`${TEXT.dark} font-medium`}>Select Size</h3>
-                <button className={`text-[${COLORS.primary}] text-sm hover:underline`}>Size Guide</button>
+                <button className="text-indigo-600 text-sm hover:underline">Size Guide</button>
               </div>
               <div className="flex flex-wrap gap-2.5">
                 {productSizes?.map(sz => (
@@ -196,7 +196,7 @@ export const ProductDetails = memo(({ id, onNavigate }) => {
                     key={sz}
                     onClick={() => setSelectedSize(sz)}
                     className={`w-14 h-12 rounded-xl border flex items-center justify-center transition-all duration-300 ${selectedSize === sz
-                        ? `bg-[${COLORS.primary}] border-[${COLORS.primary}] text-white shadow-lg shadow-indigo-200/50 scale-105`
+                        ? 'bg-indigo-600 border-indigo-600 text-white shadow-lg shadow-indigo-200/50 scale-105'
                         : 'bg-white border-slate-200 text-slate-600 hover:border-indigo-300 hover:bg-slate-50'
                       }`}
                   >
@@ -215,7 +215,7 @@ export const ProductDetails = memo(({ id, onNavigate }) => {
                     key={c.name}
                     onClick={() => setSelectedColor(c.name)}
                     className={`relative w-12 h-12 rounded-full border-2 transition-all duration-300 flex items-center justify-center ${selectedColor === c.name
-                        ? `border-[${COLORS.primary}] scale-110 shadow-md`
+                        ? 'border-indigo-600 scale-110 shadow-md'
                         : 'border-transparent hover:scale-110 shadow-sm'
                       }`}
                     style={{ backgroundColor: c.hex === '#ffffff' ? '#F8fafc' : c.hex }}
@@ -243,7 +243,7 @@ export const ProductDetails = memo(({ id, onNavigate }) => {
             {/* Personalization Section */}
             <motion.div variants={fadeUp} className="mb-10 p-6 bg-slate-50 rounded-2xl border border-slate-100">
               <div className="flex items-center gap-2 mb-4">
-                <ShieldCheck size={18} className={`text-[${COLORS.primary}]`} />
+                <ShieldCheck size={18} className="text-indigo-600" />
                 <h3 className={`${TEXT.dark} font-semibold`}>Personalize Your Jersey</h3>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -310,7 +310,7 @@ export const ProductDetails = memo(({ id, onNavigate }) => {
                 { icon: ShieldCheck, title: 'Quality Guarantee', desc: 'Premium materials' },
               ].map((info, i) => (
                 <div key={i} className="bg-white border border-slate-100 rounded-xl p-4 text-center shadow-sm">
-                  <info.icon size={24} className={`mx-auto mb-2 text-[${COLORS.primary}]`} />
+                  <info.icon size={24} className="mx-auto mb-2 text-indigo-600" />
                   <h4 className={`${TEXT.dark} text-sm font-medium mb-1`}>{info.title}</h4>
                   <p className="text-[11px] text-slate-400">{info.desc}</p>
                 </div>
@@ -323,7 +323,7 @@ export const ProductDetails = memo(({ id, onNavigate }) => {
               <ul className="grid grid-cols-1 sm:grid-cols-2 gap-y-4 gap-x-6">
                 {(activeProduct?.features || []).map((feature, i) => (
                   <li key={i} className="flex items-start gap-3">
-                    <div className={`w-1.5 h-1.5 rounded-full bg-[${COLORS.primary}] mt-2 flex-shrink-0 shadow-sm`} />
+                    <div className="w-1.5 h-1.5 rounded-full bg-indigo-600 mt-2 flex-shrink-0 shadow-sm" />
                     <span className="text-slate-600 leading-relaxed">{feature}</span>
                   </li>
                 ))}

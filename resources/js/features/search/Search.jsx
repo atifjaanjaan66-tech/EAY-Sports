@@ -79,8 +79,8 @@ export const Search = ({ isOpen, onClose }) => {
           >
             {/* Search Bar */}
             <div className="max-w-3xl mx-auto px-4 sm:px-6 py-4 sm:py-6">
-              <div className="flex items-center gap-2 sm:gap-4 bg-gray-50 border-2 border-gray-100 focus-within:border-[#4F46E5] focus-within:bg-white rounded-lg px-3 sm:px-5 py-2.5 sm:py-4 transition-all shadow-sm">
-                <SearchIcon size={20} className="text-[#4F46E5] flex-shrink-0" />
+              <div className="flex items-center gap-2 sm:gap-4 bg-gray-50 border-2 border-gray-100 focus-within:border-indigo-600 focus-within:bg-white rounded-lg px-3 sm:px-5 py-2.5 sm:py-4 transition-all shadow-sm">
+                <SearchIcon size={20} className="text-indigo-600 flex-shrink-0" />
                 <input
                   ref={inputRef}
                   type="text"
@@ -169,8 +169,8 @@ export const Search = ({ isOpen, onClose }) => {
                                 </div>
                               </div>
                               <div className="flex items-center gap-3">
-                                <span className="font-black text-[#4F46E5] text-base">${product.price}</span>
-                                <ArrowRight size={16} className="text-gray-300 group-hover:text-[#4F46E5] transition-colors" />
+                                <span className="font-black text-indigo-600 text-base">${product.price}</span>
+                                <ArrowRight size={16} className="text-gray-300 group-hover:text-indigo-600 transition-colors" />
                               </div>
                             </motion.div>
                           ))}
@@ -182,7 +182,7 @@ export const Search = ({ isOpen, onClose }) => {
                                 router.visit(`/products?search=${encodeURIComponent(query)}`)
                                 onClose()
                               }}
-                              className="px-6 py-3 rounded-full bg-[#4F46E5] text-white hover:bg-indigo-700 transition-all font-bold text-sm flex items-center gap-2 shadow-md hover:shadow-lg active:scale-95 duration-200"
+                              className="px-6 py-3 rounded-full bg-indigo-600 text-white hover:bg-indigo-700 transition-all font-bold text-sm flex items-center gap-2 shadow-md hover:shadow-lg active:scale-95 duration-200"
                             >
                               <span>View All {total} Matches</span>
                               <ArrowRight size={16} className="text-white" />
@@ -212,7 +212,7 @@ export const Search = ({ isOpen, onClose }) => {
                     {/* Trending */}
                     <div>
                       <div className="flex items-center gap-2 mb-4">
-                        <TrendingUp size={16} className="text-[#4F46E5]" />
+                        <TrendingUp size={16} className="text-indigo-600" />
                         <span className="text-xs font-bold text-slate-400 uppercase tracking-widest">Trending</span>
                       </div>
                       <div className="flex flex-wrap gap-2">
@@ -220,7 +220,7 @@ export const Search = ({ isOpen, onClose }) => {
                           <button
                             key={term}
                             onClick={() => handleChip(term)}
-                            className="px-4 py-2 rounded-full bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-100 text-sm font-semibold text-indigo-600 hover:from-[#4F46E5] hover:to-[#7C3AED] hover:text-white hover:border-transparent transition-all"
+                            className="px-4 py-2 rounded-full bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-100 text-sm font-semibold text-indigo-600 hover:from-indigo-600 hover:to-indigo-500 hover:text-white hover:border-transparent transition-all"
                           >
                             {term}
                           </button>
@@ -239,7 +239,7 @@ export const Search = ({ isOpen, onClose }) => {
                           <button
                             key={term}
                             onClick={() => handleChip(term)}
-                            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-gray-50 hover:text-[#4F46E5] transition-colors text-left group"
+                            className="flex items-center gap-3 w-full px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-600 hover:bg-gray-50 hover:text-indigo-600 transition-colors text-left group"
                           >
                             <Clock size={14} className="text-slate-300 group-hover:text-indigo-400 transition-colors" />
                             {term}

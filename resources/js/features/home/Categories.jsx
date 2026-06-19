@@ -131,7 +131,7 @@ export const Categories = ({ homeCategories }) => {
                 key={pageNum}
                 onClick={() => handlePageChange(pageNum)}
                 className={`w-10 h-10 rounded-full font-medium transition-all flex items-center justify-center text-sm ${currentPage === pageNum
-                    ? 'bg-[#4F46E5] text-white shadow-md shadow-indigo-100'
+                    ? 'bg-indigo-600 text-white shadow-md shadow-indigo-100'
                     : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 active:scale-95 shadow-sm'
                   }`}
               >

@@ -97,7 +97,7 @@ export default function Dashboard({ stats = {}, recentOrders = [], dealerName = 
                       <td className="px-6 py-4 text-right">
                         <Link 
                           href={`/dealer/orders/${order.id}`}
-                          className="inline-flex items-center gap-1 text-xs font-bold text-[#4F46E5] hover:text-[#4338CA] hover:underline"
+                          className="inline-flex items-center gap-1 text-xs font-bold text-indigo-600 hover:text-indigo-700 hover:underline"
                         >
                           View Breakdown <FaChevronRight size={8} />
                         </Link>

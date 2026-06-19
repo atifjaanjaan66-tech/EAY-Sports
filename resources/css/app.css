@@ -9,16 +9,37 @@
 @theme {
     --font-sans: 'Poppins', 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
+
+    --color-indigo-50: #f4f4f5;
+    --color-indigo-100: #e4e4e7;
+    --color-indigo-200: #d4d4d8;
+    --color-indigo-300: #a1a1aa;
+    --color-indigo-400: #71717a;
+    --color-indigo-500: #52525b;
+    --color-indigo-600: #27272a;
+    --color-indigo-700: #18181b;
+    --color-indigo-800: #0f0f11;
+    --color-indigo-900: #09090b;
+    --color-indigo-950: #020203;
+
+    --color-purple-900: #09090b;
+    --color-purple-800: #18181b;
+    --color-purple-600: #27272a;
 }
 
 :root {
   font-family: 'Poppins', sans-serif;
+  --color-primary: #27272a;
+  --color-primary-dark: #18181b;
+  --color-primary-light: #f4f4f5;
+  --color-secondary: #52525b;
+  --color-accent: #a1a1aa;
 }
 
 /* Global Custom Scrollbar */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #818CF8 transparent;
+  scrollbar-color: #a1a1aa transparent;
 }
 *::-webkit-scrollbar {
   width: 4px;
@@ -28,11 +49,11 @@
   background: transparent;
 }
 *::-webkit-scrollbar-thumb {
-  background: #818CF8;
+  background: #a1a1aa;
   border-radius: 10px;
 }
 *::-webkit-scrollbar-thumb:hover {
-  background: #4F46E5;
+  background: #27272a;
 }
 
 .acc-body {

@@ -52,8 +52,8 @@ export const Footer = () => {
           {/* Brand & Contact */}
           <div className="lg:col-span-5">
             <div className="flex items-center gap-3 mb-6">
-              <div className={`w-12 h-12 rounded-xl bg-[${COLORS.primary}] flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-indigo-200`}>
-                ES
+              <div className="w-12 h-12 rounded-xl bg-transparent flex items-center justify-center overflow-hidden">
+                <img src="/eay-logo.png" alt="Logo" className="w-full h-full object-contain" />
               </div>
               <h2 className={`text-3xl font-bold tracking-tight text-slate-800`}>EAY SPORTS</h2>
             </div>
@@ -62,9 +62,9 @@ export const Footer = () => {
             </p>
             <div className="space-y-4">
               {[
-                { icon: <Mail size={20} />,   bg: 'bg-[#6366F1] shadow-indigo-100',  text: 'info@eaysports.com' },
-                { icon: <Phone size={20} />,  bg: 'bg-[#10B981] shadow-emerald-100', text: '+1 (555) 123-4567' },
-                { icon: <MapPin size={20} />, bg: 'bg-[#F97316] shadow-orange-100',  text: '123 Sports Avenue, NY 10001' },
+                { icon: <Mail size={20} />,   bg: 'bg-indigo-700 shadow-zinc-200/50',  text: 'info@eaysports.com' },
+                { icon: <Phone size={20} />,  bg: 'bg-indigo-600 shadow-zinc-200/50', text: '+1 (555) 123-4567' },
+                { icon: <MapPin size={20} />, bg: 'bg-indigo-500 shadow-zinc-200/50',  text: '123 Sports Avenue, NY 10001' },
               ].map((item, i) => (
                 <div key={i} className="flex items-center gap-4">
                   <div className={`w-12 h-12 rounded-full ${item.bg} flex items-center justify-center text-white shadow-lg`}>
@@ -140,12 +140,12 @@ export const Footer = () => {
           <div className="flex items-center gap-4">
             {/* Social Icons — slightly smaller on mobile */}
             {[
-              { icon: <FaFacebookF />, bg: 'bg-[#0EA5E9]' },
-              { icon: <FaTwitter />,   bg: 'bg-[#D946EF]' },
-              { icon: <FaInstagram />, bg: 'bg-[#F97316]' },
-              { icon: <FaLinkedinIn />,bg: 'bg-[#10B981]' },
+              { icon: <FaFacebookF />, bg: 'bg-indigo-700' },
+              { icon: <FaTwitter />,   bg: 'bg-indigo-600' },
+              { icon: <FaInstagram />, bg: 'bg-indigo-500' },
+              { icon: <FaLinkedinIn />,bg: 'bg-indigo-400' },
             ].map((s, i) => (
-              <button key={i} className={`w-9 h-9 sm:w-11 sm:h-11 rounded-lg ${s.bg} text-white flex items-center justify-center hover:scale-110 transition-transform shadow-lg [&>svg]:w-4 sm:[&>svg]:w-[18px]`}>
+              <button key={i} className={`w-9 h-9 sm:w-11 sm:h-11 rounded-lg ${s.bg} text-white flex items-center justify-center hover:scale-110 hover:bg-indigo-500 transition-all shadow-lg [&>svg]:w-4 sm:[&>svg]:w-[18px]`}>
                 {s.icon}
               </button>
             ))}

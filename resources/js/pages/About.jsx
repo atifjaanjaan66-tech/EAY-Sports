@@ -10,7 +10,7 @@ const fadeUp = (delay = 0) => ({
 })
 
 const team = [
-  { name: 'Ahmad Raza', role: 'CEO & Founder', initials: 'AR', gradient: 'from-[#4F46E5] to-[#7C3AED]' },
+  { name: 'Ahmad Raza', role: 'CEO & Founder', initials: 'AR', gradient: 'from-indigo-600 to-indigo-500' },
   { name: 'Sara Khan', role: 'Head of Design', initials: 'SK', gradient: 'from-[#7C3AED] to-[#DB2777]' },
   { name: 'Usman Ali', role: 'Lead Engineer', initials: 'UA', gradient: 'from-[#0EA5E9] to-[#4F46E5]' },
   { name: 'Fatima Noor', role: 'Operations Manager', initials: 'FN', gradient: 'from-[#DB2777] to-[#F59E0B]' },
@@ -35,7 +35,7 @@ export const About = () => {
     <div className="pt-20 bg-white min-h-screen">
 
       {/* Hero Banner */}
-      <section className="relative bg-[#4F46E5] py-24 overflow-hidden">
+      <section className="relative bg-indigo-600 py-24 overflow-hidden">
         <div className="absolute inset-0 opacity-10">
           <div className="absolute top-10 left-20 w-64 h-64 rounded-full bg-white blur-3xl" />
           <div className="absolute bottom-0 right-10 w-96 h-96 rounded-full bg-purple-400 blur-3xl" />
@@ -71,7 +71,7 @@ export const About = () => {
       <section className={`py-24 ${SPACING.container} max-w-6xl`}>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-16 items-center">
           <motion.div {...fadeUp()}>
-            <span className="text-xs text-[#4F46E5] uppercase tracking-widest mb-3 block">Our Mission</span>
+            <span className="text-xs text-indigo-600 uppercase tracking-widest mb-3 block">Our Mission</span>
             <h2 className="text-[32px] md:text-[42px] text-slate-700 leading-tight mb-6">
               Empowering Teams with the Gear They Deserve
             </h2>
@@ -84,9 +84,9 @@ export const About = () => {
           </motion.div>
           <motion.div {...fadeUp(0.2)} className="grid grid-cols-2 gap-4">
             {values.map(({ icon: Icon, title, desc }) => (
-              <div key={title} className="bg-slate-50 rounded-2xl p-5 border border-slate-100 hover:border-[#4F46E5]/20 hover:shadow-md transition-all">
-                <div className="w-10 h-10 bg-[#4F46E5]/10 rounded-xl flex items-center justify-center mb-3">
-                  <Icon size={20} className="text-[#4F46E5]" />
+              <div key={title} className="bg-slate-50 rounded-2xl p-5 border border-slate-100 hover:border-indigo-600/20 hover:shadow-md transition-all">
+                <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center mb-3">
+                  <Icon size={20} className="text-indigo-600" />
                 </div>
                 <h3 className="text-slate-700 text-sm mb-1">{title}</h3>
                 <p className="text-slate-500 text-xs leading-relaxed">{desc}</p>
@@ -100,7 +100,7 @@ export const About = () => {
       <section className="py-20 bg-slate-50">
         <div className={`${SPACING.container} max-w-5xl`}>
           <motion.div {...fadeUp()} className="text-center mb-14">
-            <span className="text-xs text-[#4F46E5] uppercase tracking-widest mb-3 block">The People Behind EAY</span>
+            <span className="text-xs text-indigo-600 uppercase tracking-widest mb-3 block">The People Behind EAY</span>
             <h2 className="text-[32px] md:text-[42px] text-slate-700">Meet Our Team</h2>
           </motion.div>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
@@ -120,10 +120,10 @@ export const About = () => {
       {/* CTA */}
       <section className="py-20 px-4 text-center">
         <motion.div {...fadeUp()} className="max-w-2xl mx-auto">
-          <Globe size={40} className="text-[#4F46E5] mx-auto mb-5" />
+          <Globe size={40} className="text-indigo-600 mx-auto mb-5" />
           <h2 className="text-[30px] md:text-[40px] text-slate-700 mb-4">Ready to gear up your team?</h2>
           <p className="text-slate-500 mb-8">Join thousands of teams worldwide who trust EAY Sports for their custom sportswear.</p>
-          <button className="inline-flex items-center gap-2 bg-[#4F46E5] text-white px-8 py-4 rounded-full text-lg hover:bg-[#4338CA] hover:scale-105 transition-all shadow-xl shadow-blue-200">
+          <button className="inline-flex items-center gap-2 bg-indigo-600 text-white px-8 py-4 rounded-full text-lg hover:bg-indigo-700 hover:scale-105 transition-all shadow-xl shadow-zinc-200">
             Start Designing <ChevronRight size={20} />
           </button>
         </motion.div>

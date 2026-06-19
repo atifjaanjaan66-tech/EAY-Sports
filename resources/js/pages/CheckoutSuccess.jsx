@@ -82,16 +82,16 @@ export default function CheckoutSuccess({ order }) {
         <div className="bg-white rounded-3xl border border-slate-100 shadow-xl shadow-slate-100/40 overflow-hidden print-card">
           
           {/* Receipt Header Banner */}
-          <div className="bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] px-8 py-8 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 print:from-white print:to-white print:text-black print:border-b print:border-slate-200 print:px-0 print:py-4">
+          <div className="bg-gradient-to-r from-indigo-600 to-indigo-500 px-8 py-8 text-white flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 print:from-white print:to-white print:text-black print:border-b print:border-slate-200 print:px-0 print:py-4">
             <div>
-              <div className="text-xs uppercase tracking-widest font-black text-indigo-200 print:text-slate-500">Invoice / Receipt</div>
+              <div className="text-xs uppercase tracking-widest font-black text-zinc-200 print:text-slate-500">Invoice / Receipt</div>
               <h2 className="text-2xl font-black mt-1 tracking-tight">EAY SPORTS</h2>
-              <p className="text-[11px] text-indigo-100/80 mt-1 print:text-slate-400">Premium Custom Sports Apparel</p>
+              <p className="text-[11px] text-zinc-100/80 mt-1 print:text-slate-400">Premium Custom Sports Apparel</p>
             </div>
             <div className="sm:text-right">
-              <div className="text-xs text-indigo-200 uppercase tracking-wider font-semibold print:text-slate-500">Order ID</div>
+              <div className="text-xs text-zinc-200 uppercase tracking-wider font-semibold print:text-slate-500">Order ID</div>
               <div className="text-xl font-bold font-mono tracking-tight mt-0.5">{order.order_id}</div>
-              <div className="text-[11px] text-indigo-100/80 mt-1 flex items-center gap-1 sm:justify-end print:text-slate-400">
+              <div className="text-[11px] text-zinc-100/80 mt-1 flex items-center gap-1 sm:justify-end print:text-slate-400">
                 <Calendar size={11} />
                 <span>{order.date}</span>
               </div>
@@ -241,7 +241,7 @@ export default function CheckoutSuccess({ order }) {
 
                 <div className="flex justify-between text-slate-800 pt-3 border-t border-slate-100">
                   <span className="font-black text-sm">Grand Total</span>
-                  <span className="text-[#4F46E5] font-black text-xl print:text-black">${order.total.toFixed(2)}</span>
+                  <span className="text-indigo-600 font-black text-xl print:text-black">${order.total.toFixed(2)}</span>
                 </div>
 
               </div>

@@ -37,8 +37,8 @@ export default function DealerLayout({ children }) {
       <aside className="w-64 bg-slate-900 text-slate-300 flex flex-col border-r border-slate-800 shrink-0">
         {/* Brand Header */}
         <div className="h-16 px-6 bg-slate-950 flex items-center gap-3 border-b border-slate-800">
-          <div className="w-8 h-8 rounded-lg bg-indigo-600 flex items-center justify-center text-white font-bold text-base shadow-lg shadow-indigo-500/20">
-            ES
+          <div className="w-8 h-8 rounded-lg bg-transparent flex items-center justify-center overflow-hidden shrink-0">
+            <img src="/eay-logo.png" alt="Logo" className="w-full h-full object-contain" />
           </div>
           <div>
             <h2 className="text-sm font-bold tracking-wider text-white uppercase">Eay Sports</h2>

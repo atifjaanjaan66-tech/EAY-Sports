@@ -181,7 +181,7 @@ export default function Checkout() {
         <div className="flex items-center justify-between mb-10">
           <button 
             onClick={() => router.visit('/products')} 
-            className="flex items-center gap-2 text-slate-500 hover:text-[#4F46E5] font-medium transition-colors"
+            className="flex items-center gap-2 text-slate-500 hover:text-indigo-600 font-medium transition-colors"
           >
             <ArrowLeft size={16} />
             <span>Back to Products</span>
@@ -196,7 +196,7 @@ export default function Checkout() {
             <form onSubmit={handleSubmit} className="bg-white rounded-2xl border border-slate-100 p-6 md:p-8 shadow-xl shadow-slate-100/40 space-y-6">
               
               <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-[#4F46E5]">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
                   <MapPin size={20} />
                 </div>
                 <div>
@@ -340,7 +340,7 @@ export default function Checkout() {
                 <button
                   type="submit"
                   disabled={isCheckingOut}
-                  className={`${BTN.primary} w-full !py-4 rounded-xl text-base font-semibold shadow-xl shadow-indigo-200/50 transition-all duration-300 flex items-center justify-center gap-2`}
+                  className={`${BTN.primary} w-full !py-4 rounded-xl text-base font-semibold shadow-xl shadow-zinc-200/50 transition-all duration-300 flex items-center justify-center gap-2`}
                 >
                   {isCheckingOut ? 'Placing Order...' : `Place Order ($${total.toFixed(2)})`}
                 </button>
@@ -375,7 +375,7 @@ export default function Checkout() {
 
             <div className="bg-white rounded-2xl border border-slate-100 p-6 shadow-xl shadow-slate-100/40 space-y-6">
               <div className="flex items-center gap-3 pb-4 border-b border-slate-100">
-                <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-[#4F46E5]">
+                <div className="w-10 h-10 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600">
                   <ShoppingBag size={20} />
                 </div>
                 <h2 className="text-lg text-slate-700 font-semibold leading-none">Order Summary</h2>
@@ -434,7 +434,7 @@ export default function Checkout() {
                     <button 
                       type="submit" 
                       disabled={isApplying || !couponCode.trim()} 
-                      className="bg-[#4F46E5] text-white text-xs font-bold px-4 py-3.5 rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-50"
+                      className="bg-indigo-600 text-white text-xs font-bold px-4 py-3.5 rounded-xl hover:bg-indigo-700 transition-colors disabled:opacity-50"
                     >
                       {isApplying ? 'Applying...' : 'Apply'}
                     </button>
@@ -473,7 +473,7 @@ export default function Checkout() {
                 </div>
                 <div className="flex justify-between text-slate-800 pt-3 border-t border-slate-100">
                   <span className="font-bold text-sm">Total Amount</span>
-                  <span className="text-[#4F46E5] font-black text-lg">${total.toFixed(2)}</span>
+                  <span className="text-indigo-600 font-black text-lg">${total.toFixed(2)}</span>
                 </div>
               </div>
 

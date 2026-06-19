@@ -83,7 +83,7 @@ export const Auth = () => {
             
             <motion.h2 variants={fadeUp} className={`text-4xl lg:text-5xl ${TEXT.dark} mb-6 leading-tight tracking-tight`}>
               Customize your <br/>
-              <span className={`text-[${COLORS.primary}]`}>
+              <span className="text-indigo-600">
                 dream gear.
               </span>
             </motion.h2>
@@ -99,7 +99,7 @@ export const Auth = () => {
                 { icon: Award, title: 'Satisfaction Guaranteed', desc: '100% money-back if you aren\'t thrilled' },
               ].map((feature, i) => (
                 <div key={i} className="flex items-center gap-5 p-4 rounded-2xl bg-white border border-slate-100 shadow-sm hover:shadow-md transition-shadow">
-                  <div className={`w-12 h-12 rounded-xl bg-indigo-50 flex items-center justify-center text-[${COLORS.primary}] flex-shrink-0`}>
+                  <div className="w-12 h-12 rounded-xl bg-indigo-50 flex items-center justify-center text-indigo-600 flex-shrink-0">
                     <feature.icon size={22} />
                   </div>
                   <div>
@@ -145,14 +145,14 @@ export const Auth = () => {
                 >
                   <label className={`block text-xs uppercase tracking-wider font-medium mb-2 ${TEXT.mid}`}>Full Name</label>
                   <div className="relative group">
-                    <User className={`absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[${COLORS.primary}] transition-colors`} size={20} />
+                    <User className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={20} />
                     <input 
                       type="text" 
                       required={mode === 'signup'}
                       value={name}
                       onChange={e => setName(e.target.value)}
                       placeholder="e.g. John Doe" 
-                      className={`w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[${COLORS.primary}] transition-all ${TEXT.dark} shadow-sm`}
+                      className={`w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all ${TEXT.dark} shadow-sm`}
                     />
                   </div>
                 </motion.div>
@@ -162,14 +162,14 @@ export const Auth = () => {
             <div>
               <label className={`block text-xs uppercase tracking-wider font-medium mb-2 ${TEXT.mid}`}>Email Address</label>
               <div className="relative group">
-                <Mail className={`absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[${COLORS.primary}] transition-colors`} size={20} />
+                <Mail className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={20} />
                 <input 
                   type="email" 
                   required
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   placeholder="you@example.com" 
-                  className={`w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[${COLORS.primary}] transition-all ${TEXT.dark} shadow-sm`}
+                  className={`w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all ${TEXT.dark} shadow-sm`}
                 />
               </div>
             </div>
@@ -178,20 +178,20 @@ export const Auth = () => {
               <div className="flex items-center justify-between mb-2">
                 <label className={`block text-xs uppercase tracking-wider font-medium ${TEXT.mid}`}>Password</label>
                 {mode === 'login' && (
-                  <button type="button" className={`text-sm text-[${COLORS.primary}] hover:underline`}>
+                  <button type="button" className="text-sm text-indigo-600 hover:underline">
                     Forgot password?
                   </button>
                 )}
               </div>
               <div className="relative group">
-                <Lock className={`absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-[${COLORS.primary}] transition-colors`} size={20} />
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 group-focus-within:text-indigo-600 transition-colors" size={20} />
                 <input 
                   type="password" 
                   required
                   value={password}
                   onChange={e => setPassword(e.target.value)}
                   placeholder="••••••••" 
-                  className={`w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[${COLORS.primary}] transition-all ${TEXT.dark} shadow-sm`}
+                  className={`w-full pl-12 pr-4 py-3.5 bg-white border border-slate-200 rounded-xl focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 transition-all ${TEXT.dark} shadow-sm`}
                 />
               </div>
             </div>
@@ -225,7 +225,7 @@ export const Auth = () => {
                 setPassword('')
                 setName('')
               }}
-              className={`text-[${COLORS.primary}] hover:underline ml-1 font-medium`}
+              className="text-indigo-600 hover:underline ml-1 font-medium"
             >
               {mode === 'login' ? 'Sign up for free' : 'Sign in instead'}
             </button>

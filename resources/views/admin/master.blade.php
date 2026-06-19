@@ -158,6 +158,43 @@
         .vscomp-wrapper.focused .vscomp-toggle-button, .vscomp-wrapper:focus .vscomp-toggle-button {
             box-shadow: none !important;
         }
+
+        /* Metallic Zinc-Gray Theme Overrides */
+        :root {
+            --bs-primary: #27272a;
+            --bs-primary-rgb: 39, 39, 42;
+            --bs-link-color: #27272a;
+            --bs-link-hover-color: #18181b;
+        }
+        .btn-primary {
+            --bs-btn-bg: #27272a;
+            --bs-btn-border-color: #27272a;
+            --bs-btn-hover-bg: #18181b;
+            --bs-btn-hover-border-color: #18181b;
+            --bs-btn-active-bg: #18181b;
+            --bs-btn-active-border-color: #18181b;
+        }
+        .text-primary, .text-indigo, .text-indigo-600 {
+            color: #27272a !important;
+        }
+        .text-indigo-700 {
+            color: #18181b !important;
+        }
+        .bg-primary {
+            background-color: #27272a !important;
+        }
+        .border-indigo-100 {
+            border-color: #e4e4e7 !important;
+        }
+        .sidebar-brand .logo-icon {
+            background-color: #27272a !important;
+        }
+        .nav-link:hover, .nav-link.active {
+            border-left-color: #27272a !important;
+        }
+        .nav-link.active {
+            background-color: #27272a !important;
+        }
     </style>
     @yield('styles')
     @stack('styles')

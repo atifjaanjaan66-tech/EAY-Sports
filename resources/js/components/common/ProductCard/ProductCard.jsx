@@ -56,7 +56,7 @@ export const ProductCard = memo(({ product, index = 0, view = 'grid', onNavigate
             }`}>{product.badge}</span>
           )}
           {product.customizable && (
-            <span className="px-2.5 py-1 rounded-md text-[10px] font-black text-white bg-[#4F46E5] shadow-lg">Customizable</span>
+            <span className="px-2.5 py-1 rounded-md text-[10px] font-black text-white bg-indigo-600 shadow-lg">Customizable</span>
           )} */}
         </div>
         {/* Wishlist */}
@@ -80,8 +80,8 @@ export const ProductCard = memo(({ product, index = 0, view = 'grid', onNavigate
           })}
         </div>
         <div className="flex items-center justify-between mt-auto pt-2 sm:pt-4">
-          <span className="text-base sm:text-xl text-[#4F46E5] font-semibold">${product.price}</span>
-          <button className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg ${GRADIENTS.button} text-white flex items-center justify-center shadow-lg shadow-indigo-200 hover:scale-110 transition-transform`}>
+          <span className="text-base sm:text-xl text-indigo-600 font-semibold">${product.price}</span>
+          <button className={`w-7 h-7 sm:w-9 sm:h-9 rounded-lg ${GRADIENTS.button} text-white flex items-center justify-center shadow-lg shadow-zinc-200 hover:scale-110 transition-transform`}>
             <ShoppingCart size={14} className="sm:w-4 sm:h-4" />
           </button>
         </div>

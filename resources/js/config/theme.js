@@ -7,12 +7,12 @@
 
 /* ── BRAND COLORS (Hex Values) ────────────────────────── */
 export const COLORS = {
-  primary:       '#4F46E5',   // Main indigo — used in header, buttons, accents
-  primaryDark:   '#4338CA',   // Hover state of primary
-  primaryLight:  '#EEF2FF',   // Light bg tint
+  primary:       'var(--color-primary)',   // Main zinc-800 — used in header, buttons, accents
+  primaryDark:   'var(--color-primary-dark)',   // Hover state of primary (zinc-900)
+  primaryLight:  'var(--color-primary-light)',   // Light bg tint (zinc-100)
 
-  secondary:     '#7C3AED',   // Purple — used in gradients
-  accent:        '#DB2777',   // Pink — used in gradients
+  secondary:     'var(--color-secondary)',   // zinc-600 — used in gradients
+  accent:        'var(--color-accent)',   // zinc-400 — used in gradients
 }
 
 /* ── TEXT COLORS (Tailwind Classes) ───────────────────── */
@@ -27,21 +27,21 @@ export const BG = {
   page:      'bg-white',
   section:   'bg-slate-50',
   dark:      'bg-slate-950',
-  primary:   `bg-[${COLORS.primary}]`,
+  primary:   'bg-indigo-600',
 }
 
 /* ── BORDERS (Tailwind Classes) ───────────────────────── */
 export const BORDER = {
   light:     'border-slate-100',
-  focus:     `border-[${COLORS.primary}]`,
+  focus:     'border-indigo-600',
 }
 
 /* ── GRADIENTS ────────────────────────────────────────── */
 export const GRADIENTS = {
-  brand:     `bg-gradient-to-r from-[${COLORS.primary}] via-[${COLORS.secondary}] to-[${COLORS.accent}]`,
-  brandText: `bg-gradient-to-r from-[${COLORS.primary}] via-[${COLORS.secondary}] to-[${COLORS.accent}] bg-clip-text text-transparent`,
-  heroText:  'bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 bg-clip-text text-transparent',
-  button:    `bg-gradient-to-br from-[${COLORS.primary}] to-[${COLORS.secondary}]`,
+  brand:     'bg-gradient-to-r from-indigo-600 via-indigo-500 to-indigo-300',
+  brandText: 'bg-gradient-to-r from-indigo-600 via-indigo-500 to-indigo-300 bg-clip-text text-transparent',
+  heroText:  'bg-gradient-to-r from-zinc-200 via-zinc-400 to-zinc-600 bg-clip-text text-transparent',
+  button:    'bg-gradient-to-br from-indigo-600 to-indigo-500',
 }
 
 /* ── TYPOGRAPHY ───────────────────────────────────────── */
@@ -74,25 +74,25 @@ export const RADIUS = {
 /* ── SHADOWS ──────────────────────────────────────────── */
 export const SHADOW = {
   card:    'shadow-xl shadow-slate-200/20',
-  button:  'shadow-lg shadow-blue-200',
-  header:  'shadow-lg shadow-indigo-900/30',
+  button:  'shadow-lg shadow-zinc-200',
+  header:  'shadow-lg shadow-zinc-900/30',
 }
 
 /* ── HEADER ───────────────────────────────────────────── */
 export const HEADER = {
-  bg:          `bg-[${COLORS.primary}]`,
+  bg:          'bg-indigo-700',
   border:      'border-indigo-600',
   text:        'text-white',
   navBg:       'bg-white/10',
   activeNavBg: 'bg-white',
-  activeNavText:`text-[${COLORS.primary}]`,
+  activeNavText:'text-indigo-700',
   inactiveNavText: 'text-white/80',
-  dealerBtn:   `bg-white text-[${COLORS.primary}]`,
+  dealerBtn:   'bg-white text-indigo-700',
 }
 
 /* ── BUTTONS ──────────────────────────────────────────── */
 export const BTN = {
-  primary:   `bg-[${COLORS.primary}] hover:bg-[${COLORS.primaryDark}] text-white px-8 py-4 rounded-full transition-all hover:scale-105`,
+  primary:   'bg-indigo-600 hover:bg-indigo-700 text-white px-8 py-4 rounded-full transition-all hover:scale-105',
   secondary: `bg-white border border-slate-200 text-slate-700 px-8 py-4 rounded-full hover:bg-slate-50 transition-all`,
   ghost:     `bg-white/10 border border-white/20 text-white px-8 py-4 rounded-full hover:bg-white/20 backdrop-blur-sm transition-all`,
   outline:   `bg-white border border-slate-200 text-slate-700 px-8 py-4 rounded-full hover:bg-slate-50 hover:border-slate-300 transition-all shadow-sm`,

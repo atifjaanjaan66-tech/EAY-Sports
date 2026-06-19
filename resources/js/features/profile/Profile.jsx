@@ -298,7 +298,7 @@ export const Profile = ({ isOpen, onClose, onLogout }) => {
               {/* Avatar */}
               <div className="flex flex-col items-center mb-8">
                 <div className="relative">
-                  <div className="w-12 h-12 md:w-20 md:h-20 rounded-full border-2 border-indigo-100 flex items-center justify-center shadow-lg shadow-indigo-200 overflow-hidden bg-white">
+                  <div className="w-12 h-12 md:w-20 md:h-20 rounded-full border-2 border-indigo-100 flex items-center justify-center shadow-lg shadow-zinc-200 overflow-hidden bg-white">
                     {user?.profile_image ? (
                       <img
                         src={user.profile_image}
@@ -306,7 +306,7 @@ export const Profile = ({ isOpen, onClose, onLogout }) => {
                         className="w-full h-full object-cover"
                       />
                     ) : (
-                      <div className="w-full h-full bg-gradient-to-br from-[#4F46E5] to-[#7C3AED] flex items-center justify-center">
+                      <div className="w-full h-full bg-gradient-to-br from-indigo-600 to-indigo-500 flex items-center justify-center">
                         <User size={22} className="text-white md:hidden" />
                         <User size={36} className="text-white hidden md:block" />
                       </div>
@@ -351,7 +351,7 @@ export const Profile = ({ isOpen, onClose, onLogout }) => {
                     title={label}
                     className={`flex items-center justify-center md:justify-start gap-0 md:gap-3 p-3 md:px-4 md:py-3 rounded-xl text-sm transition-all ${
                       activeTab === key
-                        ? 'bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white shadow-lg shadow-indigo-200/50 font-medium'
+                        ? 'bg-gradient-to-r from-indigo-600 to-indigo-500 text-white shadow-lg shadow-zinc-200/50 font-medium'
                         : 'text-slate-500 hover:bg-gray-50 hover:text-slate-800'
                     }`}
                   >
@@ -385,7 +385,7 @@ export const Profile = ({ isOpen, onClose, onLogout }) => {
                 {(activeTab === 'orders' || activeTab === 'designs') && (
                   <button
                     onClick={activeTab === 'orders' ? handleFetchOrders : handleFetchDesigns}
-                    className="p-2 text-slate-400 hover:text-[#4F46E5] rounded-full hover:bg-white border border-transparent hover:border-slate-100 transition-all flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider"
+                    className="p-2 text-slate-400 hover:text-indigo-600 rounded-full hover:bg-white border border-transparent hover:border-slate-100 transition-all flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider"
                     title="Reload data"
                   >
                     <RefreshCw size={13} className={ordersLoading || designsLoading ? 'animate-spin' : ''} />
@@ -418,7 +418,7 @@ export const Profile = ({ isOpen, onClose, onLogout }) => {
                           value={field.value}
                           onChange={field.onChange}
                           disabled={field.disabled}
-                          className={`w-full border rounded-lg px-4 md:px-5 py-2.5 md:py-3.5 text-slate-700 font-medium text-sm transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-[#4F46E5] ${
+                          className={`w-full border rounded-lg px-4 md:px-5 py-2.5 md:py-3.5 text-slate-700 font-medium text-sm transition-all focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-600 ${
                             field.disabled ? 'bg-gray-100 border-gray-100 text-slate-400 cursor-not-allowed' : 'bg-gray-50 border-gray-200'
                           }`}
                         />
@@ -459,7 +459,7 @@ export const Profile = ({ isOpen, onClose, onLogout }) => {
 
                   {ordersLoading && (
                     <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-gray-100 shadow-sm gap-3">
-                      <div className="w-9 h-9 border-3 border-[#4F46E5] border-t-transparent rounded-full animate-spin" />
+                      <div className="w-9 h-9 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin" />
                       <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Loading order files...</p>
                     </div>
                   )}
@@ -512,7 +512,7 @@ export const Profile = ({ isOpen, onClose, onLogout }) => {
                                 ${order.price.toFixed(2)}
                               </span>
                             </div>
-                            <button className={`w-8 h-8 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 hover:text-[#4F46E5] hover:bg-slate-100 transition-all ${isExpanded ? 'rotate-90 text-[#4F46E5]' : ''}`}>
+                            <button className={`w-8 h-8 rounded-full bg-slate-50 border border-slate-100 flex items-center justify-center text-slate-400 hover:text-indigo-600 hover:bg-slate-100 transition-all ${isExpanded ? 'rotate-90 text-indigo-600' : ''}`}>
                               <ChevronRight size={16} />
                             </button>
                           </div>
@@ -599,7 +599,7 @@ export const Profile = ({ isOpen, onClose, onLogout }) => {
 
                   {designsLoading && (
                     <div className="flex flex-col items-center justify-center py-20 bg-white rounded-xl border border-gray-100 shadow-sm gap-3">
-                      <div className="w-9 h-9 border-3 border-[#4F46E5] border-t-transparent rounded-full animate-spin" />
+                      <div className="w-9 h-9 border-3 border-indigo-600 border-t-transparent rounded-full animate-spin" />
                       <p className="text-xs font-semibold text-slate-400 uppercase tracking-widest">Loading structural saves...</p>
                     </div>
                   )}
@@ -639,7 +639,7 @@ export const Profile = ({ isOpen, onClose, onLogout }) => {
                             {/* Hover customize overlay button */}
                             <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
                               <span className="bg-white text-slate-800 text-xs font-bold uppercase tracking-wider py-2.5 px-4 rounded-lg shadow-lg flex items-center gap-1.5 transform translate-y-3 group-hover:translate-y-0 transition-transform duration-300">
-                                <Eye size={13} className="text-[#4F46E5]" />
+                                <Eye size={13} className="text-indigo-600" />
                                 Load in Builder
                               </span>
                             </div>
@@ -733,7 +733,7 @@ export const Profile = ({ isOpen, onClose, onLogout }) => {
                           <button
                             onClick={() => handleToggleSetting(setting.key)}
                             className={`relative w-12 h-6 rounded-full transition-colors ${
-                              enabled ? 'bg-[#4F46E5]' : 'bg-gray-200'
+                              enabled ? 'bg-indigo-600' : 'bg-gray-200'
                             }`}
                           >
                             <span

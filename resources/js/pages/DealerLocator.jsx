@@ -364,18 +364,18 @@ export const DealerLocator = ({ dealers = [], areas = [], searchedZip = '', sear
       `}</style>
 
       {/* Page Header */}
-      <div className="bg-gradient-to-r from-indigo-900 via-indigo-800 to-purple-900 text-white py-12 px-6 shadow-md relative overflow-hidden">
+      <div className="bg-gradient-to-r from-indigo-800 via-indigo-700 to-indigo-900 text-white py-12 px-6 shadow-md relative overflow-hidden">
         <div className="absolute inset-0 bg-grid-white/[0.05] bg-[size:20px_20px]" />
         <div className={`${SPACING.container} relative flex flex-col md:flex-row md:items-center md:justify-between gap-6`}>
           <div>
             <button 
               onClick={() => router.visit('/')} 
-              className="flex items-center gap-2 text-indigo-200 hover:text-white mb-3 text-sm transition-colors cursor-pointer"
+              className="flex items-center gap-2 text-zinc-200 hover:text-white mb-3 text-sm transition-colors cursor-pointer"
             >
               <ArrowLeft size={16} /> Back to Home
             </button>
             <h1 className="text-3xl md:text-5xl font-extrabold tracking-tight">DEALER LOCATOR</h1>
-            <p className="text-indigo-200 mt-2 text-base max-w-xl">
+            <p className="text-zinc-200 mt-2 text-base max-w-xl">
               Find authorized EAY SPORTS retail locations, custom apparel fitting hubs, and team order collection centers.
             </p>
           </div>
@@ -383,7 +383,7 @@ export const DealerLocator = ({ dealers = [], areas = [], searchedZip = '', sear
           {/* Top Search bar inside Header */}
           <form onSubmit={handleSearch} className="bg-white/10 backdrop-blur-md border border-white/20 p-4 rounded-2xl flex flex-wrap gap-3 items-end max-w-lg w-full">
             <div className="flex-1 min-w-[120px]">
-              <label className="block text-xs uppercase tracking-wider font-semibold text-indigo-200 mb-1.5">Zip Code</label>
+              <label className="block text-xs uppercase tracking-wider font-semibold text-zinc-200 mb-1.5">Zip Code</label>
               <div className="relative">
                 <input
                   type="text"
@@ -397,7 +397,7 @@ export const DealerLocator = ({ dealers = [], areas = [], searchedZip = '', sear
             </div>
             
             <div className="w-[140px]">
-              <label className="block text-xs uppercase tracking-wider font-semibold text-indigo-200 mb-1.5">Distance</label>
+              <label className="block text-xs uppercase tracking-wider font-semibold text-zinc-200 mb-1.5">Distance</label>
               <select
                 value={distance}
                 onChange={(e) => setDistance(Number(e.target.value))}
@@ -431,7 +431,7 @@ export const DealerLocator = ({ dealers = [], areas = [], searchedZip = '', sear
             animate={{ opacity: 1, y: 0 }}
             className="flex flex-col items-center justify-center py-20 px-4 text-center"
           >
-            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-2xl shadow-indigo-200 mb-6">
+            <div className="w-24 h-24 rounded-full bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-2xl shadow-zinc-200 mb-6">
               <Search className="text-white" size={40} />
             </div>
             <h2 className="text-2xl font-bold text-slate-800 mb-3">Find Dealers Near You</h2>
@@ -510,7 +510,7 @@ export const DealerLocator = ({ dealers = [], areas = [], searchedZip = '', sear
                 <span className="font-semibold text-slate-700 text-sm tracking-wide">
                   {filteredDealers.length} Dealers Found
                 </span>
-                <span className="text-xs text-[#4F46E5] bg-indigo-50 px-2.5 py-1 rounded-full font-medium">
+                <span className="text-xs text-indigo-600 bg-indigo-50 px-2.5 py-1 rounded-full font-medium">
                   Near ZIP {searchedZip}
                 </span>
               </div>
@@ -533,12 +533,12 @@ export const DealerLocator = ({ dealers = [], areas = [], searchedZip = '', sear
                         onClick={() => handleSelectDealer(dealer.id)}
                         className={`p-4 rounded-xl border transition-all duration-300 cursor-pointer ${
                           isSelected 
-                            ? 'border-[#4F46E5] bg-indigo-50/50 shadow-md shadow-indigo-100' 
+                            ? 'border-indigo-600 bg-indigo-50/50 shadow-md shadow-zinc-100' 
                             : 'border-slate-100 hover:border-indigo-200 hover:bg-slate-50/60'
                         }`}
                       >
                         <div className="flex justify-between items-start gap-2">
-                          <h3 className={`font-semibold text-sm transition-colors ${isSelected ? 'text-[#4F46E5]' : 'text-slate-800'}`}>
+                          <h3 className={`font-semibold text-sm transition-colors ${isSelected ? 'text-indigo-600' : 'text-slate-800'}`}>
                             {dealer.name}
                           </h3>
                           {dealer.distanceVal !== null && (
@@ -567,7 +567,7 @@ export const DealerLocator = ({ dealers = [], areas = [], searchedZip = '', sear
                             {dealer.email && (
                               <div className="flex items-center gap-1.5 text-slate-600">
                                 <Mail size={12} className="text-slate-400" />
-                                <a href={`mailto:${dealer.email}`} className="hover:underline text-[#4F46E5]">{dealer.email}</a>
+                                <a href={`mailto:${dealer.email}`} className="hover:underline text-indigo-600">{dealer.email}</a>
                               </div>
                             )}
                             <div className="flex items-center gap-1.5 text-slate-600">
@@ -606,21 +606,21 @@ export const DealerLocator = ({ dealers = [], areas = [], searchedZip = '', sear
               <div className="absolute top-4 right-4 z-[999] flex flex-col gap-2 pointer-events-auto">
                 <button 
                   onClick={() => handleZoom(1)} 
-                  className="w-10 h-10 rounded-xl bg-white text-slate-700 hover:text-[#4F46E5] border border-slate-200 flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                  className="w-10 h-10 rounded-xl bg-white text-slate-700 hover:text-indigo-600 border border-slate-200 flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
                   title="Zoom In"
                 >
                   <ZoomIn size={18} />
                 </button>
                 <button 
                   onClick={() => handleZoom(-1)} 
-                  className="w-10 h-10 rounded-xl bg-white text-slate-700 hover:text-[#4F46E5] border border-slate-200 flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                  className="w-10 h-10 rounded-xl bg-white text-slate-700 hover:text-indigo-600 border border-slate-200 flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
                   title="Zoom Out"
                 >
                   <ZoomOut size={18} />
                 </button>
                 <button 
                   onClick={handleResetView} 
-                  className="w-10 h-10 rounded-xl bg-white text-slate-700 hover:text-[#4F46E5] border border-slate-200 flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
+                  className="w-10 h-10 rounded-xl bg-white text-slate-700 hover:text-indigo-600 border border-slate-200 flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer"
                   title="Reset View"
                 >
                   <Compass size={18} />
@@ -630,7 +630,7 @@ export const DealerLocator = ({ dealers = [], areas = [], searchedZip = '', sear
                   className={`w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all cursor-pointer ${
                     isSatellite 
                       ? 'bg-indigo-600 text-white border-indigo-700' 
-                      : 'bg-white text-slate-700 hover:text-[#4F46E5]'
+                      : 'bg-white text-slate-700 hover:text-indigo-600'
                   }`}
                   title="Toggle Satellite View"
                 >

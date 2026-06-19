@@ -222,7 +222,7 @@ export default function Show({ order = {} }) {
                 </div>
                 <div className="border-t border-slate-100 pt-3.5 flex justify-between items-center">
                   <span className="text-xs font-extrabold text-slate-800 uppercase tracking-widest">TOTAL PAID:</span>
-                  <span className="text-lg md:text-xl font-extrabold text-[#4F46E5]">
+                  <span className="text-lg md:text-xl font-extrabold text-indigo-600">
                     ${parseFloat(order.total_price).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>

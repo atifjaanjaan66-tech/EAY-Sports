@@ -1,9 +1,9 @@
-import { COLORS, BTN, GRADIENTS, SPACING } from '../../config/theme'
+import { COLORS, BG, BTN, GRADIENTS, SPACING } from '../../config/theme'
 import { Link } from '@inertiajs/react'
 
 export default function CallToAction() {
     return (
-        <section className={`${SPACING.sectionLg} bg-[${COLORS.primary}] relative overflow-hidden`}>
+        <section className={`${SPACING.sectionLg} ${BG.primary} relative overflow-hidden`}>
             <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-white/10 rounded-full blur-[100px] -translate-y-1/2 translate-x-1/2" />
             <div className="max-w-6xl mx-auto px-4 text-center relative z-10">
                 <h2 className="text-3xl md:text-5xl text-white mb-8">Ready to create your dream jersey?</h2>

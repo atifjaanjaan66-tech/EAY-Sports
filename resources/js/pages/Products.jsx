@@ -15,7 +15,7 @@ const SORT_OPTIONS = ['Featured', 'Price: Low to High', 'Price: High to Low', 'T
 const Section = memo(({ id, title, isOpen, toggle, children }) => (
   <div className="border-b border-slate-100 pb-5 mb-5 last:border-0 last:mb-0">
     <button onClick={() => toggle(id)} className="flex items-center justify-between w-full mb-4 group">
-      <span className="text-[12px] uppercase tracking-[0.15em] text-slate-500 group-hover:text-[#4F46E5] transition-colors">{title}</span>
+      <span className="text-[12px] uppercase tracking-[0.15em] text-slate-500 group-hover:text-indigo-600 transition-colors">{title}</span>
       <ChevronDown size={14} className={`text-slate-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
     </button>
     <AnimatePresence>
@@ -52,15 +52,15 @@ const FilterSidebar = memo(({
         {/* Header */}
         <div className="flex items-center justify-between mb-6 pb-5 border-b border-slate-100">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-[#4F46E5]/10 flex items-center justify-center">
-              <SlidersHorizontal size={14} className="text-[#4F46E5]" />
+            <div className="w-8 h-8 rounded-lg bg-indigo-50 flex items-center justify-center">
+              <SlidersHorizontal size={14} className="text-indigo-600" />
             </div>
             <span className="text-slate-600 text-base font-medium">Filters</span>
           </div>
           <div className="flex items-center gap-4">
             <button
               onClick={() => { setPriceRange(200); setMinRating(0); setOnlyCustomizable(false); setSelectedColor(null); setSelectedSize(null); }}
-              className="text-xs text-slate-400 hover:text-[#4F46E5] transition-colors"
+              className="text-xs text-slate-400 hover:text-indigo-600 transition-colors"
             >
               Clear
             </button>
@@ -77,12 +77,12 @@ const FilterSidebar = memo(({
           <div className="px-1 pt-2">
             <div className="flex justify-between items-center mb-4">
               <span className="text-xs font-semibold text-slate-400">$0</span>
-              <span className="text-sm text-[#4F46E5] bg-[#4F46E5]/10 px-3 py-1 rounded-lg">${priceRange}</span>
+              <span className="text-sm text-indigo-600 bg-indigo-50 px-3 py-1 rounded-lg">${priceRange}</span>
             </div>
             <input
               type="range" min={0} max={200} value={priceRange}
               onChange={e => setPriceRange(Number(e.target.value))}
-              className="w-full accent-[#4F46E5] cursor-pointer h-1.5 bg-slate-200 rounded-full appearance-none"
+              className="w-full accent-indigo-600 cursor-pointer h-1.5 bg-slate-200 rounded-full appearance-none"
             />
           </div>
         </Section>
@@ -94,7 +94,7 @@ const FilterSidebar = memo(({
               <button
                 key={c}
                 onClick={() => setSelectedColor(selectedColor === c ? null : c)}
-                className={`w-7 h-7 rounded-full border-2 transition-all ${selectedColor === c ? 'border-[#4F46E5] scale-110 shadow-md' : 'border-transparent hover:scale-110 shadow-sm'}`}
+                className={`w-7 h-7 rounded-full border-2 transition-all ${selectedColor === c ? 'border-indigo-600 scale-110 shadow-md' : 'border-transparent hover:scale-110 shadow-sm'}`}
                 style={{ backgroundColor: c === '#FFFFFF' ? '#F8fafc' : c }}
                 title={c}
               >
@@ -113,8 +113,8 @@ const FilterSidebar = memo(({
                 onClick={() => setSelectedSize(selectedSize === sz ? null : sz)}
                 className={`px-3 py-1.5 rounded-lg border text-xs transition-all ${
                   selectedSize === sz 
-                    ? 'border-[#4F46E5] bg-[#4F46E5] text-white shadow-md' 
-                    : 'border-slate-200 text-slate-500 hover:border-[#4F46E5] hover:text-[#4F46E5]'
+                    ? 'border-indigo-600 bg-indigo-600 text-white shadow-md' 
+                    : 'border-slate-200 text-slate-500 hover:border-indigo-600 hover:text-indigo-600'
                 }`}
               >
                 {sz}
@@ -129,9 +129,9 @@ const FilterSidebar = memo(({
             {[4, 3, 2, 0].map(r => (
               <label
                 key={r}
-                className={`flex items-center gap-3 cursor-pointer px-3 py-2 rounded-lg transition-all ${minRating === r ? 'bg-[#4F46E5]/5 text-[#4F46E5]' : 'hover:bg-slate-50 text-slate-500'}`}
+                className={`flex items-center gap-3 cursor-pointer px-3 py-2 rounded-lg transition-all ${minRating === r ? 'bg-indigo-50/50 text-indigo-600' : 'hover:bg-slate-50 text-slate-500'}`}
               >
-                <input type="radio" checked={minRating === r} onChange={() => setMinRating(r)} className="accent-[#4F46E5] w-3.5 h-3.5" />
+                <input type="radio" checked={minRating === r} onChange={() => setMinRating(r)} className="accent-indigo-600 w-3.5 h-3.5" />
                 {r > 0 ? (
                   <div className="flex items-center gap-1.5">
                     <div className="flex gap-0.5">
@@ -152,10 +152,10 @@ const FilterSidebar = memo(({
         {/* Options */}
         <Section id="options" title="Options" isOpen={openSections.includes('options')} toggle={toggle}>
           <label className="flex items-center justify-between cursor-pointer px-1 py-1 group">
-            <span className="text-sm text-slate-500 group-hover:text-[#4F46E5] transition-colors">Customizable Only</span>
+            <span className="text-sm text-slate-500 group-hover:text-indigo-600 transition-colors">Customizable Only</span>
             <button
               onClick={() => setOnlyCustomizable(!onlyCustomizable)}
-              className={`relative w-10 h-5 rounded-full transition-all duration-300 ${onlyCustomizable ? 'bg-[#4F46E5]' : 'bg-slate-200'}`}
+              className={`relative w-10 h-5 rounded-full transition-all duration-300 ${onlyCustomizable ? 'bg-indigo-600' : 'bg-slate-200'}`}
             >
               <span className={`absolute top-0.5 w-4 h-4 rounded-full bg-white shadow-sm transition-all duration-300 ${onlyCustomizable ? 'left-5' : 'left-1'}`} />
             </button>
@@ -336,8 +336,8 @@ export const Products = ({ onNavigate }) => {
 
         {/* Search + Sort */}
         <div className="flex flex-col sm:flex-row items-center gap-4 mb-6">
-          <div className="flex-1 w-full flex items-center gap-3 bg-white border border-gray-200 rounded-lg px-5 py-3.5 focus-within:border-[#4F46E5] transition-colors shadow-sm">
-            <Search size={18} className="text-[#4F46E5] flex-shrink-0" />
+          <div className="flex-1 w-full flex items-center gap-3 bg-white border border-gray-200 rounded-lg px-5 py-3.5 focus-within:border-indigo-600 transition-colors shadow-sm">
+            <Search size={18} className="text-indigo-600 flex-shrink-0" />
             <input
               type="text"
               value={searchQuery}
@@ -357,13 +357,13 @@ export const Products = ({ onNavigate }) => {
             <select
               value={sortBy}
               onChange={e => setSortBy(e.target.value)}
-              className="flex-1 sm:flex-none bg-white border border-gray-200 rounded-lg px-4 py-3.5 text-sm text-slate-600 focus:outline-none focus:border-[#4F46E5] shadow-sm cursor-pointer"
+              className="flex-1 sm:flex-none bg-white border border-gray-200 rounded-lg px-4 py-3.5 text-sm text-slate-600 focus:outline-none focus:border-indigo-600 shadow-sm cursor-pointer"
             >
               {SORT_OPTIONS.map(o => <option key={o}>{o}</option>)}
             </select>
             <div className="hidden sm:flex items-center gap-1 bg-white border border-gray-200 rounded-lg p-1 shadow-sm">
-              <button onClick={() => setView('grid')} className={`p-2.5 rounded-xl transition-all ${view==='grid' ? 'bg-[#4F46E5] text-white shadow' : 'text-gray-400 hover:text-gray-600'}`}><Grid3x3 size={16}/></button>
-              <button onClick={() => setView('list')} className={`p-2.5 rounded-xl transition-all ${view==='list' ? 'bg-[#4F46E5] text-white shadow' : 'text-gray-400 hover:text-gray-600'}`}><List size={16}/></button>
+              <button onClick={() => setView('grid')} className={`p-2.5 rounded-xl transition-all ${view==='grid' ? 'bg-indigo-600 text-white shadow' : 'text-gray-400 hover:text-gray-600'}`}><Grid3x3 size={16}/></button>
+              <button onClick={() => setView('list')} className={`p-2.5 rounded-xl transition-all ${view==='list' ? 'bg-indigo-600 text-white shadow' : 'text-gray-400 hover:text-gray-600'}`}><List size={16}/></button>
             </div>
           </div>
         </div>
@@ -376,8 +376,8 @@ export const Products = ({ onNavigate }) => {
               onClick={() => handleCategoryClick(cat.slug)}
               className={`px-5 py-2.5 rounded-full text-sm transition-all ${
                 activeCategory === cat.slug
-                  ? 'bg-gradient-to-r from-[#4F46E5] to-[#7C3AED] text-white shadow-lg shadow-indigo-200'
-                  : 'bg-white border border-gray-200 text-slate-600 hover:border-indigo-200 hover:text-[#4F46E5]'
+                  ? 'bg-gradient-to-r from-indigo-600 to-indigo-500 text-white shadow-lg shadow-zinc-200'
+                  : 'bg-white border border-gray-200 text-slate-600 hover:border-indigo-200 hover:text-indigo-600'
               }`}
             >
               {cat.name}
@@ -429,7 +429,7 @@ export const Products = ({ onNavigate }) => {
                   className="absolute inset-0 bg-[#F8F9FF]/60 backdrop-blur-[1px] z-10 flex items-start justify-center pt-24 rounded-2xl"
                 >
                   <div className="flex flex-col items-center gap-4 bg-white/95 border border-indigo-50/50 p-8 rounded-2xl shadow-xl shadow-slate-200/50 sticky top-48">
-                    <div className="w-12 h-12 rounded-full border-[3.5px] border-indigo-100 border-t-[#4F46E5] animate-spin" />
+                    <div className="w-12 h-12 rounded-full border-[3.5px] border-indigo-100 border-t-indigo-600 animate-spin" />
                     <span className="text-sm font-semibold text-slate-500 tracking-wide">Updating Catalog...</span>
                   </div>
                 </motion.div>

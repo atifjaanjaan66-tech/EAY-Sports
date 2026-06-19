@@ -54,7 +54,7 @@ export const Contact = () => {
     <div className="pt-20 bg-white min-h-screen">
 
       {/* Hero Banner */}
-      <section className="relative bg-[#4F46E5] py-24 overflow-hidden">
+      <section className="relative bg-indigo-600 py-24 overflow-hidden">
         <div className="absolute inset-0 opacity-10">
           <div className="absolute top-10 left-20 w-64 h-64 rounded-full bg-white blur-3xl" />
           <div className="absolute bottom-0 right-10 w-96 h-96 rounded-full bg-purple-400 blur-3xl" />
@@ -78,9 +78,9 @@ export const Contact = () => {
       <section className={`${SPACING.container} max-w-6xl py-16`}>
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-16">
           {contactInfo.map(({ icon: Icon, title, value, sub }, i) => (
-            <motion.div key={title} {...fadeUp(i * 0.1)} className="bg-slate-50 border border-slate-100 rounded-2xl p-5 text-center hover:border-[#4F46E5]/30 hover:shadow-md transition-all group">
-              <div className="w-12 h-12 mx-auto bg-[#4F46E5]/10 rounded-xl flex items-center justify-center mb-3 group-hover:bg-[#4F46E5] transition-colors">
-                <Icon size={22} className="text-[#4F46E5] group-hover:text-white transition-colors" />
+            <motion.div key={title} {...fadeUp(i * 0.1)} className="bg-slate-50 border border-slate-100 rounded-2xl p-5 text-center hover:border-indigo-600/30 hover:shadow-md transition-all group">
+              <div className="w-12 h-12 mx-auto bg-indigo-50 rounded-xl flex items-center justify-center mb-3 group-hover:bg-indigo-600 transition-colors">
+                <Icon size={22} className="text-indigo-600 group-hover:text-white transition-colors" />
               </div>
               <h3 className="text-slate-600 text-sm mb-1">{title}</h3>
               <p className="text-slate-700 text-[13px]">{value}</p>
@@ -108,7 +108,7 @@ export const Contact = () => {
                 <p className="text-slate-500">Thank you for reaching out. We'll reply within 24 hours.</p>
                 <button
                   onClick={() => { setSubmitted(false); reset() }}
-                  className="mt-6 text-[#4F46E5] text-sm hover:underline"
+                  className="mt-6 text-indigo-600 text-sm hover:underline"
                 >
                   Send another message
                 </button>
@@ -127,7 +127,7 @@ export const Contact = () => {
                       maxLength={255}
                       disabled={processing}
                       placeholder="John Doe"
-                      className={`w-full px-4 py-3 rounded-xl border ${errors.name ? 'border-red-400 focus:ring-red-400/40 focus:border-red-400' : 'border-slate-200 focus:ring-[#4F46E5]/40 focus:border-[#4F46E5]'} text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all disabled:opacity-65`}
+                      className={`w-full px-4 py-3 rounded-xl border ${errors.name ? 'border-red-400 focus:ring-red-400/40 focus:border-red-400' : 'border-slate-200 focus:ring-[#4F46E5]/40 focus:border-indigo-600'} text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all disabled:opacity-65`}
                     />
                     {errors.name && <p className="text-red-500 text-xs mt-1.5">{errors.name}</p>}
                     {data.name.length >= 255 && <p className="text-orange-500 text-xs mt-1.5">Maximum length reached</p>}
@@ -143,7 +143,7 @@ export const Contact = () => {
                       maxLength={255}
                       disabled={processing}
                       placeholder="john@example.com"
-                      className={`w-full px-4 py-3 rounded-xl border ${errors.email ? 'border-red-400 focus:ring-red-400/40 focus:border-red-400' : 'border-slate-200 focus:ring-[#4F46E5]/40 focus:border-[#4F46E5]'} text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all disabled:opacity-65`}
+                      className={`w-full px-4 py-3 rounded-xl border ${errors.email ? 'border-red-400 focus:ring-red-400/40 focus:border-red-400' : 'border-slate-200 focus:ring-[#4F46E5]/40 focus:border-indigo-600'} text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all disabled:opacity-65`}
                     />
                     {errors.email && <p className="text-red-500 text-xs mt-1.5">{errors.email}</p>}
                   </div>
@@ -159,7 +159,7 @@ export const Contact = () => {
                     maxLength={255}
                     disabled={processing}
                     placeholder="e.g. Bulk Order Inquiry"
-                    className={`w-full px-4 py-3 rounded-xl border ${errors.subject ? 'border-red-400 focus:ring-red-400/40 focus:border-red-400' : 'border-slate-200 focus:ring-[#4F46E5]/40 focus:border-[#4F46E5]'} text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all disabled:opacity-65`}
+                    className={`w-full px-4 py-3 rounded-xl border ${errors.subject ? 'border-red-400 focus:ring-red-400/40 focus:border-red-400' : 'border-slate-200 focus:ring-[#4F46E5]/40 focus:border-indigo-600'} text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all disabled:opacity-65`}
                   />
                   {errors.subject && <p className="text-red-500 text-xs mt-1.5">{errors.subject}</p>}
                   {data.subject.length >= 255 && <p className="text-orange-500 text-xs mt-1.5">Maximum length reached (255 characters)</p>}
@@ -175,7 +175,7 @@ export const Contact = () => {
                     disabled={processing}
                     rows={5}
                     placeholder="Tell us how we can help..."
-                    className={`w-full px-4 py-3 rounded-xl border ${errors.message ? 'border-red-400 focus:ring-red-400/40 focus:border-red-400' : 'border-slate-200 focus:ring-[#4F46E5]/40 focus:border-[#4F46E5]'} text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all resize-none disabled:opacity-65`}
+                    className={`w-full px-4 py-3 rounded-xl border ${errors.message ? 'border-red-400 focus:ring-red-400/40 focus:border-red-400' : 'border-slate-200 focus:ring-[#4F46E5]/40 focus:border-indigo-600'} text-slate-800 text-sm placeholder:text-slate-400 focus:outline-none focus:ring-2 transition-all resize-none disabled:opacity-65`}
                   />
                   <div className="flex justify-between items-start mt-1.5">
                     <div>
@@ -190,7 +190,7 @@ export const Contact = () => {
                 <button
                   type="submit"
                   disabled={processing}
-                  className="w-full flex items-center justify-center gap-2 bg-[#4F46E5] hover:bg-[#4338CA] text-white py-3.5 rounded-xl text-sm shadow-lg shadow-blue-200 hover:scale-[1.02] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="w-full flex items-center justify-center gap-2 bg-indigo-600 hover:bg-indigo-700 text-white py-3.5 rounded-xl text-sm shadow-lg shadow-zinc-200 hover:scale-[1.02] transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {processing ? 'Sending...' : 'Send Message'} <Send size={16} />
                 </button>
@@ -213,7 +213,7 @@ export const Contact = () => {
               />
             ) : (
               <div className="w-full h-full bg-slate-50 flex flex-col items-center justify-center gap-3">
-                <div className="w-8 h-8 rounded-full border-2 border-indigo-200 border-t-[#4F46E5] animate-spin" />
+                <div className="w-8 h-8 rounded-full border-2 border-indigo-200 border-t-indigo-600 animate-spin" />
                 <span className="text-xs font-medium text-slate-400">Loading Map...</span>
               </div>
             )}

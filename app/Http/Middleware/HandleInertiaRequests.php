@@ -43,6 +43,12 @@ class HandleInertiaRequests extends Middleware
                     $q->where('status', true);
                 }])
                 ->get(),
+            'headerCategories' => \App\Models\Category::whereNull('parent_id')
+                ->where('status', true)
+                ->with(['subcategories' => function($q) {
+                    $q->where('status', true);
+                }])
+                ->get(),
             'auth' => [
                 'user' => $request->user() ? [
                     'id'                  => $request->user()->id,

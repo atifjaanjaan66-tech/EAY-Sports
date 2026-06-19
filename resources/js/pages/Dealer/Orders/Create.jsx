@@ -251,7 +251,7 @@ export default function Create({ products = [], savedDesigns = [], dealer = {} }
                   {/* Row total */}
                   <div className="w-20">
                     <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-widest mb-1 text-ellipsis overflow-hidden whitespace-nowrap">Row Total</label>
-                    <div className="w-full bg-indigo-50 border border-indigo-50 rounded-xl px-2 py-2 text-[11px] font-extrabold text-[#4F46E5] text-center">
+                    <div className="w-full bg-indigo-50 border border-indigo-50 rounded-xl px-2 py-2 text-[11px] font-extrabold text-indigo-600 text-center">
                       ${row.row_total.toFixed(2)}
                     </div>
                   </div>
@@ -366,7 +366,7 @@ export default function Create({ products = [], savedDesigns = [], dealer = {} }
                 
                 <div className="border-t border-slate-100 pt-4 flex justify-between items-center">
                   <span className="text-sm font-extrabold text-slate-800 uppercase tracking-wide">GRAND TOTAL:</span>
-                  <span className="text-xl md:text-2xl font-extrabold text-[#4F46E5]">
+                  <span className="text-xl md:text-2xl font-extrabold text-indigo-600">
                     ${orderTotal.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                   </span>
                 </div>

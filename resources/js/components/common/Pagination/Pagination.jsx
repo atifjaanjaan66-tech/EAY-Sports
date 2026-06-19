@@ -42,7 +42,7 @@ export const Pagination = memo(({ currentPage, totalPages, onPageChange }) => {
             onClick={() => onPageChange(page)}
             className={`w-9 h-9 rounded-lg flex items-center justify-center text-sm font-bold transition-colors ${
               currentPage === page
-                ? 'bg-[#4F46E5] text-white shadow-md shadow-indigo-200'
+                ? 'bg-indigo-600 text-white shadow-md shadow-zinc-200'
                 : 'border border-gray-200 text-slate-600 hover:bg-gray-50 hover:border-indigo-200 hover:text-indigo-600'
             }`}
           >

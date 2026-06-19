@@ -65,8 +65,8 @@ const CATEGORIES_WITH_SUBCATEGORIES = [
 
 
 export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen, onHomeOpen, onAboutOpen, onContactOpen, onBuilderOpen }) => {
-  const { categories = [], auth } = usePage().props
-  const activeCategories = categories.length > 0 ? categories : CATEGORIES_WITH_SUBCATEGORIES
+  const { headerCategories = [], auth } = usePage().props
+  const activeCategories = headerCategories.length > 0 ? headerCategories : CATEGORIES_WITH_SUBCATEGORIES
 
   const { activeTab, setActiveTab, navLinks, isMenuOpen, toggleMenu } = useHeader()
   const cartItems = useSelector((state) => state.cart.items) || []
@@ -144,8 +144,8 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
 
           {/* Logo Section */}
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => router.visit('/')}>
-            <div className="w-11 h-11 rounded-xl bg-white/15 border border-white/20 flex items-center justify-center text-white font-[600] text-lg shadow-md">
-              ES
+            <div className="w-11 h-11 rounded-xl bg-transparent border-0 flex items-center justify-center overflow-hidden">
+              <img src="/eay-logo.png" alt="Logo" className="w-full h-full object-contain" />
             </div>
             <span className="text-xl font-[500] tracking-tight text-white">
               EAY SPORTS
@@ -251,7 +251,7 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
             {auth?.user && auth.user.role === 'dealer' && (
               <button
                 onClick={() => router.visit('/dealer/dashboard')}
-                className="bg-white text-[#4F46E5] px-6 py-2.5 rounded-full font-medium text-[13px] shadow-md hover:bg-indigo-50 hover:scale-105 transition-all"
+                className="bg-white text-indigo-600 px-6 py-2.5 rounded-full font-medium text-[13px] shadow-md hover:bg-indigo-50 hover:scale-105 transition-all"
               >
                 Dealer Portal
               </button>
@@ -436,7 +436,7 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
               {auth?.user && auth.user.role === 'dealer' && (
                 <button
                   onClick={() => { router.visit('/dealer/dashboard'); toggleMenu(); }}
-                  className="w-full mt-3 bg-white text-[#4F46E5] py-3 rounded-xl font-medium shadow-md hover:bg-indigo-50 transition-all text-sm"
+                  className="w-full mt-3 bg-white text-indigo-600 py-3 rounded-xl font-medium shadow-md hover:bg-indigo-50 transition-all text-sm"
                 >
                   Dealer Portal
                 </button>
@@ -465,7 +465,7 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                       router.visit(`/products?category=${category.slug}`)
                       setIsProductsDropdownOpen(false)
                     }}
-                    className="text-left font-semibold text-[#4F46E5] hover:text-[#7C3AED] transition-colors text-xs uppercase tracking-wider block"
+                    className="text-left font-semibold text-indigo-600 hover:text-indigo-500 transition-colors text-xs uppercase tracking-wider block"
                   >
                     {category.name}
                   </button>
@@ -477,7 +477,7 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                             router.visit(`/products?category=${category.slug}&subcategory=${sub.slug}`)
                             setIsProductsDropdownOpen(false)
                           }}
-                          className="text-left text-[12px] text-slate-500 hover:text-[#4F46E5] transition-colors block"
+                          className="text-left text-[12px] text-slate-500 hover:text-indigo-600 transition-colors block"
                         >
                           {sub.name}
                         </button>
@@ -518,10 +518,10 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                   className="text-left group flex items-start gap-4 p-4 rounded-xl hover:bg-indigo-50/60 transition-all duration-200"
                 >
                   <div className="w-10 h-10 rounded-lg bg-indigo-100 flex items-center justify-center flex-shrink-0 group-hover:bg-indigo-200 transition-colors">
-                    <item.icon size={20} className="text-[#4F46E5]" />
+                    <item.icon size={20} className="text-indigo-600" />
                   </div>
                   <div>
-                    <span className="font-semibold text-sm text-slate-800 group-hover:text-[#4F46E5] transition-colors block">
+                    <span className="font-semibold text-sm text-slate-800 group-hover:text-indigo-500 transition-colors block">
                       {item.label}
                     </span>
                     <span className="text-xs text-slate-400 mt-0.5 block">

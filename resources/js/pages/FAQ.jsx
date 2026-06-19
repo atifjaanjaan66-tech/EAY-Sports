@@ -70,7 +70,7 @@ export const FAQ = () => {
     <div className="pt-20 bg-slate-50 min-h-screen font-sans">
       
       {/* Banner */}
-      <section className="relative bg-[#4F46E5] py-20 overflow-hidden text-center">
+      <section className="relative bg-indigo-600 py-20 overflow-hidden text-center">
         <div className="absolute inset-0 opacity-10">
           <div className="absolute top-10 left-20 w-64 h-64 rounded-full bg-white blur-3xl" />
           <div className="absolute bottom-0 right-10 w-96 h-96 rounded-full bg-purple-400 blur-3xl" />

@@ -508,7 +508,7 @@ const Builder = memo(() => {
       {!isHUDVisible && (
         <div className="absolute bottom-4 left-1/2 -translate-x-1/2 pointer-events-none fade-up flex flex-col items-center">
            <span className="text-[8px] font-semibold text-gray-400 uppercase tracking-[1em] mb-1">Cinematic Mode</span>
-           <div className="w-12 h-0.5 bg-blue-600/30" />
+           <div className="w-12 h-0.5 bg-indigo-600/30" />
         </div>
       )}
 
@@ -538,7 +538,7 @@ const Builder = memo(() => {
                   value={saveName}
                   onChange={(e) => setSaveName(e.target.value)}
                   placeholder="e.g. Home Kit 2026"
-                  className="w-full px-4 py-3.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#4F46E5]/20 focus:border-[#4F46E5] transition-all mb-8 font-medium text-slate-800"
+                  className="w-full px-4 py-3.5 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/20 focus:border-indigo-600 transition-all mb-8 font-medium text-slate-800"
                   autoFocus
                   onKeyDown={(e) => {
                     if (e.key === 'Enter') confirmSave();
@@ -555,7 +555,7 @@ const Builder = memo(() => {
                   </button>
                   <button
                     onClick={confirmSave}
-                    className="px-6 py-2.5 rounded-xl font-semibold bg-[#4F46E5] text-white hover:bg-[#4338ca] shadow-lg shadow-indigo-200 hover:shadow-xl transition-all"
+                    className="px-6 py-2.5 rounded-xl font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-zinc-200 hover:shadow-xl transition-all"
                   >
                     Save to Portfolio
                   </button>
@@ -620,7 +620,7 @@ const Builder = memo(() => {
                     </div>
                     <div className="text-right">
                       <p className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Estimated Total</p>
-                      <p className="text-sm font-extrabold text-blue-600">${(roster.length * 59.00).toFixed(2)}</p>
+                      <p className="text-sm font-extrabold text-indigo-600">${(roster.length * 59.00).toFixed(2)}</p>
                     </div>
                   </div>
 
@@ -637,7 +637,7 @@ const Builder = memo(() => {
                         placeholder="John Doe"
                         value={billingName}
                         onChange={(e) => setBillingName(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/20 transition-all font-medium text-slate-800 text-sm"
                         disabled={isSubmitCheckingOut}
                       />
                     </div>
@@ -652,7 +652,7 @@ const Builder = memo(() => {
                         placeholder="you@example.com"
                         value={billingEmail}
                         onChange={(e) => setBillingEmail(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/20 transition-all font-medium text-slate-800 text-sm"
                         disabled={isSubmitCheckingOut}
                       />
                     </div>
@@ -671,7 +671,7 @@ const Builder = memo(() => {
                       placeholder="Street address, apartment, suite..."
                       value={shippingAddress}
                       onChange={(e) => setShippingAddress(e.target.value.slice(0, 350))}
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                      className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/20 transition-all font-medium text-slate-800 text-sm"
                       disabled={isSubmitCheckingOut}
                     />
                   </div>
@@ -688,7 +688,7 @@ const Builder = memo(() => {
                       placeholder="e.g. +1 555-123-4567"
                       value={contactPhone}
                       onChange={(e) => setContactPhone(e.target.value)}
-                      className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                      className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/20 transition-all font-medium text-slate-800 text-sm"
                       disabled={isSubmitCheckingOut}
                     />
                   </div>
@@ -706,7 +706,7 @@ const Builder = memo(() => {
                         placeholder="City"
                         value={city}
                         onChange={(e) => setCity(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/20 transition-all font-medium text-slate-800 text-sm"
                         disabled={isSubmitCheckingOut}
                       />
                     </div>
@@ -721,7 +721,7 @@ const Builder = memo(() => {
                         placeholder="10001"
                         value={zipCode}
                         onChange={(e) => setZipCode(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/20 transition-all font-medium text-slate-800 text-sm"
                         disabled={isSubmitCheckingOut}
                       />
                     </div>
@@ -736,7 +736,7 @@ const Builder = memo(() => {
                         placeholder="USA"
                         value={country}
                         onChange={(e) => setCountry(e.target.value)}
-                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-100 transition-all font-medium text-slate-800 text-sm"
+                        className="w-full px-4 py-3 rounded-xl border border-gray-200 bg-gray-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/20 transition-all font-medium text-slate-800 text-sm"
                         disabled={isSubmitCheckingOut}
                       />
                     </div>
@@ -764,7 +764,7 @@ const Builder = memo(() => {
                   </button>
                   <button
                     type="submit"
-                    className="px-6 py-2.5 rounded-xl font-semibold bg-blue-600 text-white hover:bg-blue-700 shadow-lg shadow-blue-200 hover:shadow-xl transition-all disabled:opacity-50"
+                    className="px-6 py-2.5 rounded-xl font-semibold bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-zinc-200 hover:shadow-xl transition-all disabled:opacity-50"
                     disabled={isSubmitCheckingOut}
                   >
                     {isSubmitCheckingOut ? 'Processing Order...' : `Place Order ($${((roster.length * 59.00) * 1.08).toFixed(2)})`}
