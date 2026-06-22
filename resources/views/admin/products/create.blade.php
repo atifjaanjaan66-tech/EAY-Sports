@@ -192,6 +192,69 @@
                     </div>
                 </div>
 
+                <!-- Product Options Card -->
+                <div class="card border-0 shadow-sm rounded-3 mb-4">
+                    <div class="card-header bg-white border-bottom py-3">
+                        <h6 class="mb-0 fw-bold">Product Options</h6>
+                    </div>
+                    <div class="card-body p-4">
+                        <!-- Colors Option -->
+                        <div class="mb-4">
+                            <label class="form-label fw-bold mb-2">Available Colors</label>
+                            <div class="row g-2">
+                                @php
+                                    $colorsList = [
+                                        '#1D4ED8' => 'Blue',
+                                        '#DC2626' => 'Red',
+                                        '#16A34A' => 'Green',
+                                        '#FFFFFF' => 'White',
+                                        '#1e293b' => 'Black',
+                                        '#374151' => 'Gray',
+                                        '#4F46E5' => 'Indigo'
+                                    ];
+                                    $selectedColors = old('colors', []);
+                                @endphp
+                                @foreach($colorsList as $hex => $name)
+                                    <div class="col-6">
+                                        <div class="border rounded p-2 d-flex align-items-center gap-2" style="cursor: pointer;">
+                                            <input class="form-check-input ms-0 mt-0" type="checkbox" name="colors[]" value="{{ $hex }}" id="color_{{ Str::slug($name) }}"
+                                                {{ in_array($hex, $selectedColors) ? 'checked' : '' }}>
+                                            <span class="rounded-circle border" style="display: inline-block; width: 16px; height: 16px; background-color: {{ $hex }}; flex-shrink: 0;"></span>
+                                            <label class="form-check-label small mb-0 text-truncate" for="color_{{ Str::slug($name) }}" style="cursor: pointer; user-select: none;">
+                                                {{ $name }}
+                                            </label>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                            @error('colors')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                        </div>
+
+                        <!-- Sizes Option -->
+                        <div>
+                            <label class="form-label fw-bold mb-2">Available Sizes</label>
+                            <div class="row g-2">
+                                @php
+                                    $sizesList = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'One Size'];
+                                    $selectedSizes = old('sizes', []);
+                                @endphp
+                                @foreach($sizesList as $sz)
+                                    <div class="col-4">
+                                        <div class="border rounded p-2 d-flex align-items-center gap-2" style="cursor: pointer;">
+                                            <input class="form-check-input ms-0 mt-0" type="checkbox" name="sizes[]" value="{{ $sz }}" id="size_{{ Str::slug($sz) }}"
+                                                {{ in_array($sz, $selectedSizes) ? 'checked' : '' }}>
+                                            <label class="form-check-label small mb-0" for="size_{{ Str::slug($sz) }}" style="cursor: pointer; user-select: none;">
+                                                {{ $sz }}
+                                            </label>
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                            @error('sizes')<div class="text-danger small mt-1">{{ $message }}</div>@enderror
+                        </div>
+                    </div>
+                </div>
+
             </div>
         </div>
     </form>
@@ -476,10 +539,15 @@
                 }
                 
                 const totalMB = totalSize / (1024 * 1024);
-                // Safe upload limit of 8MB matching php.ini defaults
-                if (totalMB > 8) {
+                // Safe upload limit of 20MB matching php.ini defaults
+                if (totalMB > 20) {
                     e.preventDefault();
-                    alert(`Error: The total size of selected images (${totalMB.toFixed(2)} MB) exceeds the server upload limit (8 MB). Please compress your images or upload fewer files.`);
+                    Swal.fire({
+                        title: 'Upload Limit Exceeded',
+                        text: `The total size of selected images (${totalMB.toFixed(2)} MB) exceeds the server upload limit (20 MB). Please compress your images or upload fewer files.`,
+                        icon: 'error',
+                        confirmButtonColor: '#dc3545'
+                    });
                     const saveBtn = document.getElementById('save-btn');
                     if (saveBtn) {
                         saveBtn.removeAttribute('disabled');

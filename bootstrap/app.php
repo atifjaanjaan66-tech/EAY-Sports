@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->alias([
             'dealer.auth' => \App\Http\Middleware\DealerAuthenticated::class,
+            'redirect.if.auth' => \App\Http\Middleware\RedirectIfUserAuthenticated::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

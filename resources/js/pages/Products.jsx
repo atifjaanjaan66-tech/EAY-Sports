@@ -213,15 +213,15 @@ export const Products = ({ onNavigate }) => {
   // Initialize filters from server props for perfect state preservation
   const [searchQuery, setSearchQuery]       = useState(filters.search || '')
   const [priceRange, setPriceRange]         = useState(Number(filters.price_max) || 200)
-  const [minRating, setMinRating]           = useState(0)
+  const [minRating, setMinRating]           = useState(Number(filters.rating) || 0)
   const [onlyCustomizable, setOnlyCustomizable] = useState(false)
   const [sortBy, setSortBy]                 = useState(
     filters.sort === 'low_high' ? 'Price: Low to High' :
     filters.sort === 'high_low' ? 'Price: High to Low' : 'Featured'
   )
   const [view, setView]                     = useState('grid')
-  const [selectedColor, setSelectedColor]   = useState(null)
-  const [selectedSize, setSelectedSize]     = useState(null)
+  const [selectedColor, setSelectedColor]   = useState(filters.color || null)
+  const [selectedSize, setSelectedSize]     = useState(filters.size || null)
   const [isFilterOpen, setIsFilterOpen]     = useState(false)
 
   // Server-side pagination state — page comes from the server via Inertia
@@ -251,13 +251,34 @@ export const Products = ({ onNavigate }) => {
     }
   }, [filters.sort])
 
+  useEffect(() => {
+    if (filters.rating !== undefined) {
+      setMinRating(Number(filters.rating) || 0)
+    }
+  }, [filters.rating])
+
+  useEffect(() => {
+    if (filters.color !== undefined) {
+      setSelectedColor(filters.color || null)
+    }
+  }, [filters.color])
+
+  useEffect(() => {
+    if (filters.size !== undefined) {
+      setSelectedSize(filters.size || null)
+    }
+  }, [filters.size])
+
   // Reactively sync primary search, price limits, and sorting with server-side SQL queries
   useEffect(() => {
     const isSearchDiff = searchQuery !== (filters.search || '')
     const isPriceDiff  = priceRange !== (Number(filters.price_max) || 200)
     const isSortDiff   = sortBy !== (filters.sort === 'low_high' ? 'Price: Low to High' : filters.sort === 'high_low' ? 'Price: High to Low' : 'Featured')
+    const isRatingDiff = minRating !== (Number(filters.rating) || 0)
+    const isColorDiff  = selectedColor !== (filters.color || null)
+    const isSizeDiff   = selectedSize !== (filters.size || null)
 
-    if (isSearchDiff || isPriceDiff || isSortDiff) {
+    if (isSearchDiff || isPriceDiff || isSortDiff || isRatingDiff || isColorDiff || isSizeDiff) {
       setIsSearching(true)
     }
 
@@ -280,6 +301,28 @@ export const Products = ({ onNavigate }) => {
       if (sortBy === 'Price: Low to High') sortVal = 'low_high'
       if (sortBy === 'Price: High to Low') sortVal = 'high_low'
       params.set('sort', sortVal)
+
+      if (minRating > 0) {
+        params.set('rating', minRating)
+      } else {
+        params.delete('rating')
+      }
+
+      if (selectedColor) {
+        params.set('color', selectedColor)
+      } else {
+        params.delete('color')
+      }
+
+      if (selectedSize) {
+        params.set('size', selectedSize)
+      } else {
+        params.delete('size')
+      }
+
+      if (isSearchDiff || isPriceDiff || isSortDiff || isRatingDiff || isColorDiff || isSizeDiff) {
+        params.delete('page')
+      }
       
       router.visit(`/products?${params.toString()}`, {
         preserveState: true,
@@ -291,17 +334,14 @@ export const Products = ({ onNavigate }) => {
     }, 400) // 400ms debounce
     
     return () => clearTimeout(delayDebounceFn)
-  }, [searchQuery, priceRange, sortBy])
+  }, [searchQuery, priceRange, sortBy, minRating, selectedColor, selectedSize])
 
-  // Apply local micro-filters (rating, customizable, color, size) on the already-paginated server results
+  // Apply local micro-filters (customizable) on server results
   const filtered = useMemo(() => {
     let list = products
-    if (minRating > 0)    list = list.filter(p => p.rating >= minRating)
     if (onlyCustomizable) list = list.filter(p => p.customizable)
-    if (selectedColor)    list = list.filter(p => p.colors && p.colors.includes(selectedColor))
-    if (selectedSize)     list = list.filter(p => p.sizes && p.sizes.includes(selectedSize))
     return list
-  }, [products, minRating, onlyCustomizable, selectedColor, selectedSize])
+  }, [products, onlyCustomizable])
 
   // Navigate to a specific page — server fetches the correct slice
   const handlePageChange = useCallback((page) => {

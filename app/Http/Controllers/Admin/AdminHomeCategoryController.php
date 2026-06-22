@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\HomeCategory;
 use App\Traits\FlashNotifications;
 use App\Traits\ImageOptimizer;
@@ -26,7 +27,8 @@ class AdminHomeCategoryController extends Controller
      */
     public function create()
     {
-        return view('admin.home_categories.create');
+        $categories = Category::whereNull('parent_id')->with('subcategories')->get();
+        return view('admin.home_categories.create', compact('categories'));
     }
 
     /**
@@ -38,7 +40,7 @@ class AdminHomeCategoryController extends Controller
             'name' => 'required|string|max:255',
             'count' => 'required|string|max:255',
             'gradient' => 'required|string|max:255',
-            'image_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'image_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:20480',
             'image_url' => 'nullable|url|max:2048',
             'status' => 'required',
             'order' => 'required|integer',
@@ -72,7 +74,8 @@ class AdminHomeCategoryController extends Controller
     public function edit($id)
     {
         $category = HomeCategory::findOrFail($id);
-        return view('admin.home_categories.edit', compact('category'));
+        $categories = Category::whereNull('parent_id')->with('subcategories')->get();
+        return view('admin.home_categories.edit', compact('category', 'categories'));
     }
 
     /**
@@ -84,7 +87,7 @@ class AdminHomeCategoryController extends Controller
             'name' => 'required|string|max:255',
             'count' => 'required|string|max:255',
             'gradient' => 'required|string|max:255',
-            'image_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+            'image_file' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:20480',
             'image_url' => 'nullable|url|max:2048',
             'status' => 'required',
             'order' => 'required|integer',

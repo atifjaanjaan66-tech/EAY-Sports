@@ -10,21 +10,19 @@ use Illuminate\Support\Facades\Route;
 */
 Route::prefix('dealer')->name('dealer.')->group(function () {
 
-    // Public: Dealer Application
-    Route::get('/apply',  [\App\Http\Controllers\Dealer\DealerApplicationController::class, 'showForm'])->name('apply');
-    Route::post('/apply', [\App\Http\Controllers\Dealer\DealerApplicationController::class, 'submit'])->middleware('throttle:3,1')->name('apply.submit');
-
-    // Authentication — rate-limited to prevent brute-force
-    Route::middleware(['throttle:6,1'])->group(function () {
+    // Guest-only Dealer portal routes
+    Route::middleware('redirect.if.auth')->group(function () {
+        Route::get('/apply',  [\App\Http\Controllers\Dealer\DealerApplicationController::class, 'showForm'])->name('apply');
         Route::get('/login',   [\App\Http\Controllers\Dealer\DealerAuthController::class, 'showLogin'])->name('login');
-        Route::post('/login',  [\App\Http\Controllers\Dealer\DealerAuthController::class, 'login'])->name('login.submit');
+        Route::get('/forgot-password',        [\App\Http\Controllers\Dealer\DealerAuthController::class, 'showForgotPassword'])->name('forgot-password');
+        Route::get('/reset-password/{token}', [\App\Http\Controllers\Dealer\DealerAuthController::class, 'showResetForm'])->name('reset-password');
     });
-    Route::post('/logout', [\App\Http\Controllers\Dealer\DealerAuthController::class, 'logout'])->name('logout');
 
-    // Forgot / Reset Password — rate limited to prevent email bombing
-    Route::get('/forgot-password',        [\App\Http\Controllers\Dealer\DealerAuthController::class, 'showForgotPassword'])->name('forgot-password');
+    // POST submissions & non-GET routes
+    Route::post('/apply', [\App\Http\Controllers\Dealer\DealerApplicationController::class, 'submit'])->middleware('throttle:3,1')->name('apply.submit');
+    Route::post('/login',  [\App\Http\Controllers\Dealer\DealerAuthController::class, 'login'])->middleware('throttle:6,1')->name('login.submit');
+    Route::post('/logout', [\App\Http\Controllers\Dealer\DealerAuthController::class, 'logout'])->name('logout');
     Route::post('/forgot-password',       [\App\Http\Controllers\Dealer\DealerAuthController::class, 'sendResetLink'])->middleware('throttle:3,1')->name('forgot-password.submit');
-    Route::get('/reset-password/{token}', [\App\Http\Controllers\Dealer\DealerAuthController::class, 'showResetForm'])->name('reset-password');
     Route::post('/reset-password',        [\App\Http\Controllers\Dealer\DealerAuthController::class, 'resetPassword'])->middleware('throttle:5,1')->name('reset-password.submit');
 
     // Protected B2B Dealer Routes

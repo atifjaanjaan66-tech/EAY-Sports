@@ -42,6 +42,30 @@ class ProductResource extends JsonResource
             ? '/storage/' . $this->featured_image
             : 'https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=400&h=400&fit=crop&q=80';
 
+        $avgRating = isset($this->reviews_avg_rating)
+            ? round($this->reviews_avg_rating, 1)
+            : (round($this->reviews()->avg('rating') ?? 0, 1));
+        
+        $reviewsCount = isset($this->reviews_count)
+            ? $this->reviews_count
+            : $this->reviews()->count();
+
+        $defaultColors = ['#1D4ED8', '#DC2626', '#16A34A', '#FFFFFF', '#1e293b', '#374151', '#4F46E5'];
+        $defaultSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'One Size'];
+
+        $productColors = is_array($this->colors) && count($this->colors) > 0 ? $this->colors : $defaultColors;
+        $productSizes = is_array($this->sizes) && count($this->sizes) > 0 ? $this->sizes : $defaultSizes;
+
+        $colorsList = [
+            '#1D4ED8' => 'Blue',
+            '#DC2626' => 'Red',
+            '#16A34A' => 'Green',
+            '#FFFFFF' => 'White',
+            '#1e293b' => 'Black',
+            '#374151' => 'Gray',
+            '#4F46E5' => 'Indigo'
+        ];
+
         $base = [
             'id'                => $this->id,
             'name'              => $this->title,
@@ -52,11 +76,10 @@ class ProductResource extends JsonResource
             'sale_price'        => $this->sale_price ? (float) $this->sale_price : null,
             'badge'             => $this->is_featured ? 'Featured' : null,
             'customizable'      => true,
-            // NOTE: Replace with real rating/review aggregation when reviews table exists
-            'rating'            => 4.5,
-            'reviews'           => 124,
-            'colors'            => ['#1D4ED8', '#DC2626', '#16A34A'],
-            'sizes'             => ['S', 'M', 'L', 'XL'],
+            'rating'            => $avgRating,
+            'reviews'           => $reviewsCount,
+            'colors'            => $productColors,
+            'sizes'             => $productSizes,
             'image'             => $featuredImage,
             'category'          => $parentCatName,
             'subcategory'       => $subCategorySlug,
@@ -79,18 +102,20 @@ class ProductResource extends JsonResource
                 $images->push('https://images.unsplash.com/photo-1551280857-2b9bbe52acf4?w=800&h=1000&fit=crop&q=80');
             }
 
+            $mappedColorsDetail = [];
+            foreach ($productColors as $hex) {
+                $mappedColorsDetail[] = [
+                    'name' => $colorsList[$hex] ?? 'Custom',
+                    'hex'  => $hex
+                ];
+            }
+
             $base = array_merge($base, [
                 'description' => $this->description,
                 'images'      => $images->toArray(),
-                'colors'      => [
-                    ['name' => 'Blue',  'hex' => '#1D4ED8'],
-                    ['name' => 'Red',   'hex' => '#DC2626'],
-                    ['name' => 'Black', 'hex' => '#1e293b'],
-                    ['name' => 'White', 'hex' => '#ffffff'],
-                    ['name' => 'Green', 'hex' => '#16A34A'],
-                ],
-                'sizes'    => ['XS', 'S', 'M', 'L', 'XL', '2XL'],
-                'features' => is_array($this->features) && count($this->features) > 0
+                'colors'      => $mappedColorsDetail,
+                'sizes'       => $productSizes,
+                'features'    => is_array($this->features) && count($this->features) > 0
                     ? $this->features
                     : [
                         'Moisture-wicking fabric',
@@ -100,6 +125,13 @@ class ProductResource extends JsonResource
                         'Quick-dry technology',
                         'Fully customizable',
                     ],
+                'reviews_list' => ($this->relationLoaded('reviews') ? $this->reviews : $this->reviews()->latest()->get())->map(fn($r) => [
+                    'id' => $r->id,
+                    'reviewer_name' => $r->reviewer_name,
+                    'rating' => $r->rating,
+                    'comment' => $r->comment,
+                    'date' => $r->created_at->diffForHumans(),
+                ])->toArray(),
             ]);
         }
 

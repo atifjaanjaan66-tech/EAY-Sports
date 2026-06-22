@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react'
 import { Link, router, useForm } from '@inertiajs/react'
 import DealerLayout from '../../../components/Dealer/DealerLayout'
 import { FaTrash, FaPlus, FaCartPlus, FaArrowLeft, FaCalculator } from 'react-icons/fa'
+import toast from 'react-hot-toast'
 
 export default function Create({ products = [], savedDesigns = [], dealer = {} }) {
   const [rows, setRows] = useState([
@@ -91,7 +92,7 @@ export default function Create({ products = [], savedDesigns = [], dealer = {} }
   // Removes a row
   const removeRow = (index) => {
     if (rows.length === 1) {
-      alert('You must have at least 1 product row to submit bulk orders.')
+      toast.error('You must have at least 1 product row to submit bulk orders.')
       return
     }
     setRows(prevRows => prevRows.filter((_, idx) => idx !== index))
@@ -106,7 +107,7 @@ export default function Create({ products = [], savedDesigns = [], dealer = {} }
     // Validate that all rows have selected products
     const incompleteRow = rows.some(r => !r.product_id)
     if (incompleteRow) {
-      alert('Please select valid products for all items in your cart.')
+      toast.error('Please select valid products for all items in your cart.')
       return
     }
 

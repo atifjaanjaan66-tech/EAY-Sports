@@ -2,13 +2,51 @@ import React from 'react'
 import { Link, router } from '@inertiajs/react'
 import DealerLayout from '../../../components/Dealer/DealerLayout'
 import { FaPalette, FaTrash, FaEye, FaChevronRight } from 'react-icons/fa'
+import Swal from 'sweetalert2'
+import 'sweetalert2/dist/sweetalert2.min.css'
 
 export default function Index({ designs = [] }) {
   
   const handleDeleteDesign = (id) => {
-    if (confirm('Are you sure you want to delete this B2B saved design template?')) {
-      router.delete(`/dealer/designs/${id}`)
-    }
+    Swal.fire({
+      title: 'Delete Template?',
+      text: 'Are you sure you want to delete this B2B saved design template?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Yes, Delete',
+      cancelButtonText: 'Cancel',
+      background: '#ffffff',
+      color: '#1e293b',
+      customClass: {
+        popup: 'rounded-2xl border border-slate-100 shadow-xl p-6 font-sans',
+        title: 'text-lg font-extrabold text-slate-800 uppercase tracking-tight',
+        htmlContainer: 'text-sm text-slate-500 mt-2',
+        confirmButton: 'bg-rose-600 hover:bg-rose-500 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider shadow-md hover:scale-[1.02] active:scale-[0.99] transition-all mr-2 cursor-pointer',
+        cancelButton: 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all cursor-pointer'
+      },
+      buttonsStyling: false
+    }).then((result) => {
+      if (result.isConfirmed) {
+        router.delete(`/dealer/designs/${id}`, {
+          onSuccess: () => {
+            Swal.fire({
+              title: 'Deleted!',
+              text: 'Design template has been deleted successfully.',
+              icon: 'success',
+              timer: 1500,
+              showConfirmButton: false,
+              background: '#ffffff',
+              color: '#1e293b',
+              customClass: {
+                popup: 'rounded-2xl border border-slate-100 shadow-xl p-6 font-sans',
+                title: 'text-lg font-extrabold text-slate-800 uppercase tracking-tight',
+                htmlContainer: 'text-sm text-slate-500 mt-2'
+              }
+            })
+          }
+        })
+      }
+    })
   }
 
   return (

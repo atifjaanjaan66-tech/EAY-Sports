@@ -126,7 +126,7 @@ class HomeController extends Controller
     {
         try {
             $request->validate([
-                'image' => 'required|image|mimes:jpg,jpeg,png,webp|max:2048',
+                'image' => 'required|image|mimes:jpg,jpeg,png,webp|max:20480',
                 'status' => 'required',
                 'order' => 'required|integer',
             ]);
@@ -166,7 +166,7 @@ class HomeController extends Controller
     {
         try {
             $request->validate([
-                'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:2048',
+                'image' => 'nullable|image|mimes:jpg,jpeg,png,webp|max:20480',
                 'status' => 'required',
                 'order' => 'required|integer',
             ]);

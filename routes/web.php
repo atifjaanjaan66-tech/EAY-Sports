@@ -25,7 +25,7 @@ Route::get('/terms-of-service', fn() => inertia('TermsOfService'))->name('terms-
 Route::get('/contact', [ContactController::class, 'index'])->name('contact');
 // Rate limit: 3 submissions per minute — prevents contact form spam
 Route::post('/contact', [ContactController::class, 'submit'])->middleware('throttle:3,1')->name('contact.submit');
-Route::get('/auth', fn() => inertia('Auth'))->name('auth');
+Route::get('/auth', fn() => inertia('Auth'))->middleware('redirect.if.auth')->name('auth');
 Route::get('/banner', [HomeController::class, 'GetBanner'])->name('banner');
 
 /*
@@ -35,6 +35,7 @@ Route::get('/banner', [HomeController::class, 'GetBanner'])->name('banner');
 */
 Route::get('/products', [ProductController::class, 'index'])->name('products');
 Route::get('/product-details/{id}', [ProductController::class, 'show'])->name('product-details');
+Route::post('/product-details/{product}/reviews', [ProductController::class, 'storeReview'])->name('products.reviews.store');
 Route::get('/builder/{id?}', [BuilderController::class, 'index'])->where('id', '.*')->name('builder');
 Route::get('/dealer-locator', [DealerLocatorController::class, 'index'])->name('dealer-locator');
 

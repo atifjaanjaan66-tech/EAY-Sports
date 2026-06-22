@@ -47,13 +47,28 @@
                                 <label for="name" class="form-label fw-bold">
                                     Category Name <span class="text-danger">*</span>
                                 </label>
-                                <input type="text"
-                                       class="form-control"
-                                       id="name"
-                                       name="name"
-                                       value="{{ old('name', $category->name) }}"
-                                       required>
-                                <small class="text-muted">Example: Jerseys, T-Shirts, Hoodies</small>
+                                <select class="form-select @error('name') is-invalid @enderror"
+                                        id="name"
+                                        name="name"
+                                        required>
+                                    <option value="" disabled>Select Category</option>
+                                    @foreach($categories as $cat)
+                                        <option value="{{ $cat->name }}" {{ old('name', $category->name) == $cat->name ? 'selected' : '' }}>
+                                            {{ $cat->name }}
+                                        </option>
+                                        @foreach($cat->subcategories as $child)
+                                            <option value="{{ $child->name }}" {{ old('name', $category->name) == $child->name ? 'selected' : '' }}>
+                                                &nbsp;&nbsp;— {{ $child->name }}
+                                            </option>
+                                            @foreach($child->subcategories as $subchild)
+                                                <option value="{{ $subchild->name }}" {{ old('name', $category->name) == $subchild->name ? 'selected' : '' }}>
+                                                    &nbsp;&nbsp;&nbsp;&nbsp;— {{ $subchild->name }}
+                                                </option>
+                                            @endforeach
+                                        @endforeach
+                                    @endforeach
+                                </select>
+                                <small class="text-muted">Select an existing category or subcategory.</small>
                             </div>
 
                             <!-- Count / Subtitle -->
@@ -112,6 +127,15 @@
                                        name="image_file"
                                        accept="image/*">
                                 <small class="text-muted">Recommended: vertical aspect ratio. <strong>Note: Uploading a file will override any URL below.</strong></small>
+                                
+                                <!-- Selected Image Preview -->
+                                <div id="image-preview-container" class="mt-3" style="display: none;">
+                                    <label class="form-label fw-bold d-block">Selected Image Preview:</label>
+                                    <div class="mx-auto rounded border overflow-hidden mt-2" style="width: 150px; height: 180px;">
+                                        <img id="image-preview" src="" alt="Selected Preview" class="w-100 h-100 object-cover">
+                                    </div>
+                                    <div class="text-muted small mt-1"><i class="bi bi-check-circle-fill text-success me-1"></i> Optimized — ready to save</div>
+                                </div>
                             </div>
 
                             <div class="col-12 py-1 text-center">
@@ -209,6 +233,114 @@
 
         // Initialize state
         updateState();
+
+        // ── Image Preview and Client-side Compression ──
+        const imageFileInput = document.getElementById('image_file');
+        const previewContainer = document.getElementById('image-preview-container');
+        const form = document.querySelector('form');
+
+        function compressImage(file, maxWidth = 1200, maxHeight = 1200, quality = 0.75) {
+            return new Promise((resolve) => {
+                if (!file.type.startsWith('image/')) {
+                    return resolve(file);
+                }
+
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const canvas = document.createElement('canvas');
+                        let width = img.width;
+                        let height = img.height;
+
+                        if (width > height) {
+                            if (width > maxWidth) {
+                                height = Math.round((height * maxWidth) / width);
+                                width = maxWidth;
+                            }
+                        } else {
+                            if (height > maxHeight) {
+                                width = Math.round((width * maxHeight) / height);
+                                height = maxHeight;
+                            }
+                        }
+
+                        canvas.width = width;
+                        canvas.height = height;
+
+                        const ctx = canvas.getContext('2d');
+                        ctx.drawImage(img, 0, 0, width, height);
+
+                        canvas.toBlob((blob) => {
+                            if (blob) {
+                                const compressedFile = new File([blob], file.name.replace(/\.[^/.]+$/, "") + ".jpg", {
+                                    type: 'image/jpeg',
+                                    lastModified: Date.now()
+                                });
+                                resolve(compressedFile);
+                            } else {
+                                resolve(file);
+                            }
+                        }, 'image/jpeg', quality);
+                    };
+                    img.onerror = () => resolve(file);
+                    img.src = e.target.result;
+                };
+                reader.onerror = () => resolve(file);
+                reader.readAsDataURL(file);
+            });
+        }
+
+        if (imageFileInput) {
+            imageFileInput.addEventListener('change', async function () {
+                if (this.files && this.files[0]) {
+                    const file = this.files[0];
+                    previewContainer.innerHTML = '<div class="text-info small mt-2"><i class="spinner-border spinner-border-sm me-1"></i> Optimizing image...</div>';
+                    previewContainer.style.display = 'block';
+
+                    const compressed = await compressImage(file);
+                    
+                    const dt = new DataTransfer();
+                    dt.items.add(compressed);
+                    this.files = dt.files;
+
+                    const reader = new FileReader();
+                    reader.onload = function (e) {
+                        previewContainer.innerHTML = `
+                            <label class="form-label fw-bold d-block">Selected Image Preview:</label>
+                            <div class="mx-auto rounded border overflow-hidden mt-2" style="width: 150px; height: 180px;">
+                                <img src="${e.target.result}" alt="Selected Preview" class="w-100 h-100 object-cover">
+                            </div>
+                            <div class="text-muted small mt-1"><i class="bi bi-check-circle-fill text-success me-1"></i> Optimized — ready to save</div>
+                        `;
+                    };
+                    reader.readAsDataURL(compressed);
+                } else {
+                    previewContainer.style.display = 'none';
+                    previewContainer.innerHTML = '';
+                }
+            });
+        }
+
+        // Limit post size check
+        if (form) {
+            form.addEventListener('submit', function (e) {
+                let totalSize = 0;
+                if (imageFileInput && imageFileInput.files && imageFileInput.files.length > 0) {
+                    totalSize += imageFileInput.files[0].size;
+                }
+                const totalMB = totalSize / (1024 * 1024);
+                if (totalMB > 20) {
+                    e.preventDefault();
+                    Swal.fire({
+                        title: 'Upload Limit Exceeded',
+                        text: `The total size of selected image (${totalMB.toFixed(2)} MB) exceeds the upload limit (20 MB). Please choose a compressed file.`,
+                        icon: 'error',
+                        confirmButtonColor: '#dc3545'
+                    });
+                }
+            });
+        }
     });
 </script>
 @endpush

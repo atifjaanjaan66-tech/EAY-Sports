@@ -239,7 +239,12 @@
                 btnText.innerText = 'Copy Code';
             }, 2000);
         }).catch(err => {
-            alert('Failed to copy. Please copy it manually.');
+            Swal.fire({
+                title: 'Copy Failed',
+                text: 'Failed to copy. Please copy it manually.',
+                icon: 'error',
+                confirmButtonColor: '#6c757d'
+            });
         });
     }
 </script>

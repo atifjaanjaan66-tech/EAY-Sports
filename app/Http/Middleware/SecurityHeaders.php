@@ -50,6 +50,7 @@ class SecurityHeaders
             "img-src 'self' data: https: http:",
             "media-src 'self' data: https: http:",
             "object-src 'none'",
+            "frame-src 'self' https://maps.google.com https://www.google.com",
         ];
 
         // If local development, allow Vite Dev Server HMR

@@ -32,12 +32,49 @@ class ProductController extends Controller
         // 2. Category Filter
         if ($request->filled('category') && strtolower($request->input('category')) !== 'all') {
             $categorySlug = strtolower($request->input('category'));
-            $query->whereHas('categories', function ($q) use ($categorySlug) {
-                $q->where('slug', $categorySlug)
-                  ->orWhereHas('parent', function ($pq) use ($categorySlug) {
-                      $pq->where('slug', $categorySlug);
-                  });
-            });
+            
+            // Check for smart keyword-based matching for home page category cards
+            $smartMatches = [
+                'shirts'      => ['shirt'],
+                't-shirts'    => ['shirt'],
+                'jerseys'     => ['jersey'],
+                'socks'       => ['sock'],
+                'caps'        => ['cap', 'hat'],
+                'caps-&-hats' => ['cap', 'hat'],
+                'caps-hats'   => ['cap', 'hat'],
+                'hoodies'     => ['hody', 'hoodie'],
+                'shorts'      => ['short'],
+                'jackets'     => ['jacket', 'jecket'],
+                'tracksuits'  => ['track-suit', 'tracksuit'],
+                'bags'        => ['bag'],
+            ];
+
+            if (array_key_exists($categorySlug, $smartMatches)) {
+                $keywords = $smartMatches[$categorySlug];
+                $query->whereHas('categories', function ($q) use ($keywords) {
+                    $q->where(function ($subQ) use ($keywords) {
+                        foreach ($keywords as $word) {
+                            $subQ->orWhere('slug', 'like', "%{$word}%")
+                                 ->orWhere('name', 'like', "%{$word}%");
+                        }
+                    });
+                });
+            } elseif ($categorySlug === 'softball-jerseys') {
+                $query->whereHas('categories', function ($q) {
+                    $q->where('slug', 'like', '%softball%')->where(function($subQ) {
+                        $subQ->where('slug', 'like', '%jersey%')
+                             ->orWhere('name', 'like', '%jersey%');
+                    });
+                });
+            } else {
+                // Default behavior for exact category or parent category slug match
+                $query->whereHas('categories', function ($q) use ($categorySlug) {
+                    $q->where('slug', $categorySlug)
+                      ->orWhereHas('parent', function ($pq) use ($categorySlug) {
+                          $pq->where('slug', $categorySlug);
+                      });
+                });
+            }
         }
 
         // 3. Subcategory Filter
@@ -53,7 +90,32 @@ class ProductController extends Controller
             $query->where('price', '<=', (float) $request->input('price_max'));
         }
 
-        // 5. Sorting
+        // 5. Color Filter
+        if ($request->filled('color')) {
+            $color = $request->input('color');
+            $query->whereJsonContains('colors', $color);
+        }
+
+        // 6. Size Filter
+        if ($request->filled('size')) {
+            $size = $request->input('size');
+            $query->whereJsonContains('sizes', $size);
+        }
+
+        // 7. Rating Filter
+        if ($request->filled('rating')) {
+            $rating = (int) $request->input('rating');
+            if ($rating > 0) {
+                $productIdsWithRating = \DB::table('product_reviews')
+                    ->select('product_id')
+                    ->groupBy('product_id')
+                    ->havingRaw('AVG(rating) >= ?', [$rating])
+                    ->pluck('product_id');
+                $query->whereIn('id', $productIdsWithRating);
+            }
+        }
+
+        // 8. Sorting
         $sort = $request->input('sort', 'featured');
         if ($sort === 'low_high') {
             $query->orderBy('price', 'asc');
@@ -87,7 +149,7 @@ class ProductController extends Controller
                 'per_page'     => $paginated->perPage(),
             ],
             'categories' => array_merge([['name' => 'All', 'slug' => 'all']], $dbCategories),
-            'filters'    => $request->only(['search', 'category', 'subcategory', 'price_max', 'sort']),
+            'filters'    => $request->only(['search', 'category', 'subcategory', 'price_max', 'sort', 'color', 'size', 'rating']),
         ]);
     }
 
@@ -99,9 +161,9 @@ class ProductController extends Controller
     {
         // Unambiguous lookup: numeric string = ID, otherwise = slug
         if (is_numeric($id)) {
-            $product = Product::with(['categories.parent', 'images'])->find((int) $id);
+            $product = Product::with(['categories.parent', 'images', 'reviews'])->find((int) $id);
         } else {
-            $product = Product::with(['categories.parent', 'images'])->where('slug', $id)->first();
+            $product = Product::with(['categories.parent', 'images', 'reviews'])->where('slug', $id)->first();
         }
 
         $mappedProduct   = null;
@@ -175,5 +237,25 @@ class ProductController extends Controller
             ]);
 
         return response()->json(['products' => $products, 'total' => $totalCount]);
+    }
+
+    /**
+     * Submit rating/review for a product.
+     */
+    public function storeReview(Request $request, Product $product)
+    {
+        $request->validate([
+            'rating' => 'required|integer|min:1|max:5',
+            'reviewer_name' => 'required|string|max:255',
+            'comment' => 'nullable|string|max:1000',
+        ]);
+
+        $product->reviews()->create([
+            'rating' => $request->rating,
+            'reviewer_name' => $request->reviewer_name,
+            'comment' => $request->comment,
+        ]);
+
+        return back()->with('success', 'Thank you for your review!');
     }
 }

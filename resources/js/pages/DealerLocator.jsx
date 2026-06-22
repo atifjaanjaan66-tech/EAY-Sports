@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { MapPin, Phone, Mail, Search, Navigation, ZoomIn, ZoomOut, Compass, Info, ArrowLeft, Globe } from 'lucide-react'
 import { SPACING } from '../config/theme'
 import { router } from '@inertiajs/react'
+import toast from 'react-hot-toast'
 
 export const DealerLocator = ({ dealers = [], areas = [], searchedZip = '', searchedDistance = 50, flashError = null, nearestFallback = false, exactMatch = false }) => {
   
@@ -269,7 +270,9 @@ export const DealerLocator = ({ dealers = [], areas = [], searchedZip = '', sear
   // Alert on flashError
   useEffect(() => {
     if (flashError) {
-      alert(flashError)
+      toast.error(flashError, {
+        id: 'dealer-locator-error'
+      })
     }
   }, [flashError])
 

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, memo } from 'react'
-import { router, usePage } from '@inertiajs/react'
+import { router, usePage, useForm } from '@inertiajs/react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Star, Heart, ShoppingCart, Truck, RefreshCcw, ShieldCheck, ChevronRight, Check } from 'lucide-react'
 import { COLORS, TEXT, BG, SPACING, GRADIENTS, BTN } from '../config/theme'
@@ -58,6 +58,23 @@ export const ProductDetails = memo(({ id, onNavigate }) => {
   const [qty, setQty] = useState(1)
   const [customName, setCustomName] = useState('')
   const [customNumber, setCustomNumber] = useState('')
+
+  const reviewForm = useForm({
+    reviewer_name: '',
+    rating: 5,
+    comment: ''
+  })
+
+  const handleReviewSubmit = useCallback((e) => {
+    e.preventDefault();
+    reviewForm.post(`/product-details/${activeProduct.id}/reviews`, {
+      preserveScroll: true,
+      onSuccess: () => {
+        reviewForm.reset();
+        toast.success('Thank you! Your review has been submitted.', { icon: '⭐️' });
+      }
+    });
+  }, [reviewForm, activeProduct])
 
   // Sync state values with props updates
   useEffect(() => {
@@ -331,6 +348,144 @@ export const ProductDetails = memo(({ id, onNavigate }) => {
             </motion.div>
 
           </motion.div>
+        </div>
+
+        {/* ─── PRODUCT REVIEWS SECTION ───────────────── */}
+        <div className="mt-32 pt-16 border-t border-slate-100">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 items-start">
+            
+            {/* Rating Summary Card */}
+            <div className="bg-white border border-slate-100 rounded-3xl p-8 shadow-xl shadow-slate-200/20">
+              <h3 className={`${TEXT.dark} text-2xl font-semibold mb-6`}>Customer Reviews</h3>
+              <div className="flex items-baseline gap-4 mb-4">
+                <span className="text-6xl font-bold text-slate-800 tracking-tight">{activeProduct?.rating || 0}</span>
+                <span className="text-lg text-slate-400">out of 5</span>
+              </div>
+              <div className="flex text-amber-400 mb-6">
+                {[1, 2, 3, 4, 5].map(s => (
+                  <Star key={s} size={22} fill="currentColor" className={s <= Math.round(activeProduct?.rating || 0) ? 'text-amber-400 fill-amber-400' : 'text-slate-200 fill-slate-200'} />
+                ))}
+              </div>
+              <p className="text-sm text-slate-500 mb-6">{activeProduct?.reviews || 0} customer ratings</p>
+              
+              {/* Rating bars */}
+              <div className="space-y-3.5">
+                {[5, 4, 3, 2, 1].map((stars) => {
+                  const count = (activeProduct?.reviews_list || []).filter(r => r.rating === stars).length;
+                  const total = (activeProduct?.reviews_list || []).length || 1;
+                  const percentage = Math.round((count / total) * 100);
+                  return (
+                    <div key={stars} className="flex items-center gap-3 text-sm">
+                      <span className="w-3 text-slate-500 font-medium">{stars}</span>
+                      <Star size={14} className="text-amber-400 fill-amber-400 flex-shrink-0" />
+                      <div className="flex-1 h-2 bg-slate-100 rounded-full overflow-hidden">
+                        <div className="h-full bg-amber-400 rounded-full" style={{ width: `${percentage}%` }} />
+                      </div>
+                      <span className="w-8 text-right text-slate-400 text-xs">{percentage}%</span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Review List & Submission form */}
+            <div className="lg:col-span-2 space-y-12">
+              {/* Review form */}
+              <div className="bg-white border border-slate-100 rounded-3xl p-8 shadow-xl shadow-slate-200/20">
+                <h4 className={`${TEXT.dark} text-xl font-semibold mb-6`}>Write a Review</h4>
+                <form onSubmit={handleReviewSubmit} className="space-y-6">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                    <div>
+                      <label className="block text-xs uppercase tracking-wider font-bold text-slate-400 mb-2">Your Name</label>
+                      <input
+                        type="text"
+                        required
+                        value={reviewForm.data.reviewer_name}
+                        onChange={e => reviewForm.setData('reviewer_name', e.target.value)}
+                        placeholder="John Doe"
+                        className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-sm text-slate-700"
+                      />
+                      {reviewForm.errors.reviewer_name && <p className="text-red-500 text-xs mt-1">{reviewForm.errors.reviewer_name}</p>}
+                    </div>
+                    <div>
+                      <label className="block text-xs uppercase tracking-wider font-bold text-slate-400 mb-2">Overall Rating</label>
+                      <div className="flex gap-1.5 py-2.5">
+                        {[1, 2, 3, 4, 5].map((s) => (
+                          <button
+                            type="button"
+                            key={s}
+                            onClick={() => reviewForm.setData('rating', s)}
+                            className="text-slate-300 hover:scale-110 transition-transform"
+                          >
+                            <Star
+                              size={28}
+                              className={s <= reviewForm.data.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-200 fill-slate-200'}
+                            />
+                          </button>
+                        ))}
+                      </div>
+                      {reviewForm.errors.rating && <p className="text-red-500 text-xs mt-1">{reviewForm.errors.rating}</p>}
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs uppercase tracking-wider font-bold text-slate-400 mb-2">Comments</label>
+                    <textarea
+                      rows={4}
+                      value={reviewForm.data.comment}
+                      onChange={e => reviewForm.setData('comment', e.target.value)}
+                      placeholder="What did you like or dislike? How was the fitting?"
+                      className="w-full px-4 py-3.5 bg-slate-50 border border-slate-200 rounded-2xl focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all text-sm text-slate-700 resize-none"
+                    />
+                    {reviewForm.errors.comment && <p className="text-red-500 text-xs mt-1">{reviewForm.errors.comment}</p>}
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={reviewForm.processing}
+                    className="px-8 py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl font-semibold text-sm shadow-lg shadow-indigo-200/50 hover:shadow-xl transition-all disabled:opacity-50"
+                  >
+                    {reviewForm.processing ? 'Submitting...' : 'Submit Review'}
+                  </button>
+                </form>
+              </div>
+
+              {/* Review list */}
+              <div className="space-y-6">
+                <h4 className={`${TEXT.dark} text-xl font-semibold mb-6`}>Recent Feedback</h4>
+                {(activeProduct?.reviews_list || []).length === 0 ? (
+                  <div className="text-center py-12 bg-white rounded-3xl border border-slate-100 text-slate-400">
+                    No reviews yet. Be the first to rate this product!
+                  </div>
+                ) : (
+                  <div className="space-y-6">
+                    {(activeProduct?.reviews_list || []).map((review) => (
+                      <div key={review.id} className="bg-white border border-slate-100 rounded-3xl p-6 shadow-sm flex gap-4 items-start">
+                        {/* Avatar */}
+                        <div className="w-12 h-12 rounded-2xl bg-indigo-50 flex items-center justify-center text-indigo-600 font-bold text-lg flex-shrink-0">
+                          {review.reviewer_name.charAt(0).toUpperCase()}
+                        </div>
+                        {/* Content */}
+                        <div className="flex-1">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-1 mb-2">
+                            <h5 className="font-semibold text-slate-700">{review.reviewer_name}</h5>
+                            <span className="text-xs text-slate-400">{review.date}</span>
+                          </div>
+                          <div className="flex text-amber-400 gap-0.5 mb-3">
+                            {[1, 2, 3, 4, 5].map(s => (
+                              <Star key={s} size={14} fill="currentColor" className={s <= review.rating ? 'text-amber-400 fill-amber-400' : 'text-slate-100 fill-slate-100'} />
+                            ))}
+                          </div>
+                          <p className="text-slate-600 text-sm leading-relaxed whitespace-pre-wrap">{review.comment}</p>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+          </div>
         </div>
 
         {/* ─── RELATED PRODUCTS ──────────────────────── */}

@@ -55,8 +55,12 @@ class AdminProductController extends Controller
             'short_description' => 'nullable|string',
             'description' => 'nullable|string',
             'features' => 'nullable|string',
-            'featured_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
-            'gallery_images.*' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
+            'colors' => 'nullable|array',
+            'colors.*' => 'string',
+            'sizes' => 'nullable|array',
+            'sizes.*' => 'string',
+            'featured_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:20480',
+            'gallery_images.*' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:20480',
         ]);
 
         $slug = $request->slug ? Str::slug($request->slug) : $this->generateUniqueSlug($request->title);
@@ -85,6 +89,8 @@ class AdminProductController extends Controller
             'status' => $request->has('status') ? 1 : 0,
             'featured_image' => $featuredImagePath,
             'features' => $features,
+            'colors' => $request->colors ?? [],
+            'sizes' => $request->sizes ?? [],
         ]);
 
         $product->categories()->sync($request->categories);
@@ -127,8 +133,12 @@ class AdminProductController extends Controller
             'short_description' => 'nullable|string',
             'description' => 'nullable|string',
             'features' => 'nullable|string',
-            'featured_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
-            'gallery_images.*' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:2048',
+            'colors' => 'nullable|array',
+            'colors.*' => 'string',
+            'sizes' => 'nullable|array',
+            'sizes.*' => 'string',
+            'featured_image' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:20480',
+            'gallery_images.*' => 'nullable|image|mimes:jpeg,png,jpg,gif,svg,webp|max:20480',
         ]);
 
         $slug = Str::slug($request->slug);
@@ -151,6 +161,8 @@ class AdminProductController extends Controller
             'is_featured' => $request->has('is_featured') ? 1 : 0,
             'status' => $request->has('status') ? 1 : 0,
             'features' => $features,
+            'colors' => $request->colors ?? [],
+            'sizes' => $request->sizes ?? [],
         ];
 
         if ($request->hasFile('featured_image')) {

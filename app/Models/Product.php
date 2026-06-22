@@ -22,10 +22,14 @@ class Product extends Model
         'status',
         'featured_image',
         'features',
+        'colors',
+        'sizes',
     ];
 
     protected $casts = [
         'features' => 'array',
+        'colors' => 'array',
+        'sizes' => 'array',
     ];
 
     public function categories()
@@ -36,5 +40,10 @@ class Product extends Model
     public function images()
     {
         return $this->hasMany(ProductImage::class)->orderBy('sort_order', 'asc');
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(ProductReview::class);
     }
 }

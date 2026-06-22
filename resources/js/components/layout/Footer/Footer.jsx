@@ -145,7 +145,7 @@ export const Footer = () => {
               { icon: <FaInstagram />, bg: 'bg-indigo-500' },
               { icon: <FaLinkedinIn />,bg: 'bg-indigo-400' },
             ].map((s, i) => (
-              <button key={i} className={`w-9 h-9 sm:w-11 sm:h-11 rounded-lg ${s.bg} text-white flex items-center justify-center hover:scale-110 hover:bg-indigo-500 transition-all shadow-lg [&>svg]:w-4 sm:[&>svg]:w-[18px]`}>
+              <button key={i} className={`w-9 h-9 sm:w-11 sm:h-11 rounded-lg ${s.bg} text-white flex items-center justify-center hover:scale-110 hover:bg-indigo-500 transition-all shadow-lg [&>svg]:w-4 sm:[&>svg]:w-[18px] cursor-pointer`}>
                 {s.icon}
               </button>
             ))}
@@ -162,7 +162,7 @@ export const Footer = () => {
             <button 
               type="submit"
               disabled={loading}
-              className={`${BTN.primary} !px-5 !py-2.5 sm:!px-8 sm:!py-4 rounded-lg text-xs sm:text-base shadow-xl shadow-blue-100 hover:scale-105 transition-transform disabled:opacity-60 disabled:cursor-not-allowed`}
+              className={`${BTN.primary} !px-5 !py-2.5 sm:!px-8 sm:!py-4 rounded-lg text-xs sm:text-base shadow-xl shadow-blue-100 hover:scale-105 transition-transform disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer`}
             >
               {loading ? 'Subscribing...' : 'Subscribe'}
             </button>

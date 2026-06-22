@@ -195,6 +195,22 @@
         .nav-link.active {
             background-color: #27272a !important;
         }
+        
+        /* Sidebar link color overrides to fix visibility issue against dark background */
+        .sidebar .nav-link {
+            color: #9ca3af !important;
+        }
+        .sidebar .nav-link:hover {
+            color: #fff !important;
+            background-color: #1f2937 !important;
+        }
+        .sidebar .nav-link.active {
+            color: #fff !important;
+            background-color: #27272a !important;
+        }
+        .sidebar .nav-link[aria-expanded="true"] {
+            color: #fff !important;
+        }
     </style>
     @yield('styles')
     @stack('styles')
@@ -319,9 +335,8 @@
 {{-- SweetAlert2 CDN & Global Confirm Interceptor --}}
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
-    // Strip inline confirm onsubmit attributes on page load to prevent native popups
-    document.addEventListener('DOMContentLoaded', function () {
-        const forms = document.querySelectorAll('form[onsubmit*="confirm("]');
+    function initConfirmForms(root = document) {
+        const forms = root.querySelectorAll('form[onsubmit*="confirm("]');
         forms.forEach(form => {
             const onsubmitAttr = form.getAttribute('onsubmit');
             if (onsubmitAttr) {
@@ -332,6 +347,26 @@
                 }
             }
         });
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        initConfirmForms();
+
+        // Watch for dynamically added forms to prevent native popups on AJAX elements
+        const observer = new MutationObserver(mutations => {
+            mutations.forEach(mutation => {
+                mutation.addedNodes.forEach(node => {
+                    if (node.nodeType === Node.ELEMENT_NODE) {
+                        if (node.tagName === 'FORM' && node.getAttribute('onsubmit')?.includes('confirm(')) {
+                            initConfirmForms(node.parentElement || document);
+                        } else {
+                            initConfirmForms(node);
+                        }
+                    }
+                });
+            });
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
     });
 
     document.addEventListener('submit', function (e) {

@@ -200,7 +200,7 @@ class StoreAuthController extends Controller
         $user = Auth::user();
 
         $request->validate([
-            'profile_image' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:2048'],
+            'profile_image' => ['required', 'image', 'mimes:jpeg,jpg,png,webp', 'max:20480'],
         ]);
 
         if ($request->hasFile('profile_image')) {

@@ -14,6 +14,8 @@ import { logoutUser, updateUser } from '../../store/authSlice'
 import { apiRequest } from '../../store/api'
 import toast from 'react-hot-toast'
 import { router } from '@inertiajs/react'
+import Swal from 'sweetalert2'
+import 'sweetalert2/dist/sweetalert2.min.css'
 
 const STATUS_CONFIG = {
   Delivered:  { color: 'bg-emerald-50 text-emerald-700 border-emerald-100', icon: <CheckCircle2 size={13} /> },
@@ -236,18 +238,38 @@ export const Profile = ({ isOpen, onClose, onLogout }) => {
 
   const handleDeleteSavedDesign = (id, e) => {
     e.stopPropagation()
-    if (!confirm('Are you sure you want to delete this saved design?')) return
 
-    const toastId = toast.loading('Deleting saved design...')
+    Swal.fire({
+      title: 'Delete Saved Design?',
+      text: 'Are you sure you want to delete this saved design?',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Yes, Delete',
+      cancelButtonText: 'Cancel',
+      background: '#ffffff',
+      color: '#1e293b',
+      customClass: {
+        popup: 'rounded-2xl border border-slate-100 shadow-xl p-6 font-sans',
+        title: 'text-lg font-extrabold text-slate-800 uppercase tracking-tight',
+        htmlContainer: 'text-sm text-slate-500 mt-2',
+        confirmButton: 'bg-rose-600 hover:bg-rose-500 text-white font-extrabold px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider shadow-md hover:scale-[1.02] active:scale-[0.99] transition-all mr-2 cursor-pointer',
+        cancelButton: 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold px-5 py-2.5 rounded-xl text-xs uppercase tracking-wider transition-all cursor-pointer'
+      },
+      buttonsStyling: false
+    }).then((result) => {
+      if (result.isConfirmed) {
+        const toastId = toast.loading('Deleting saved design...')
 
-    dispatch(deleteSavedDesign(id))
-      .unwrap()
-      .then(() => {
-        toast.success('Design successfully deleted.', { id: toastId, icon: '🗑️' })
-      })
-      .catch((err) => {
-        toast.error(err || 'Failed to remove saved design.', { id: toastId })
-      })
+        dispatch(deleteSavedDesign(id))
+          .unwrap()
+          .then(() => {
+            toast.success('Design successfully deleted.', { id: toastId, icon: '🗑️' })
+          })
+          .catch((err) => {
+            toast.error(err || 'Failed to remove saved design.', { id: toastId })
+          })
+      }
+    })
   }
 
   const handleLogout = () => {

@@ -166,7 +166,7 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                   >
                     <button
                       onClick={() => handleNavClick(link.name)}
-                      className={`text-[13px] font-medium transition-all duration-300 flex items-center gap-1 ${isActive
+                      className={`text-[13px] font-medium transition-all duration-300 flex items-center gap-1 cursor-pointer ${isActive
                         ? 'text-white'
                         : 'text-white/80 hover:text-white'
                         }`}
@@ -183,7 +183,7 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                 <div key={link.name} className="relative group py-2">
                   <button
                     onClick={() => handleNavClick(link.name)}
-                    className={`text-[13px] font-medium transition-all duration-300 ${isActive
+                    className={`text-[13px] font-medium transition-all duration-300 cursor-pointer ${isActive
                       ? 'text-white'
                       : 'text-white/80 hover:text-white'
                       }`}
@@ -203,7 +203,7 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
               onMouseLeave={handlePagesMouseLeave}
             >
               <button
-                className={`text-[13px] font-medium transition-all duration-300 flex items-center gap-1 ${activeTab === 'Company' ? 'text-white' : 'text-white/80 hover:text-white'
+                className={`text-[13px] font-medium transition-all duration-300 flex items-center gap-1 cursor-pointer ${activeTab === 'Company' ? 'text-white' : 'text-white/80 hover:text-white'
                   }`}
               >
                 Company
@@ -220,7 +220,7 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                 <div key={link.name} className="relative group py-2">
                   <button
                     onClick={() => handleNavClick(link.name)}
-                    className={`text-[13px] font-medium transition-all duration-300 ${isActive
+                    className={`text-[13px] font-medium transition-all duration-300 cursor-pointer ${isActive
                       ? 'text-white'
                       : 'text-white/80 hover:text-white'
                       }`}
@@ -465,7 +465,7 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                       router.visit(`/products?category=${category.slug}`)
                       setIsProductsDropdownOpen(false)
                     }}
-                    className="text-left font-semibold text-indigo-600 hover:text-indigo-500 transition-colors text-xs uppercase tracking-wider block"
+                    className="text-left font-semibold text-indigo-600 hover:text-indigo-500 transition-colors text-xs uppercase tracking-wider block cursor-pointer"
                   >
                     {category.name}
                   </button>
@@ -477,7 +477,7 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                             router.visit(`/products?category=${category.slug}&subcategory=${sub.slug}`)
                             setIsProductsDropdownOpen(false)
                           }}
-                          className="text-left text-[12px] text-slate-500 hover:text-indigo-600 transition-colors block"
+                          className="text-left text-[12px] text-slate-500 hover:text-indigo-600 transition-colors block cursor-pointer"
                         >
                           {sub.name}
                         </button>
@@ -515,7 +515,7 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
                     router.visit(item.href)
                     setIsPagesDropdownOpen(false)
                   }}
-                  className="text-left group flex items-start gap-4 p-4 rounded-xl hover:bg-indigo-50/60 transition-all duration-200"
+                  className="text-left group flex items-start gap-4 p-4 rounded-xl hover:bg-indigo-50/60 transition-all duration-200 cursor-pointer"
                 >
                   <div className="w-10 h-10 rounded-lg bg-indigo-100 flex items-center justify-center flex-shrink-0 group-hover:bg-indigo-200 transition-colors">
                     <item.icon size={20} className="text-indigo-600" />
