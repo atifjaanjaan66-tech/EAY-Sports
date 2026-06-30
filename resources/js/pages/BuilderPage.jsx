@@ -19,7 +19,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { router, usePage } from '@inertiajs/react';
 import toast from 'react-hot-toast';
 
-export const BuilderPage = ({ id, dynamicDesigns }) => {
+export const BuilderPage = ({ id, dynamicDesigns, defaultPatterns, pagination }) => {
   const currentId = id || (window.location.pathname.startsWith('/builder/') ? window.location.pathname.split('/').pop() : null);
   const dispatch = useDispatch();
   const { selectedDesign, refreshKey, fromPage, ...builderState } = useSelector((state) => state.builder);
@@ -190,6 +190,7 @@ export const BuilderPage = ({ id, dynamicDesigns }) => {
             <Suspense fallback={<div className="flex-1 flex items-center justify-center text-slate-400">Loading Designs...</div>}>
               <LandingPage
                 availableDesigns={availableDesigns}
+                pagination={pagination}
                 {...builderState}
                 setPrimaryColor={(val) => dispatch(setPrimaryColor(val))}
                 setPrimaryIsGrad={(val) => dispatch(setPrimaryIsGrad(val))}
@@ -222,7 +223,7 @@ export const BuilderPage = ({ id, dynamicDesigns }) => {
             <Navbar onBack={handleBackToLanding} backTo={fromPage} />
             <div className="flex-1 overflow-hidden">
               <Suspense fallback={<div className="w-full h-full flex flex-col items-center justify-center text-slate-400 gap-4"><div className="w-10 h-10 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin"></div>Loading 3D Engine...</div>}>
-                <Builder />
+                <Builder defaultPatterns={defaultPatterns} />
               </Suspense>
             </div>
           </motion.div>

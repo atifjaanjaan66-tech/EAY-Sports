@@ -206,22 +206,34 @@
             </div>
         </div>
 
-        @php $activeBuilderModels = request()->routeIs('admin.builder-models.*'); @endphp
-        <a href="#builderModelsSubmenu" data-bs-toggle="collapse"
-            class="nav-link d-flex align-items-center justify-content-between {{ $activeBuilderModels ? 'active' : 'collapsed' }}"
-            aria-expanded="{{ $activeBuilderModels ? 'true' : 'false' }}">
-            <div><i class="bi bi-layers me-2"></i> Builder Models</div>
+        @php 
+            $activeBuilder = request()->routeIs('admin.builder-models.*') || request()->routeIs('admin.builder-patterns.*'); 
+        @endphp
+        <a href="#builderSubmenu" data-bs-toggle="collapse"
+            class="nav-link d-flex align-items-center justify-content-between {{ $activeBuilder ? 'active' : 'collapsed' }}"
+            aria-expanded="{{ $activeBuilder ? 'true' : 'false' }}">
+            <div><i class="bi bi-layers me-2"></i> 3D Builder</div>
             <i class="bi bi-chevron-down" style="font-size: 0.8rem;"></i>
         </a>
-        <div class="collapse {{ $activeBuilderModels ? 'show' : '' }}" id="builderModelsSubmenu">
+        <div class="collapse {{ $activeBuilder ? 'show' : '' }}" id="builderSubmenu">
             <div class="nav flex-column ms-3 ps-3 border-start border-white-50">
+                <span class="text-white-50 small fw-bold px-3 py-1" style="font-size: 0.75rem;">Models</span>
                 <a href="{{ route('admin.builder-models.index') }}"
                     class="nav-link small py-1 {{ request()->routeIs('admin.builder-models.index') ? 'active' : '' }}">
-                    View All
+                    View All Models
                 </a>
                 <a href="{{ route('admin.builder-models.create') }}"
                     class="nav-link small py-1 {{ request()->routeIs('admin.builder-models.create') ? 'active' : '' }}">
-                    Add New
+                    Add New Model
+                </a>
+                <span class="text-white-50 small fw-bold px-3 py-1 mt-2" style="font-size: 0.75rem;">Patterns</span>
+                <a href="{{ route('admin.builder-patterns.index') }}"
+                    class="nav-link small py-1 {{ request()->routeIs('admin.builder-patterns.index') ? 'active' : '' }}">
+                    View All Patterns
+                </a>
+                <a href="{{ route('admin.builder-patterns.create') }}"
+                    class="nav-link small py-1 {{ request()->routeIs('admin.builder-patterns.create') ? 'active' : '' }}">
+                    Add New Pattern
                 </a>
             </div>
         </div>

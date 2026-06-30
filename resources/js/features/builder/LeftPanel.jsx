@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import ModelViewer from './ModelViewer';
-import { HiOutlineCamera, HiOutlineZoomIn, HiOutlineZoomOut, HiOutlineChevronDown, HiOutlineChevronRight, HiOutlineCube, HiOutlineX } from 'react-icons/hi';
+import { HiOutlineCamera, HiOutlineZoomIn, HiOutlineZoomOut, HiOutlineChevronDown, HiOutlineChevronRight, HiOutlineCube, HiOutlineX, HiOutlineLockClosed } from 'react-icons/hi';
 import { VscFiles, VscMenu } from 'react-icons/vsc';
 
 const ActivityBtn = ({ icon, label, onClick, active = false, isMobile = false }) => (
@@ -23,6 +23,7 @@ const ActivityBtn = ({ icon, label, onClick, active = false, isMobile = false })
 
 const LeftPanel = ({
   modelUrl,
+  layersMetadata = {},
   meshes,
   activeMesh,
   setActiveMesh,
@@ -113,6 +114,10 @@ const LeftPanel = ({
               <div className="flex flex-col animate-in fade-in slide-in-from-top-1 duration-200">
                 {meshes.map((info, idx) => {
                   const isActive = activeMesh === info.id;
+                  const meta = layersMetadata[info.id] || {};
+                  const displayName = meta.display_name || info.display;
+                  const isLocked = !!meta.is_locked;
+
                   return (
                     <button
                       key={info.id}
@@ -124,10 +129,11 @@ const LeftPanel = ({
                         ${isActive ? 'bg-blue-600/5 text-blue-600' : 'text-gray-500 hover:bg-gray-200/50 hover:text-gray-900'}`}
                     >
                       <HiOutlineCube size={16} className={isActive ? 'text-blue-600' : 'text-gray-300 group-hover:text-gray-400'} />
-                      <div className="flex flex-col leading-tight overflow-hidden">
-                        <span className="text-[12px] md:text-[11px] font-medium truncate tracking-tight">{info.display}.obj</span>
+                      <div className="flex flex-col leading-tight overflow-hidden flex-grow">
+                        <span className="text-[12px] md:text-[11px] font-medium truncate tracking-tight">{displayName}.obj</span>
                         <span className="text-[8px] md:text-[7px] font-bold text-gray-300 uppercase tracking-widest">Asset Group {String(idx + 1).padStart(2, '0')}</span>
                       </div>
+                      {isLocked && <HiOutlineLockClosed size={14} className="text-amber-500 flex-shrink-0" title="Locked by Admin" />}
                       {isActive && <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-blue-600" />}
                     </button>
                   );
@@ -149,6 +155,7 @@ const LeftPanel = ({
       <div className="flex-1 relative bg-white overflow-hidden min-h-[400px] md:min-h-0">
         <ModelViewer
           modelUrl={modelUrl}
+          layersMetadata={layersMetadata}
           meshStates={meshStates}
           onMeshesDetected={onMeshesDetected}
           decals={decals}

@@ -47,6 +47,7 @@ class DatabaseSeeder extends Seeder
             ProductSeeder::class,
             ShowcaseVideoSeeder::class,
             HomeCategorySeeder::class,
+            BuilderPatternSeeder::class,
         ]);
     }
 

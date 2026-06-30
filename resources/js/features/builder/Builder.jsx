@@ -79,7 +79,7 @@ const convertDesignForStorage = async (designData) => {
   return { ...rest, decals: convertedDecals, meshStates: convertedMeshStates };
 };
 
-const Builder = memo(() => {
+const Builder = memo(({ defaultPatterns }) => {
   const dispatch = useDispatch();
   const { props: pageProps } = usePage();
   const [isHUDVisible, setIsHUDVisible] = useState(true);
@@ -501,6 +501,7 @@ const Builder = memo(() => {
           roster={roster}
           setRoster={(val) => dispatch(setRoster(val))}
           onCheckout={handleCheckoutClick}
+          defaultPatterns={defaultPatterns}
         />
       </div>
 

@@ -1,8 +1,10 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { colors, designs } from './data/designs';
 import DesignPreview from './DesignPreview';
 import { HiArrowRight, HiViewGrid, HiOutlineCube, HiOutlineLightningBolt, HiOutlineColorSwatch, HiOutlineCursorClick, HiOutlineX } from 'react-icons/hi';
 import { VscSymbolColor } from 'react-icons/vsc';
+import { router } from '@inertiajs/react';
+import { Pagination } from '../../components/common/Pagination/Pagination';
 
 const ColorGrid = ({ label, selected, onSelect, isGrad, onToggleGrad, selected2, onSelect2 }) => (
   <div className="flex flex-col gap-4 sm:p-6 p-4 sm:p-6 bg-white rounded-none border border-gray-900 hover:shadow-[0_20px_40px_rgba(0,0,0,0.05)] transition-all group h-full">
@@ -99,8 +101,83 @@ const ColorGrid = ({ label, selected, onSelect, isGrad, onToggleGrad, selected2,
   </div>
 );
 
+const DesignCard = ({
+  design,
+  onSelectDesign,
+  comparing,
+  toggleCompare,
+  primaryColor,
+  primaryIsGrad,
+  primaryColor2,
+  secondaryColor,
+  secondaryIsGrad,
+  secondaryColor2,
+  thirdColor,
+  thirdIsGrad,
+  thirdColor2,
+  globalPattern,
+  lightingPreset,
+  materialFinish,
+  mouseFollow
+}) => {
+  return (
+    <div
+      className="group flex flex-col gap-6 cursor-pointer"
+      onClick={() => onSelectDesign(design)}
+    >
+      <div className={`aspect-[3.5/5] relative bg-white rounded-none border border-gray-50 transition-all duration-700 overflow-hidden ${comparing.includes(design.id) ? 'ring-4 ring-gray-900 ring-offset-4' : 'group-hover:-translate-y-3 group-hover:shadow-[0_40px_80px_rgba(0,0,0,0.1)] group-hover:border-gray-100'}`}>
+        <DesignPreview
+          modelUrl={design.modelUrl}
+          mapping={design.mapping}
+          primaryColor={primaryColor}
+          primaryIsGrad={primaryIsGrad}
+          primaryColor2={primaryColor2}
+          secondaryColor={secondaryColor}
+          secondaryIsGrad={secondaryIsGrad}
+          secondaryColor2={secondaryColor2}
+          thirdColor={thirdColor}
+          thirdIsGrad={thirdIsGrad}
+          thirdColor2={thirdColor2}
+          pattern={globalPattern}
+          lighting={lightingPreset}
+          finish={materialFinish}
+          mouseFollow={mouseFollow}
+        />
+
+        <div className="absolute top-5 left-5 px-3 py-1 bg-white/90 backdrop-blur-md rounded-lg border border-black/5 shadow-sm">
+          <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{design.id}</span>
+        </div>
+
+        <button
+          onClick={(e) => { e.stopPropagation(); toggleCompare(design.id); }}
+          className={`absolute top-5 right-5 w-10 h-10 rounded-none flex items-center justify-center backdrop-blur-md border transition-all duration-300 ${comparing.includes(design.id) ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white/60 border-white/20 text-gray-900 opacity-0 group-hover:opacity-100 hover:scale-105'}`}
+        >
+          <HiViewGrid size={18} />
+        </button>
+
+        <div className="absolute inset-0 bg-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+        
+        <div className="absolute bottom-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-all duration-500 translate-y-4 group-hover:translate-y-0">
+          <div className="flex items-center gap-2.5 bg-white text-gray-900 px-6 py-2.5 rounded-none shadow-xl font-black text-[9px] uppercase tracking-[0.2em] border border-gray-900 group-hover:bg-gray-900 group-hover:text-white transition-all duration-300">
+            Customize <HiArrowRight className="group-hover:translate-x-1 transition-transform" />
+          </div>
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-1 px-1">
+        <div className="flex items-center justify-between">
+          <h3 className="text-[15px] font-bold text-gray-900 uppercase tracking-tight group-hover:text-indigo-600 transition-colors">{design.name.split(' / ')[0]}</h3>
+          <div className="w-1.5 h-1.5 rounded-none bg-gray-200 group-hover:bg-indigo-600 transition-colors" />
+        </div>
+        <span className="text-[9px] font-bold text-gray-300 uppercase tracking-[0.2em]">{design.name.split(' / ')[1]}</span>
+      </div>
+    </div>
+  );
+};
+
 const LandingPage = ({
   availableDesigns,
+  pagination,
   primaryColor, setPrimaryColor, primaryIsGrad, setPrimaryIsGrad, primaryColor2, setPrimaryColor2,
   secondaryColor, setSecondaryColor, secondaryIsGrad, setSecondaryIsGrad, secondaryColor2, setSecondaryColor2,
   thirdColor, setThirdColor, thirdIsGrad, setThirdIsGrad, thirdColor2, setThirdColor2,
@@ -108,6 +185,19 @@ const LandingPage = ({
   globalPattern, setGlobalPattern, lightingPreset, setLightingPreset, materialFinish, setMaterialFinish, mouseFollow, setMouseFollow
 }) => {
   const [comparing, setComparing] = useState([]); // Array of design IDs
+
+  const currentPage = pagination?.current_page || 1;
+  const totalPages = pagination?.last_page || 1;
+
+  const handlePageChange = (page) => {
+    const params = new URLSearchParams(window.location.search);
+    params.set('page', page);
+    router.visit(`${window.location.pathname}?${params.toString()}`, {
+      preserveState: true,
+      preserveScroll: true,
+      replace: true
+    });
+  };
 
   const themes = [
     { name: 'STEALTH', p: '#1a1a1a', s: '#333333', t: '#00b0f0' },
@@ -277,45 +367,38 @@ const LandingPage = ({
 
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-x-10 gap-y-20">
             {availableDesigns.map((design) => (
-              <div key={design.id} className="group flex flex-col gap-6 cursor-pointer" onClick={() => onSelectDesign(design)}>
-                <div className={`aspect-[3.5/5] relative bg-white rounded-none border border-gray-50 transition-all duration-700 overflow-hidden ${comparing.includes(design.id) ? 'ring-4 ring-gray-900 ring-offset-4' : 'group-hover:-translate-y-3 group-hover:shadow-[0_40px_80px_rgba(0,0,0,0.1)] group-hover:border-gray-100'}`}>
-                  <DesignPreview
-                    modelUrl={design.modelUrl} mapping={design.mapping}
-                    primaryColor={primaryColor} primaryIsGrad={primaryIsGrad} primaryColor2={primaryColor2}
-                    secondaryColor={secondaryColor} secondaryIsGrad={secondaryIsGrad} secondaryColor2={secondaryColor2}
-                    thirdColor={thirdColor} thirdIsGrad={thirdIsGrad} thirdColor2={thirdColor2}
-                    pattern={globalPattern} lighting={lightingPreset} finish={materialFinish} mouseFollow={mouseFollow}
-                  />
-
-                  <div className="absolute top-5 left-5 px-3 py-1 bg-white/90 backdrop-blur-md rounded-lg border border-black/5 shadow-sm">
-                    <span className="text-[9px] font-black text-gray-400 uppercase tracking-widest">{design.id}</span>
-                  </div>
-
-                  <button
-                    onClick={(e) => { e.stopPropagation(); toggleCompare(design.id); }}
-                    className={`absolute top-5 right-5 w-10 h-10 rounded-none flex items-center justify-center backdrop-blur-md border transition-all duration-300 ${comparing.includes(design.id) ? 'bg-gray-900 border-gray-900 text-white' : 'bg-white/60 border-white/20 text-gray-900 opacity-0 group-hover:opacity-100 hover:scale-105'}`}
-                  >
-                    <HiViewGrid size={18} />
-                  </button>
-
-                  <div className="absolute inset-0 bg-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
-                  <div className="absolute bottom-8 left-1/2 -translate-x-1/2 opacity-0 group-hover:opacity-100 transition-all duration-500 translate-y-4 group-hover:translate-y-0">
-                    <div className="flex items-center gap-2.5 bg-white text-gray-900 px-6 py-2.5 rounded-none shadow-xl font-black text-[9px] uppercase tracking-[0.2em] border border-gray-900 group-hover:bg-gray-900 group-hover:text-white transition-all duration-300">
-                      Customize <HiArrowRight className="group-hover:translate-x-1 transition-transform" />
-                    </div>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-1 px-1">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-[15px] font-bold text-gray-900 uppercase tracking-tight group-hover:text-indigo-600 transition-colors">{design.name.split(' / ')[0]}</h3>
-                    <div className="w-1.5 h-1.5 rounded-none bg-gray-200 group-hover:bg-indigo-600 transition-colors" />
-                  </div>
-                  <span className="text-[9px] font-bold text-gray-300 uppercase tracking-[0.2em]">{design.name.split(' / ')[1]}</span>
-                </div>
-              </div>
+              <DesignCard
+                key={design.id}
+                design={design}
+                onSelectDesign={onSelectDesign}
+                comparing={comparing}
+                toggleCompare={toggleCompare}
+                primaryColor={primaryColor}
+                primaryIsGrad={primaryIsGrad}
+                primaryColor2={primaryColor2}
+                secondaryColor={secondaryColor}
+                secondaryIsGrad={secondaryIsGrad}
+                secondaryColor2={secondaryColor2}
+                thirdColor={thirdColor}
+                thirdIsGrad={thirdIsGrad}
+                thirdColor2={thirdColor2}
+                globalPattern={globalPattern}
+                lightingPreset={lightingPreset}
+                materialFinish={materialFinish}
+                mouseFollow={mouseFollow}
+              />
             ))}
           </div>
+
+          {pagination && pagination.last_page > 1 && (
+            <div className="flex justify-center mt-12 border-t border-gray-100 pt-8">
+              <Pagination
+                currentPage={currentPage}
+                totalPages={totalPages}
+                onPageChange={handlePageChange}
+              />
+            </div>
+          )}
         </div>
 
         {/* ── 05. STUDIO FOOTER ── */}

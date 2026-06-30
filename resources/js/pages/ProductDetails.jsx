@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo, useCallback, memo } from 'react'
+import { useState, useEffect, useMemo, useCallback, memo, useRef } from 'react'
 import { router, usePage, useForm } from '@inertiajs/react'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Star, Heart, ShoppingCart, Truck, RefreshCcw, ShieldCheck, ChevronRight, Check } from 'lucide-react'
+import { Star, Heart, ShoppingCart, Truck, RefreshCcw, ShieldCheck, ChevronRight, Check, ZoomIn } from 'lucide-react'
 import { COLORS, TEXT, BG, SPACING, GRADIENTS, BTN } from '../config/theme'
 import { ProductCard } from '../components/common/ProductCard/ProductCard'
 import { useDispatch, useSelector } from 'react-redux'
@@ -58,6 +58,47 @@ export const ProductDetails = memo(({ id, onNavigate }) => {
   const [qty, setQty] = useState(1)
   const [customName, setCustomName] = useState('')
   const [customNumber, setCustomNumber] = useState('')
+
+  const [zoomScale, setZoomScale] = useState(1.2)
+  const [zoomPos, setZoomPos] = useState({ x: 50, y: 50 })
+  const [isHovered, setIsHovered] = useState(false)
+  const imageContainerRef = useRef(null)
+
+  const handleMouseMove = useCallback((e) => {
+    const { left, top, width, height } = e.currentTarget.getBoundingClientRect()
+    const x = ((e.clientX - left) / width) * 100
+    const y = ((e.clientY - top) / height) * 100
+    setZoomPos({ x, y })
+  }, [])
+
+  const handleMouseEnter = useCallback(() => {
+    setIsHovered(true)
+  }, [])
+
+  const handleMouseLeave = useCallback(() => {
+    setIsHovered(false)
+    setZoomScale(1.2)
+    setZoomPos({ x: 50, y: 50 })
+  }, [])
+
+  useEffect(() => {
+    const container = imageContainerRef.current
+    if (!container) return
+
+    const handleWheelEvent = (e) => {
+      e.preventDefault()
+      setZoomScale(prev => {
+        const change = e.deltaY < 0 ? 0.05 : -0.05
+        const newScale = prev + change
+        return Math.min(Math.max(newScale, 1.0), 3.0)
+      })
+    }
+
+    container.addEventListener('wheel', handleWheelEvent, { passive: false })
+    return () => {
+      container.removeEventListener('wheel', handleWheelEvent)
+    }
+  }, [])
 
   const reviewForm = useForm({
     reviewer_name: '',
@@ -145,17 +186,41 @@ export const ProductDetails = memo(({ id, onNavigate }) => {
             transition={{ duration: 0.5 }}
             className="w-full lg:w-1/2 flex flex-col gap-4 lg:sticky lg:top-28"
           >
-            <div className="w-full aspect-square rounded-2xl overflow-hidden bg-white shadow-lg shadow-indigo-100/50 border border-slate-100 group relative cursor-crosshair p-6 flex items-center justify-center">
+            <div 
+              ref={imageContainerRef}
+              onMouseMove={handleMouseMove}
+              onMouseEnter={handleMouseEnter}
+              onMouseLeave={handleMouseLeave}
+              className="w-full aspect-square rounded-2xl overflow-hidden bg-white shadow-lg shadow-indigo-100/50 border border-slate-100 group relative cursor-zoom-in p-6 flex items-center justify-center"
+            >
+              {isHovered && (
+                <div className="absolute top-4 right-4 bg-slate-950/80 backdrop-blur-md text-white text-xs font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5 pointer-events-none shadow-lg border border-white/10 transition-all duration-300 z-10">
+                  <ZoomIn size={14} className="text-indigo-400" />
+                  <span>Zoom: {zoomScale.toFixed(1)}x</span>
+                  <span className="text-[10px] text-slate-400 border-l border-slate-700 pl-1.5">Scroll to adjust</span>
+                </div>
+              )}
               <AnimatePresence mode="wait">
                 <motion.img
                   key={activeImage}
-                  initial={{ opacity: 0, filter: 'blur(10px)' }}
-                  animate={{ opacity: 1, filter: 'blur(0px)' }}
+                  initial={{ opacity: 0, filter: 'blur(10px)', scale: 1 }}
+                  animate={{ 
+                    opacity: 1, 
+                    filter: 'blur(0px)',
+                    scale: isHovered ? zoomScale : 1
+                  }}
                   exit={{ opacity: 0 }}
-                  transition={{ duration: 0.3 }}
+                  transition={{ 
+                    opacity: { duration: 0.3 },
+                    filter: { duration: 0.3 },
+                    scale: { type: 'tween', ease: 'easeOut', duration: 0.25 }
+                  }}
                   src={productImages[activeImage] || productImages[0]}
                   alt="Product"
-                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-700"
+                  className="w-full h-full object-contain"
+                  style={{
+                    transformOrigin: `${zoomPos.x}% ${zoomPos.y}%`
+                  }}
                 />
               </AnimatePresence>
             </div>

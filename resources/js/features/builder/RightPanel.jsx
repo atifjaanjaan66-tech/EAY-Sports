@@ -79,7 +79,8 @@ const MeshProperties = ({
   selectedDecalId,
   setSelectedDecalId,
   updateDecal,
-  removeDecal
+  removeDecal,
+  defaultPatterns = []
 }) => {
   const [openSections, setOpenSections] = useState(['fill']);
   const [applyGlobally, setApplyGlobally] = useState(false);
@@ -193,6 +194,26 @@ const MeshProperties = ({
               />
             </label>
           </div>
+
+          {defaultPatterns && defaultPatterns.length > 0 && (
+            <div className="mb-4">
+              <p className="text-[8.5px] font-bold text-gray-400 uppercase tracking-widest mb-2.5">Default Patterns</p>
+              <div className="grid grid-cols-4 gap-2">
+                {defaultPatterns.map((pat) => (
+                  <button
+                    key={pat.id}
+                    type="button"
+                    onClick={() => addDecal('pattern', pat.name, pat.imageUrl)}
+                    className="aspect-square bg-gray-50 border border-gray-100 rounded-none p-1.5 hover:border-blue-600 hover:bg-blue-50 transition-all flex flex-col items-center justify-center gap-1 group cursor-pointer"
+                    title={pat.name}
+                  >
+                    <img src={pat.imageUrl} alt={pat.name} className="w-full h-full object-contain opacity-60 group-hover:opacity-100 transition-opacity" />
+                    <span className="text-[6.5px] font-semibold text-gray-400 uppercase truncate w-full text-center group-hover:text-blue-600">{pat.name}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* ACTIVE PATTERN LAYERS LIST */}
           {patternDecals.length > 0 && (
@@ -1124,6 +1145,7 @@ const RightPanel = (props) => {
               setSelectedDecalId={props.setSelectedDecalId}
               updateDecal={props.updateDecal}
               removeDecal={props.removeDecal}
+              defaultPatterns={props.defaultPatterns}
             />
           ) : activeTab === 'names' ? (
             <NamesNumbersTab {...props} />

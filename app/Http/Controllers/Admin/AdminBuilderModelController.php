@@ -43,6 +43,17 @@ class AdminBuilderModelController extends Controller
         }
         $data['mapping'] = $mapping;
 
+        $layersMetadata = [];
+        if ($request->has('layers')) {
+            foreach ($request->input('layers') as $meshName => $layerData) {
+                $layersMetadata[$meshName] = [
+                    'display_name' => $layerData['display_name'] ?? $meshName,
+                    'is_locked' => isset($layerData['is_locked']) && ($layerData['is_locked'] == '1' || $layerData['is_locked'] == 'on'),
+                ];
+            }
+        }
+        $data['layers_metadata'] = $layersMetadata;
+
         if ($request->hasFile('model_file')) {
             $data['model_url'] = '/storage/' . $request->file('model_file')->store('builder_models', 'public');
         }
@@ -68,6 +79,17 @@ class AdminBuilderModelController extends Controller
 
         $data = $request->except(['model_file', 'status']);
         $data['status'] = $request->has('status');
+
+        $layersMetadata = [];
+        if ($request->has('layers')) {
+            foreach ($request->input('layers') as $meshName => $layerData) {
+                $layersMetadata[$meshName] = [
+                    'display_name' => $layerData['display_name'] ?? $meshName,
+                    'is_locked' => isset($layerData['is_locked']) && ($layerData['is_locked'] == '1' || $layerData['is_locked'] == 'on'),
+                ];
+            }
+        }
+        $data['layers_metadata'] = $layersMetadata;
 
         if ($request->hasFile('model_file')) {
             if ($builderModel->model_url) {

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\BuilderModel;
+use App\Models\BuilderPattern;
 use App\Models\Product;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -39,20 +40,52 @@ class BuilderController extends Controller
             'Mesh' => 'third',
         ];
 
-        $models = $query->get()->map(function ($model) use ($defaultMapping) {
-            $mapping = is_array($model->mapping) && !empty($model->mapping) ? $model->mapping : $defaultMapping;
+        if ($id) {
+            $models = $query->get()->map(function ($model) use ($defaultMapping) {
+                $mapping = is_array($model->mapping) && !empty($model->mapping) ? $model->mapping : $defaultMapping;
+                return [
+                    'id' => 'M' . $model->id,
+                    'name' => strtoupper($model->name),
+                    'modelUrl' => $model->model_url,
+                    'thumbnail' => $model->thumbnail,
+                    'mapping' => $mapping,
+                ];
+            });
+            $pagination = null;
+        } else {
+            // Paginate with 6 models per page for the landing page grid
+            $paginator = $query->paginate(6);
+            $models = collect($paginator->items())->map(function ($model) use ($defaultMapping) {
+                $mapping = is_array($model->mapping) && !empty($model->mapping) ? $model->mapping : $defaultMapping;
+                return [
+                    'id' => 'M' . $model->id,
+                    'name' => strtoupper($model->name),
+                    'modelUrl' => $model->model_url,
+                    'thumbnail' => $model->thumbnail,
+                    'mapping' => $mapping,
+                ];
+            });
+            $pagination = [
+                'current_page' => $paginator->currentPage(),
+                'last_page' => $paginator->lastPage(),
+                'per_page' => $paginator->perPage(),
+                'total' => $paginator->total(),
+            ];
+        }
+
+        $defaultPatterns = BuilderPattern::where('status', true)->latest()->get()->map(function($pattern) {
             return [
-                'id' => 'M' . $model->id,
-                'name' => strtoupper($model->name),
-                'modelUrl' => $model->model_url,
-                'thumbnail' => $model->thumbnail,
-                'mapping' => $mapping,
+                'id' => $pattern->id,
+                'name' => $pattern->name,
+                'imageUrl' => asset($pattern->image_path),
             ];
         });
 
         return Inertia::render('BuilderPage', [
             'id' => $id,
-            'dynamicDesigns' => $models
+            'dynamicDesigns' => $models,
+            'defaultPatterns' => $defaultPatterns,
+            'pagination' => $pagination
         ]);
     }
 }

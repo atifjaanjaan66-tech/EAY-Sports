@@ -12,11 +12,13 @@ class BuilderModel extends Model
         'model_url',
         'thumbnail',
         'mapping',
+        'layers_metadata',
         'status',
     ];
 
     protected $casts = [
         'mapping' => 'array',
+        'layers_metadata' => 'array',
         'status' => 'boolean',
     ];
 

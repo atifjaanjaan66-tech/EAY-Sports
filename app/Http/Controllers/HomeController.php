@@ -21,7 +21,7 @@ class HomeController extends Controller
     {
         try {
             $banners = Cache::remember('home_banners', 3600, function () {
-                return HomeBanner::where('status', 1)->orderBy('order', 'asc')->get();
+                return HomeBanner::where('status', 1)->orderBy('order', 'asc')->get()->toArray();
             });
             
             $showcaseVideos = Cache::remember('home_showcase_videos', 3600, function () {
@@ -83,7 +83,7 @@ class HomeController extends Controller
     {
         try {
             $banners = Cache::remember('home_banners', 3600, function () {
-                return HomeBanner::where('status', 1)->orderBy('order', 'asc')->get();
+                return HomeBanner::where('status', 1)->orderBy('order', 'asc')->get()->toArray();
             });
             return response()->json($banners);
         } catch (\Throwable $th) {
@@ -140,6 +140,8 @@ class HomeController extends Controller
                 'order' => $request->order,
             ]);
 
+            Cache::forget('home_banners');
+
             return redirect()->route('admin.banners.index')->with('success', 'Banner created successfully');
         } catch (\Throwable $th) {
             return redirect()->back()->withInput()->with('error', $th->getMessage());
@@ -191,6 +193,8 @@ class HomeController extends Controller
 
             $banner->update($data);
 
+            Cache::forget('home_banners');
+
             return redirect()->route('admin.banners.index')->with('success', 'Banner updated successfully');
         } catch (\Throwable $th) {
             return redirect()->back()->withInput()->with('error', $th->getMessage());
@@ -217,6 +221,8 @@ class HomeController extends Controller
                 ]);
             });
 
+            Cache::forget('home_banners');
+
             return redirect()->back()->with('success', 'Banner updated successfully');
         } catch (\Throwable $th) {
             return redirect()->back()->with('error', $th->getMessage());
@@ -238,6 +244,8 @@ class HomeController extends Controller
             }
 
             $banner->delete();
+
+            Cache::forget('home_banners');
 
             return redirect()->route('admin.banners.index')->with('success', 'Banner deleted successfully');
         } catch (\Throwable $th) {

@@ -57,6 +57,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         // Builder Models
         Route::resource('/builder-models', \App\Http\Controllers\Admin\AdminBuilderModelController::class);
+        Route::resource('/builder-patterns', \App\Http\Controllers\Admin\AdminBuilderPatternController::class);
 
         // Contact Queries (read-only + delete)
         Route::resource('/contact-queries', \App\Http\Controllers\Admin\AdminContactController::class)->only(['index', 'show', 'destroy']);

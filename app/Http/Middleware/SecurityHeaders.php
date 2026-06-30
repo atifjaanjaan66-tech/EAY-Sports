@@ -47,7 +47,7 @@ class SecurityHeaders
             "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://unpkg.com https://cdn.jsdelivr.net",
             "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdn.jsdelivr.net",
             "font-src 'self' https://fonts.gstatic.com https://cdn.jsdelivr.net data:",
-            "img-src 'self' data: https: http:",
+            "img-src 'self' data: blob: https: http:",
             "media-src 'self' data: https: http:",
             "object-src 'none'",
             "frame-src 'self' https://maps.google.com https://www.google.com",

@@ -137,39 +137,60 @@ function getPatternCanvasSync(imageUrl, tintColor) {
       const imgData = ctx.getImageData(0, 0, 1024, 1024);
       const data = imgData.data;
       
-      // Determine background brightness from corner pixel (0,0)
-      const r0 = data[0];
-      const g0 = data[1];
-      const b0 = data[2];
-      const isBgWhite = (r0 + g0 + b0) / 3 > 127;
+      // 1. Detect if the image already has transparency (PNG)
+      let hasAlphaChannel = false;
+      for (let i = 3; i < data.length; i += 4) {
+        if (data[i] < 220) {
+          hasAlphaChannel = true;
+          break;
+        }
+      }
       
       const tint = new THREE.Color(tintColor);
       const tr = Math.round(tint.r * 255);
       const tg = Math.round(tint.g * 255);
       const tb = Math.round(tint.b * 255);
       
-      for (let i = 0; i < data.length; i += 4) {
-        const r = data[i];
-        const g = data[i+1];
-        const b = data[i+2];
-        const alpha = data[i+3];
+      if (hasAlphaChannel) {
+        // Transparent image (PNG) - just tint the visible pixels and preserve alpha
+        for (let i = 0; i < data.length; i += 4) {
+          const alpha = data[i+3];
+          if (alpha > 0) {
+            data[i] = tr;
+            data[i+1] = tg;
+            data[i+2] = tb;
+          }
+        }
+      } else {
+        // Solid image (JPG) - key out background using corner pixel brightness
+        const r0 = data[0];
+        const g0 = data[1];
+        const b0 = data[2];
+        const isBgWhite = (r0 + g0 + b0) / 3 > 127;
         
-        if (alpha === 0) continue;
-        
-        const val = (r + g + b) / 3;
-        
-        if (isBgWhite) {
-          // White is background (transparent), dark is pattern (tinted)
-          data[i+3] = Math.round(255 - val);
-          data[i] = tr;
-          data[i+1] = tg;
-          data[i+2] = tb;
-        } else {
-          // Black is background (transparent), light is pattern (tinted)
-          data[i+3] = val;
-          data[i] = tr;
-          data[i+1] = tg;
-          data[i+2] = tb;
+        for (let i = 0; i < data.length; i += 4) {
+          const r = data[i];
+          const g = data[i+1];
+          const b = data[i+2];
+          const alpha = data[i+3];
+          
+          if (alpha === 0) continue;
+          
+          const val = (r + g + b) / 3;
+          
+          if (isBgWhite) {
+            // White is background (transparent), dark is pattern (tinted)
+            data[i+3] = Math.round(255 - val);
+            data[i] = tr;
+            data[i+1] = tg;
+            data[i+2] = tb;
+          } else {
+            // Black is background (transparent), light is pattern (tinted)
+            data[i+3] = val;
+            data[i] = tr;
+            data[i+1] = tg;
+            data[i+2] = tb;
+          }
         }
       }
       ctx.putImageData(imgData, 0, 0);
@@ -195,7 +216,11 @@ function loadImageToCanvas(imageUrl) {
       return;
     }
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    // blob: and data: URLs are local - setting crossOrigin on them causes load failure
+    // Only set crossOrigin for real HTTP/HTTPS URLs (external resources, /storage/ paths via Vite proxy)
+    if (!imageUrl.startsWith('blob:') && !imageUrl.startsWith('data:')) {
+      img.crossOrigin = 'anonymous';
+    }
     img.onload = () => {
       const canvas = document.createElement('canvas');
       canvas.width = 512;
@@ -211,14 +236,43 @@ function loadImageToCanvas(imageUrl) {
       resolve(canvas);
     };
     img.onerror = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512; canvas.height = 512;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ff000033';
-      ctx.fillRect(0, 0, 512, 512);
-      ctx.font = 'bold 30px Arial'; ctx.fillStyle = '#f00'; ctx.textAlign = 'center';
-      ctx.fillText('ERROR', 256, 260);
-      resolve(canvas);
+      // Retry without crossOrigin in case server doesn't support CORS headers
+      if (img.crossOrigin) {
+        const retry = new Image();
+        retry.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512;
+          canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+          ctx.clearRect(0, 0, 512, 512);
+          const scale = Math.min(512 / retry.width, 512 / retry.height) * 0.85;
+          const w = retry.width * scale;
+          const h = retry.height * scale;
+          ctx.drawImage(retry, (512 - w) / 2, (512 - h) / 2, w, h);
+          imageCache[imageUrl] = canvas;
+          resolve(canvas);
+        };
+        retry.onerror = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512; canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ff000033';
+          ctx.fillRect(0, 0, 512, 512);
+          ctx.font = 'bold 30px Arial'; ctx.fillStyle = '#f00'; ctx.textAlign = 'center';
+          ctx.fillText('ERROR', 256, 260);
+          resolve(canvas);
+        };
+        retry.src = imageUrl;
+      } else {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512; canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ff000033';
+        ctx.fillRect(0, 0, 512, 512);
+        ctx.font = 'bold 30px Arial'; ctx.fillStyle = '#f00'; ctx.textAlign = 'center';
+        ctx.fillText('ERROR', 256, 260);
+        resolve(canvas);
+      }
     };
     img.src = imageUrl;
   });
@@ -233,19 +287,41 @@ function loadPatternToCanvas(imageUrl, tintColor) {
       return;
     }
     const img = new Image();
-    img.crossOrigin = 'anonymous';
+    // blob: and data: URLs are local - setting crossOrigin on them causes load failure
+    if (!imageUrl.startsWith('blob:') && !imageUrl.startsWith('data:')) {
+      img.crossOrigin = 'anonymous';
+    }
     img.onload = () => {
       patternImageCache[imageUrl] = img;
       const canvas = getPatternCanvasSync(imageUrl, tintColor);
       resolve(canvas);
     };
     img.onerror = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 512; canvas.height = 512;
-      const ctx = canvas.getContext('2d');
-      ctx.fillStyle = '#ff000033';
-      ctx.fillRect(0, 0, 512, 512);
-      resolve(canvas);
+      // Retry without crossOrigin in case server doesn't support CORS headers
+      if (img.crossOrigin) {
+        const retry = new Image();
+        retry.onload = () => {
+          patternImageCache[imageUrl] = retry;
+          const canvas = getPatternCanvasSync(imageUrl, tintColor);
+          resolve(canvas);
+        };
+        retry.onerror = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 512; canvas.height = 512;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ff000033';
+          ctx.fillRect(0, 0, 512, 512);
+          resolve(canvas);
+        };
+        retry.src = imageUrl;
+      } else {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512; canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#ff000033';
+        ctx.fillRect(0, 0, 512, 512);
+        resolve(canvas);
+      }
     };
     img.src = imageUrl;
   });

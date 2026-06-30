@@ -144,10 +144,10 @@ export const Header = ({ onCartOpen, onProfileOpen, onSearchOpen, onProductsOpen
 
           {/* Logo Section */}
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => router.visit('/')}>
-            <div className="w-11 h-11 rounded-xl bg-transparent border-0 flex items-center justify-center overflow-hidden">
+            <div className="w-14 h-14 rounded-xl bg-transparent border-0 flex items-center justify-center overflow-hidden">
               <img src="/eay-logo.png" alt="Logo" className="w-full h-full object-contain" />
             </div>
-            <span className="text-xl font-[500] tracking-tight text-white">
+            <span className="text-2xl font-bold tracking-tight text-white">
               EAY SPORTS
             </span>
           </div>
