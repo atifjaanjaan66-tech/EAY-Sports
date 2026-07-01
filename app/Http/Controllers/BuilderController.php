@@ -49,6 +49,7 @@ class BuilderController extends Controller
                     'modelUrl' => $model->model_url,
                     'thumbnail' => $model->thumbnail,
                     'mapping' => $mapping,
+                    'layers_metadata' => $model->layers_metadata ?? (object)[],
                 ];
             });
             $pagination = null;
@@ -63,6 +64,7 @@ class BuilderController extends Controller
                     'modelUrl' => $model->model_url,
                     'thumbnail' => $model->thumbnail,
                     'mapping' => $mapping,
+                    'layers_metadata' => $model->layers_metadata ?? (object)[],
                 ];
             });
             $pagination = [

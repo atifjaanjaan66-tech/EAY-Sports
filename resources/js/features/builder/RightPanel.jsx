@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BiCube, BiPalette, BiText, BiImage, BiCart, BiWater, BiFlag, BiFootball, BiChevronRight, BiPlus, BiTrash, BiMapAlt, BiDna, BiBug, BiCamera, BiUserCircle, BiGhost, BiStar, BiHeart } from 'react-icons/bi';
-import { HiOutlineSparkles, HiOutlinePhotograph, HiOutlineCube, HiOutlineLightningBolt, HiOutlineColorSwatch, HiOutlineCursorClick, HiOutlineAdjustments, HiOutlineUserAdd, HiOutlineTrash, HiOutlinePlus, HiOutlineMinus, HiOutlineChevronDown, HiOutlineCloudUpload } from 'react-icons/hi';
+import { HiOutlineSparkles, HiOutlinePhotograph, HiOutlineCube, HiOutlineLightningBolt, HiOutlineColorSwatch, HiOutlineCursorClick, HiOutlineAdjustments, HiOutlineUserAdd, HiOutlineTrash, HiOutlinePlus, HiOutlineMinus, HiOutlineChevronDown, HiOutlineCloudUpload, HiOutlineLockClosed } from 'react-icons/hi';
 import { VscSymbolColor } from 'react-icons/vsc';
 import { FaPaw, FaCat, FaCrow, FaHippo, FaHorse } from 'react-icons/fa';
 
@@ -73,6 +73,7 @@ const MeshProperties = ({
   meshStates,
   updateMeshStates,
   activeMesh,
+  layersMetadata = {},
   updateMeshProp,
   addDecal,
   decals = [],
@@ -131,6 +132,23 @@ const MeshProperties = ({
   };
 
   if (!state) return <div className="p-10 text-center text-gray-400 font-semibold uppercase tracking-widest text-[10px]">Select a part to edit</div>;
+
+  const meta = layersMetadata[activeMesh] || {};
+  const isLocked = !!meta.is_locked;
+
+  if (isLocked) {
+    return (
+      <div className="flex flex-col items-center justify-center p-12 text-center bg-white min-h-[300px]">
+        <div className="w-16 h-16 rounded-full bg-amber-50 border border-amber-100 flex items-center justify-center text-amber-500 mb-4 animate-pulse">
+          <HiOutlineLockClosed size={28} />
+        </div>
+        <h4 className="text-[12px] font-bold text-gray-800 uppercase tracking-widest mb-1.5">Layer is Locked</h4>
+        <p className="text-[10px] text-gray-400 font-medium uppercase max-w-[240px] leading-relaxed">
+          This layer has been locked by the administrator and cannot be modified in the builder.
+        </p>
+      </div>
+    );
+  }
 
   const patternDecals = decals.filter(d => d.type === 'pattern');
   const selectedPattern = patternDecals.find(d => d.id === selectedDecalId);
@@ -1122,7 +1140,9 @@ const RightPanel = (props) => {
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-none bg-blue-50 flex items-center justify-center text-blue-600 border border-blue-100"><BiCube size={22} /></div>
           <div>
-            <div className="text-[10px] font-semibold text-gray-900 uppercase tracking-widest">{props.activeMesh ? props.activeMesh.replace(/_/g, ' ') : 'Select Part'}</div>
+            <div className="text-[10px] font-semibold text-gray-900 uppercase tracking-widest">
+              {props.activeMesh ? (props.layersMetadata?.[props.activeMesh]?.display_name || props.activeMesh.replace(/_/g, ' ')) : 'Select Part'}
+            </div>
             <div className="text-[8px] font-semibold text-gray-400 uppercase tracking-widest mt-0.5">Active Workspace</div>
           </div>
         </div>
@@ -1138,6 +1158,7 @@ const RightPanel = (props) => {
               meshStates={props.meshStates}
               updateMeshStates={props.updateMeshStates}
               activeMesh={props.activeMesh}
+              layersMetadata={props.layersMetadata || {}}
               updateMeshProp={props.updateMeshProp}
               addDecal={props.addDecal}
               decals={props.decals}

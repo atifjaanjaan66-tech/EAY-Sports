@@ -459,6 +459,7 @@ const Builder = memo(({ defaultPatterns }) => {
       <div className="flex-1 min-h-[350px] md:min-h-0 min-w-0 overflow-hidden">
         <LeftPanel
           modelUrl={design.modelUrl}
+          layersMetadata={design.layers_metadata || {}}
           meshes={meshes}
           activeMesh={activeMesh}
           setActiveMesh={(id) => dispatch(setActiveMesh(id))}
@@ -482,6 +483,7 @@ const Builder = memo(({ defaultPatterns }) => {
         ${isHUDVisible ? 'w-full md:w-[420px] flex-1 md:flex-none md:h-full opacity-100' : 'w-0 h-0 opacity-0 translate-x-full overflow-hidden border-none'}`}>
         <RightPanel
           activeMesh={activeMesh}
+          layersMetadata={design.layers_metadata || {}}
           meshStates={meshStates}
           updateMeshProp={(meshId, prop, val) => dispatch(updateMeshProp({ meshId, prop, val }))}
           decals={decals}
