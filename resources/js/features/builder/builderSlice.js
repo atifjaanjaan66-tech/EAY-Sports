@@ -114,6 +114,35 @@ export const builderSlice = createSlice({
     },
     addDecal: (state, action) => {
       const decal = action.payload;
+      
+      // If adding a pattern, ensure we only have one pattern per merged mesh group
+      if (decal.type === 'pattern') {
+        const layersMetadata = state.selectedDesign?.layers_metadata || {};
+        const groupMeshIds = new Set();
+        
+        if (decal.meshId) {
+          groupMeshIds.add(decal.meshId);
+          
+          const meta = layersMetadata[decal.meshId] || {};
+          const parentId = meta.merge_parent || decal.meshId;
+          groupMeshIds.add(parentId);
+          
+          Object.keys(layersMetadata).forEach(mName => {
+            const mMeta = layersMetadata[mName] || {};
+            if (mMeta.merge_parent === parentId || mName === parentId) {
+              groupMeshIds.add(mName);
+            }
+          });
+        }
+        
+        state.decals = state.decals.filter(d => {
+          if (d.type === 'pattern' && groupMeshIds.has(d.meshId)) {
+            return false;
+          }
+          return true;
+        });
+      }
+
       const newDecal = {
         id: Date.now().toString(),
         type: decal.type || 'text',
