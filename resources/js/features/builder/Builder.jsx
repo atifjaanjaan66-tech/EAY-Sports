@@ -489,7 +489,7 @@ const Builder = memo(({ defaultPatterns }) => {
           decals={decals}
           selectedDecalId={selectedDecalId}
           setSelectedDecalId={(id) => dispatch(setSelectedDecalId(id))}
-          addDecal={(type, text, imageUrl) => dispatch(addDecal({ type, text, imageUrl }))}
+          addDecal={(type, text, imageUrl) => dispatch(addDecal({ type, text, imageUrl, meshId: activeMesh }))}
           updateDecal={(id, updates) => dispatch(updateDecal({ id, updates }))}
           removeDecal={(id) => dispatch(removeDecal(id))}
           globalPattern={globalPattern}

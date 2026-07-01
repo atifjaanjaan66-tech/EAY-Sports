@@ -885,14 +885,38 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
     pending.forEach(d => {
       let targetMesh = meshes.find(m => m.name === d.meshId) || meshes[0];
 
-      // Raycast from front (same as script1.js autoPlaceFront)
+      // Force update world matrices immediately to prevent uninitialized matrices
+      clonedScene.updateMatrixWorld(true);
+      targetMesh.updateMatrixWorld(true);
+
       const box = new THREE.Box3().setFromObject(targetMesh);
       const center = box.getCenter(new THREE.Vector3());
       const size = box.getSize(new THREE.Vector3());
 
+      // Detect mesh position type dynamically to shoot ray from the correct direction
+      let queryPoint = new THREE.Vector3(center.x, center.y + size.y * 0.1, box.max.z); // default front
+      let shootDir = new THREE.Vector3(0, 0, -1);
+      let shootOrigin = new THREE.Vector3(center.x, center.y + size.y * 0.1, box.max.z + 1);
+
+      if (center.z < -0.1) {
+        // Back
+        queryPoint.set(center.x, center.y + size.y * 0.1, box.min.z);
+        shootDir.set(0, 0, 1);
+        shootOrigin.set(center.x, center.y + size.y * 0.1, box.min.z - 1);
+      } else if (center.x < -0.25) {
+        // Left
+        queryPoint.set(box.min.x, center.y, center.z);
+        shootDir.set(1, 0, 0);
+        shootOrigin.set(box.min.x - 1, center.y, center.z);
+      } else if (center.x > 0.25) {
+        // Right
+        queryPoint.set(box.max.x, center.y, center.z);
+        shootDir.set(-1, 0, 0);
+        shootOrigin.set(box.max.x + 1, center.y, center.z);
+      }
+
       const raycaster = new THREE.Raycaster();
-      const origin = new THREE.Vector3(center.x, center.y + size.y * 0.1, box.max.z + 1);
-      raycaster.set(origin, new THREE.Vector3(0, 0, -1));
+      raycaster.set(shootOrigin, shootDir);
 
       const hits = raycaster.intersectObject(targetMesh, true);
       if (hits.length > 0) {
@@ -906,6 +930,49 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
           worldNormal: [wn.x, wn.y, wn.z],
           meshId: hit.object.name
         });
+      } else {
+        // Fallback: Find the closest vertex of the target mesh on the detected side
+        const positionAttr = targetMesh.geometry?.attributes?.position;
+        const normalAttr = targetMesh.geometry?.attributes?.normal;
+        if (positionAttr) {
+          let bestPoint = new THREE.Vector3();
+          let bestNormal = new THREE.Vector3(0, 0, 1);
+          let minD = Infinity;
+
+          const tempV = new THREE.Vector3();
+          const step = Math.max(1, Math.floor(positionAttr.count / 100));
+          for (let i = 0; i < positionAttr.count; i += step) {
+            tempV.fromBufferAttribute(positionAttr, i);
+            tempV.applyMatrix4(targetMesh.matrixWorld);
+
+            const dVal = tempV.distanceTo(queryPoint);
+            if (dVal < minD) {
+              minD = dVal;
+              bestPoint.copy(tempV);
+              if (normalAttr) {
+                bestNormal.fromBufferAttribute(normalAttr, i);
+              }
+            }
+          }
+
+          if (normalAttr) {
+            const normalMatrix = new THREE.Matrix3().getNormalMatrix(targetMesh.matrixWorld);
+            bestNormal.applyMatrix3(normalMatrix).normalize();
+          }
+
+          updateDecal(d.id, {
+            worldPoint: [bestPoint.x, bestPoint.y, bestPoint.z],
+            worldNormal: [bestNormal.x, bestNormal.y, bestNormal.z],
+            meshId: targetMesh.name
+          });
+        } else {
+          // If no geometry attributes, fallback to bounding box center
+          updateDecal(d.id, {
+            worldPoint: [center.x, center.y, center.z],
+            worldNormal: [0, 0, 1],
+            meshId: targetMesh.name
+          });
+        }
       }
     });
   }, [decals, meshes, updateDecal]);
@@ -1097,9 +1164,7 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
           if (!isCached) {
             loadImageToCanvas(d.imageUrl).then(imgCanvas => {
               if (decalMeshesRef.current[d.id] === decalMesh) {
-                texture.image = imgCanvas;
-                texture.needsUpdate = true;
-                invalidate();
+                updateDecal(d.id, { v: Date.now() });
               }
             });
           }
@@ -1107,9 +1172,7 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
           if (!isCached) {
             loadPatternToCanvas(d.imageUrl, d.color).then(imgCanvas => {
               if (decalMeshesRef.current[d.id] === decalMesh) {
-                texture.image = imgCanvas;
-                texture.needsUpdate = true;
-                invalidate();
+                updateDecal(d.id, { v: Date.now() });
               }
             });
           }
@@ -1119,7 +1182,7 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
       }
     });
     invalidate();
-  }, [decals, meshes, rootScene, invalidate]);
+  }, [decals, meshes, rootScene, invalidate, updateDecal]);
 
   // Cleanup on unmount
   useEffect(() => {
