@@ -85,6 +85,13 @@
                         lockInput.name = `layers[${meshName}][is_locked]`;
                         lockInput.value = '1';
                         listContainer.appendChild(lockInput);
+
+                        const showLockInput = document.createElement('input');
+                        showLockInput.type = 'hidden';
+                        showLockInput.className = 'dynamic-hidden-input';
+                        showLockInput.name = `layers[${meshName}][show_lock]`;
+                        showLockInput.value = conf.show_lock !== false ? '1' : '0';
+                        listContainer.appendChild(showLockInput);
                     }
 
                     // Merge parent input (if set)
@@ -143,7 +150,7 @@
 
                     const html = `
                         <div class="row align-items-center mb-3 pb-3 border-bottom py-2" id="row-${meshName}">
-                            <div class="col-md-4">
+                            <div class="col-md-3">
                                 <strong class="text-secondary small d-block">${meshName}</strong>
                                 ${childrenHtml}
                             </div>
@@ -155,10 +162,16 @@
                                     ${optionsHtml}
                                 </select>
                             </div>
-                            <div class="col-md-2">
-                                <div class="form-check form-switch d-flex align-items-center gap-2">
-                                    <input type="checkbox" data-mesh="${meshName}" class="form-check-input check-lock animate-all" id="lock-${meshName}" ${conf.is_locked ? 'checked' : ''}>
-                                    <label class="form-check-label small text-danger" for="lock-${meshName}">🔒 Lock</label>
+                            <div class="col-md-3">
+                                <div class="d-flex flex-column gap-1">
+                                    <div class="form-check form-switch d-flex align-items-center gap-2">
+                                        <input type="checkbox" data-mesh="${meshName}" class="form-check-input check-lock" id="lock-${meshName}" ${conf.is_locked ? 'checked' : ''}>
+                                        <label class="form-check-label small text-danger fw-bold" for="lock-${meshName}">🔒 Lock</label>
+                                    </div>
+                                    <div class="form-check form-switch d-flex align-items-center gap-2 check-show-lock-container ${conf.is_locked ? '' : 'd-none'}" id="show-lock-container-${meshName}">
+                                        <input type="checkbox" data-mesh="${meshName}" class="form-check-input check-show-lock" id="show-lock-${meshName}" ${conf.show_lock !== false ? 'checked' : ''}>
+                                        <label class="form-check-label small text-muted" style="font-size: 0.75rem;" for="show-lock-${meshName}">Show lock icon on frontend</label>
+                                    </div>
                                 </div>
                             </div>
                         </div>
@@ -182,6 +195,22 @@
                 if (e.target.classList.contains('check-lock')) {
                     const mesh = e.target.dataset.mesh;
                     meshConfig[mesh].is_locked = e.target.checked;
+                    
+                    // Show/hide the show-lock switch container dynamically
+                    const showLockContainer = document.getElementById(`show-lock-container-${mesh}`);
+                    if (showLockContainer) {
+                        if (e.target.checked) {
+                            showLockContainer.classList.remove('d-none');
+                        } else {
+                            showLockContainer.classList.add('d-none');
+                        }
+                    }
+                    
+                    renderHiddenInputs();
+                }
+                if (e.target.classList.contains('check-show-lock')) {
+                    const mesh = e.target.dataset.mesh;
+                    meshConfig[mesh].show_lock = e.target.checked;
                     renderHiddenInputs();
                 }
                 if (e.target.classList.contains('select-add-merge')) {
@@ -235,6 +264,7 @@
                             meshConfig[meshName] = {
                                 display_name: friendlyName,
                                 is_locked: false,
+                                show_lock: true,
                                 merge_parent: null
                             };
                         });

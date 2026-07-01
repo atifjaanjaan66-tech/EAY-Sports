@@ -49,6 +49,7 @@ class AdminBuilderModelController extends Controller
                 $layersMetadata[$meshName] = [
                     'display_name' => $layerData['display_name'] ?? $meshName,
                     'is_locked' => isset($layerData['is_locked']) && ($layerData['is_locked'] == '1' || $layerData['is_locked'] == 'on'),
+                    'show_lock' => isset($layerData['show_lock']) && ($layerData['show_lock'] == '1' || $layerData['show_lock'] == 'on'),
                     'merge_parent' => !empty($layerData['merge_parent']) ? $layerData['merge_parent'] : null,
                 ];
             }
@@ -87,6 +88,7 @@ class AdminBuilderModelController extends Controller
                 $layersMetadata[$meshName] = [
                     'display_name' => $layerData['display_name'] ?? $meshName,
                     'is_locked' => isset($layerData['is_locked']) && ($layerData['is_locked'] == '1' || $layerData['is_locked'] == 'on'),
+                    'show_lock' => isset($layerData['show_lock']) && ($layerData['show_lock'] == '1' || $layerData['show_lock'] == 'on'),
                     'merge_parent' => !empty($layerData['merge_parent']) ? $layerData['merge_parent'] : null,
                 ];
             }

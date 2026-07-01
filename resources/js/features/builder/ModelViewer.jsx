@@ -842,6 +842,17 @@ const Model = memo(function Model({ url, layersMetadata = {}, meshStates, onMesh
     e.stopPropagation();
     if (!e.face) return;
 
+    // Check if the clicked mesh is locked and show_lock is false
+    const clickedMeshName = e.object.name;
+    const meta = layersMetadata[clickedMeshName] || {};
+    const parentId = meta.merge_parent || clickedMeshName;
+    const parentMeta = layersMetadata[parentId] || {};
+
+    if ((meta.is_locked && meta.show_lock === false) || (parentMeta.is_locked && parentMeta.show_lock === false)) {
+      // Ignore click on this locked hidden mesh
+      return;
+    }
+
     const clickPoint = e.point.clone();
     const worldNormal = e.face.normal.clone()
       .transformDirection(e.object.matrixWorld)

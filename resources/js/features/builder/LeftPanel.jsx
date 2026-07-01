@@ -113,7 +113,12 @@ const LeftPanel = ({
             {isMeshesExpanded && (
               <div className="flex flex-col animate-in fade-in slide-in-from-top-1 duration-200">
                 {meshes
-                  .filter(info => !layersMetadata[info.id]?.merge_parent)
+                  .filter(info => {
+                    const meta = layersMetadata[info.id] || {};
+                    if (meta.merge_parent) return false;
+                    if (meta.is_locked && meta.show_lock === false) return false;
+                    return true;
+                  })
                   .map((info, idx) => {
                     const isActive = activeMesh === info.id;
                     const meta = layersMetadata[info.id] || {};
@@ -135,7 +140,7 @@ const LeftPanel = ({
                           <span className="text-[12px] md:text-[11px] font-medium truncate tracking-tight">{displayName}.obj</span>
                           <span className="text-[8px] md:text-[7px] font-bold text-gray-300 uppercase tracking-widest">Asset Group {String(idx + 1).padStart(2, '0')}</span>
                         </div>
-                        {isLocked && <HiOutlineLockClosed size={14} className="text-amber-500 flex-shrink-0" title="Locked by Admin" />}
+                        {isLocked && meta.show_lock !== false && <HiOutlineLockClosed size={14} className="text-amber-500 flex-shrink-0" title="Locked by Admin" />}
                         {isActive && <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-blue-600" />}
                       </button>
                     );
