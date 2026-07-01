@@ -915,6 +915,17 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
         shootOrigin.set(box.max.x + 1, center.y, center.z);
       }
 
+      // Calculate dynamic scale for patterns so they cover the entire mesh
+      let scaleX = d.decalScaleX;
+      let scaleY = d.decalScaleY;
+      let scale = d.decalScale;
+
+      if (d.type === 'pattern') {
+        scaleX = size.x * 1.35; // 1.35x width buffer
+        scaleY = size.y * 1.35; // 1.35x height buffer
+        scale = Math.max(scaleX, scaleY);
+      }
+
       const raycaster = new THREE.Raycaster();
       raycaster.set(shootOrigin, shootDir);
 
@@ -928,7 +939,10 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
         updateDecal(d.id, {
           worldPoint: [hit.point.x, hit.point.y, hit.point.z],
           worldNormal: [wn.x, wn.y, wn.z],
-          meshId: hit.object.name
+          meshId: hit.object.name,
+          decalScale: scale,
+          decalScaleX: scaleX,
+          decalScaleY: scaleY
         });
       } else {
         // Fallback: Find the closest vertex of the target mesh on the detected side
@@ -963,14 +977,20 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
           updateDecal(d.id, {
             worldPoint: [bestPoint.x, bestPoint.y, bestPoint.z],
             worldNormal: [bestNormal.x, bestNormal.y, bestNormal.z],
-            meshId: targetMesh.name
+            meshId: targetMesh.name,
+            decalScale: scale,
+            decalScaleX: scaleX,
+            decalScaleY: scaleY
           });
         } else {
           // If no geometry attributes, fallback to bounding box center
           updateDecal(d.id, {
             worldPoint: [center.x, center.y, center.z],
             worldNormal: [0, 0, 1],
-            meshId: targetMesh.name
+            meshId: targetMesh.name,
+            decalScale: scale,
+            decalScaleX: scaleX,
+            decalScaleY: scaleY
           });
         }
       }
