@@ -248,7 +248,8 @@ const Builder = memo(({ defaultPatterns }) => {
   const handleMeshesDetected = (meshList) => {
     dispatch(setMeshes(meshList));
     if (meshList.length > 0 && !activeMesh) {
-      dispatch(setActiveMesh(meshList[0].id));
+      const firstVisible = meshList.find(m => !design.layers_metadata?.[m.id]?.merge_parent) || meshList[0];
+      dispatch(setActiveMesh(firstVisible.id));
     }
 
     // If a pending design was restored from localStorage, re-apply ALL design data

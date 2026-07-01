@@ -755,7 +755,7 @@ const MeshPart = memo(function MeshPart({ node, state, finish, globalPattern }) 
 })
 
 // ─── MODEL (with DecalGeometry-based text system from script1.js) ────────────
-const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, selectedDecalId, setSelectedDecalId, updateDecal, removeDecal, finish, globalPattern, mouseFollow }) {
+const Model = memo(function Model({ url, layersMetadata = {}, meshStates, onMeshesDetected, decals, selectedDecalId, setSelectedDecalId, updateDecal, removeDecal, finish, globalPattern, mouseFollow }) {
   const { scene: rootScene, viewport, invalidate } = useThree();
   const { scene } = useGLTF(url);
   const clonedScene = useMemo(() => scene.clone(), [scene]);
@@ -849,10 +849,36 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
 
     // If a decal is already selected → MOVE it to the clicked location
     if (selectedDecalId) {
+      const clickedMeshName = e.object.name;
+
+      // Find all meshes in the same merged group as clickedMeshName
+      const targetMeshes = meshes.filter(m => {
+        if (m.name === clickedMeshName) return true;
+        const meta = layersMetadata[m.name] || {};
+        if (meta.merge_parent === clickedMeshName) return true;
+        const clickMeta = layersMetadata[clickedMeshName] || {};
+        if (clickMeta.merge_parent === m.name) return true;
+        if (meta.merge_parent && meta.merge_parent === clickMeta.merge_parent) return true;
+        return false;
+      });
+
+      // Find the mesh with the largest bounding box volume in the group
+      let primaryMesh = e.object;
+      let maxVolume = 0;
+      targetMeshes.forEach(m => {
+        const b = new THREE.Box3().setFromObject(m);
+        const s = b.getSize(new THREE.Vector3());
+        const vol = s.x * s.y * s.z;
+        if (vol > maxVolume) {
+          maxVolume = vol;
+          primaryMesh = m;
+        }
+      });
+
       updateDecal(selectedDecalId, {
         worldPoint: [clickPoint.x, clickPoint.y, clickPoint.z],
         worldNormal: [worldNormal.x, worldNormal.y, worldNormal.z],
-        meshId: e.object.name,
+        meshId: primaryMesh.name,
         v: Date.now() // force re-render
       });
       return;
@@ -875,7 +901,7 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
     if (closestDecal) {
       setSelectedDecalId(closestDecal.id);
     }
-  }, [setSelectedDecalId, selectedDecalId, updateDecal, decals]);
+  }, [setSelectedDecalId, selectedDecalId, updateDecal, decals, layersMetadata]);
 
   // ─── Auto-place new decals on the front of the shirt ───────────────────────
   useEffect(() => {
@@ -883,7 +909,31 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
     if (pending.length === 0 || meshes.length === 0) return;
 
     pending.forEach(d => {
-      let targetMesh = meshes.find(m => m.name === d.meshId) || meshes[0];
+      let initialMesh = meshes.find(m => m.name === d.meshId) || meshes[0];
+
+      // Find all meshes in the same merged group
+      const targetMeshes = meshes.filter(m => {
+        if (m.name === initialMesh.name) return true;
+        const meta = layersMetadata[m.name] || {};
+        if (meta.merge_parent === initialMesh.name) return true;
+        const initMeta = layersMetadata[initialMesh.name] || {};
+        if (initMeta.merge_parent === m.name) return true;
+        if (meta.merge_parent && meta.merge_parent === initMeta.merge_parent) return true;
+        return false;
+      });
+
+      // Find the mesh with the largest bounding box volume in the group
+      let targetMesh = initialMesh;
+      let maxVolume = 0;
+      targetMeshes.forEach(m => {
+        const b = new THREE.Box3().setFromObject(m);
+        const s = b.getSize(new THREE.Vector3());
+        const vol = s.x * s.y * s.z;
+        if (vol > maxVolume) {
+          maxVolume = vol;
+          targetMesh = m;
+        }
+      });
 
       // Force update world matrices immediately to prevent uninitialized matrices
       clonedScene.updateMatrixWorld(true);
@@ -995,19 +1045,23 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
         }
       }
     });
-  }, [decals, meshes, updateDecal]);
+  }, [decals, meshes, updateDecal, layersMetadata]);
 
-  // ─── DecalGeometry Management (exact script1.js approach) ──────────────────
+  // ─── DecalGeometry Management (exact script1.js approach, extended for merged groups) ──────────────────
   useEffect(() => {
     const currentIds = new Set(decals.map(d => d.id));
 
     // Remove deleted decals
     Object.keys(decalMeshesRef.current).forEach(id => {
       if (!currentIds.has(id)) {
-        const m = decalMeshesRef.current[id];
-        rootScene.remove(m);
-        m.geometry.dispose();
-        m.material.dispose();
+        const list = decalMeshesRef.current[id];
+        if (list) {
+          list.forEach(m => {
+            rootScene.remove(m);
+            m.geometry.dispose();
+            m.material.dispose();
+          });
+        }
         delete decalMeshesRef.current[id];
       }
     });
@@ -1021,14 +1075,17 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
 
       // Version check — only recreate if something changed
       const version = `${d.type}_${d.text}_${d.imageUrl || ''}_${d.worldPoint.join(',')}_${d.color}_${d.decalScale || 0.15}_${d.decalScaleX || 0}_${d.decalScaleY || 0}_${d.pFadeTop || 0}_${d.pFadeBottom || 0}_${d.pFadeLeft || 0}_${d.pFadeRight || 0}_${d.pFadeTopLeft || 0}_${d.pFadeTopRight || 0}_${d.pFadeBottomLeft || 0}_${d.pFadeBottomRight || 0}_${d.font}_${d.outline1Color}_${d.outline1Width}_${d.outline2Color}_${d.outline2Width}_${d.effect}_${d.effectIntensity}_${d.tail}_${d.v || 0}_${d.rotation || 0}`;
-      const existing = decalMeshesRef.current[d.id];
-      if (existing && existing.userData._v === version) return;
+      const existingList = decalMeshesRef.current[d.id];
+      if (existingList && existingList.length > 0 && existingList[0].userData._v === version) return;
 
       // Remove old version
-      if (existing) {
-        rootScene.remove(existing);
-        existing.geometry.dispose();
-        existing.material.dispose();
+      if (existingList) {
+        existingList.forEach(m => {
+          rootScene.remove(m);
+          m.geometry.dispose();
+          m.material.dispose();
+        });
+        delete decalMeshesRef.current[d.id];
       }
 
       try {
@@ -1078,112 +1135,140 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
         const sx = d.decalScaleX !== undefined ? d.decalScaleX : (d.decalScale || 0.15);
         const sy = d.decalScaleY !== undefined ? d.decalScaleY : (d.decalScale || 0.15);
         const decalSize = (d.type === 'image' || d.type === 'pattern')
-          ? new THREE.Vector3(sx, sy, 0.3)
-          : new THREE.Vector3(sx, sy * 0.25, 0.3);
+          ? new THREE.Vector3(sx, sy, 1.0)
+          : new THREE.Vector3(sx, sy * 0.25, 1.0);
 
-        const geo = new DecalGeometry(targetMesh, point, orientation, decalSize);
+        // Find all meshes in the same merged group
+        const targetMeshes = meshes.filter(m => {
+          if (m.name === d.meshId) return true;
+          
+          // Child mesh target: check if child's parent is d.meshId
+          const meta = layersMetadata[m.name] || {};
+          if (meta.merge_parent === d.meshId) return true;
+          
+          // Parent target: check if d.meshId itself is a child and has this mesh as parent
+          const dMeta = layersMetadata[d.meshId] || {};
+          if (dMeta.merge_parent === m.name) return true;
+          
+          // Sibling target: check if they share the same parent
+          if (meta.merge_parent && meta.merge_parent === dMeta.merge_parent) return true;
+          
+          return false;
+        });
 
-        let mat;
-        if (d.type === 'pattern') {
-          mat = new THREE.ShaderMaterial({
-            uniforms: {
-              map: { value: texture },
-              uFadeTop: { value: d.pFadeTop || 0.0 },
-              uFadeBottom: { value: d.pFadeBottom || 0.0 },
-              uFadeLeft: { value: d.pFadeLeft || 0.0 },
-              uFadeRight: { value: d.pFadeRight || 0.0 },
-              uFadeTopLeft: { value: d.pFadeTopLeft || 0.0 },
-              uFadeTopRight: { value: d.pFadeTopRight || 0.0 },
-              uFadeBottomLeft: { value: d.pFadeBottomLeft || 0.0 },
-              uFadeBottomRight: { value: d.pFadeBottomRight || 0.0 },
-            },
-            vertexShader: `
-              varying vec2 vUv;
-              void main() {
-                vUv = uv;
-                gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-              }
-            `,
-            fragmentShader: `
-              uniform sampler2D map;
-              uniform float uFadeTop;
-              uniform float uFadeBottom;
-              uniform float uFadeLeft;
-              uniform float uFadeRight;
-              uniform float uFadeTopLeft;
-              uniform float uFadeTopRight;
-              uniform float uFadeBottomLeft;
-              uniform float uFadeBottomRight;
-              varying vec2 vUv;
-              void main() {
-                vec4 texColor = texture2D(map, vUv);
-                float alpha = texColor.a;
-                
-                if (uFadeTop > 0.001) {
-                  alpha *= smoothstep(1.0, 1.0 - uFadeTop, vUv.y);
-                }
-                if (uFadeBottom > 0.001) {
-                  alpha *= smoothstep(0.0, uFadeBottom, vUv.y);
-                }
-                if (uFadeLeft > 0.001) {
-                  alpha *= smoothstep(0.0, uFadeLeft, vUv.x);
-                }
-                if (uFadeRight > 0.001) {
-                  alpha *= smoothstep(1.0, 1.0 - uFadeRight, vUv.x);
-                }
-                
-                if (uFadeTopLeft > 0.001) {
-                  float distTL = length(vUv - vec2(0.0, 1.0));
-                  alpha *= smoothstep(0.0, uFadeTopLeft, distTL);
-                }
-                if (uFadeTopRight > 0.001) {
-                  float distTR = length(vUv - vec2(1.0, 1.0));
-                  alpha *= smoothstep(0.0, uFadeTopRight, distTR);
-                }
-                if (uFadeBottomLeft > 0.001) {
-                  float distBL = length(vUv - vec2(0.0, 0.0));
-                  alpha *= smoothstep(0.0, uFadeBottomLeft, distBL);
-                }
-                if (uFadeBottomRight > 0.001) {
-                  float distBR = length(vUv - vec2(1.0, 0.0));
-                  alpha *= smoothstep(0.0, uFadeBottomRight, distBR);
-                }
-                
-                gl_FragColor = vec4(texColor.rgb, alpha);
-              }
-            `,
-            transparent: true,
-            depthTest: true,
-            depthWrite: false,
-            polygonOffset: true,
-            polygonOffsetFactor: -4,
-            polygonOffsetUnits: -4,
-          });
-        } else {
-          mat = new THREE.MeshBasicMaterial({
-            map: texture,
-            transparent: true,
-            depthTest: true,
-            depthWrite: false,
-            polygonOffset: true,
-            polygonOffsetFactor: -4,
-            polygonOffsetUnits: -4,
-          });
-        }
+        const meshesCreatedForDecal = [];
 
-        const decalMesh = new THREE.Mesh(geo, mat);
-        decalMesh.renderOrder = 999;
-        decalMesh.userData._v = version;
-        decalMesh.userData.decalId = d.id;
+        targetMeshes.forEach(tMesh => {
+          try {
+            const geo = new DecalGeometry(tMesh, point, orientation, decalSize);
 
-        rootScene.add(decalMesh);
-        decalMeshesRef.current[d.id] = decalMesh;
+            let mat;
+            if (d.type === 'pattern') {
+              mat = new THREE.ShaderMaterial({
+                uniforms: {
+                  map: { value: texture },
+                  uFadeTop: { value: d.pFadeTop || 0.0 },
+                  uFadeBottom: { value: d.pFadeBottom || 0.0 },
+                  uFadeLeft: { value: d.pFadeLeft || 0.0 },
+                  uFadeRight: { value: d.pFadeRight || 0.0 },
+                  uFadeTopLeft: { value: d.pFadeTopLeft || 0.0 },
+                  uFadeTopRight: { value: d.pFadeTopRight || 0.0 },
+                  uFadeBottomLeft: { value: d.pFadeBottomLeft || 0.0 },
+                  uFadeBottomRight: { value: d.pFadeBottomRight || 0.0 },
+                },
+                vertexShader: `
+                  varying vec2 vUv;
+                  void main() {
+                    vUv = uv;
+                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                  }
+                `,
+                fragmentShader: `
+                  uniform sampler2D map;
+                  uniform float uFadeTop;
+                  uniform float uFadeBottom;
+                  uniform float uFadeLeft;
+                  uniform float uFadeRight;
+                  uniform float uFadeTopLeft;
+                  uniform float uFadeTopRight;
+                  uniform float uFadeBottomLeft;
+                  uniform float uFadeBottomRight;
+                  varying vec2 vUv;
+                  void main() {
+                    vec4 texColor = texture2D(map, vUv);
+                    float alpha = texColor.a;
+                    
+                    if (uFadeTop > 0.001) {
+                      alpha *= smoothstep(1.0, 1.0 - uFadeTop, vUv.y);
+                    }
+                    if (uFadeBottom > 0.001) {
+                      alpha *= smoothstep(0.0, uFadeBottom, vUv.y);
+                    }
+                    if (uFadeLeft > 0.001) {
+                      alpha *= smoothstep(0.0, uFadeLeft, vUv.x);
+                    }
+                    if (uFadeRight > 0.001) {
+                      alpha *= smoothstep(1.0, 1.0 - uFadeRight, vUv.x);
+                    }
+                    
+                    if (uFadeTopLeft > 0.001) {
+                      float distTL = length(vUv - vec2(0.0, 1.0));
+                      alpha *= smoothstep(0.0, uFadeTopLeft, distTL);
+                    }
+                    if (uFadeTopRight > 0.001) {
+                      float distTR = length(vUv - vec2(1.0, 1.0));
+                      alpha *= smoothstep(0.0, uFadeTopRight, distTR);
+                    }
+                    if (uFadeBottomLeft > 0.001) {
+                      float distBL = length(vUv - vec2(0.0, 0.0));
+                      alpha *= smoothstep(0.0, uFadeBottomLeft, distBL);
+                    }
+                    if (uFadeBottomRight > 0.001) {
+                      float distBR = length(vUv - vec2(1.0, 0.0));
+                      alpha *= smoothstep(0.0, uFadeBottomRight, distBR);
+                    }
+                    
+                    gl_FragColor = vec4(texColor.rgb, alpha);
+                  }
+                `,
+                transparent: true,
+                depthTest: true,
+                depthWrite: false,
+                polygonOffset: true,
+                polygonOffsetFactor: -4,
+                polygonOffsetUnits: -4,
+              });
+            } else {
+              mat = new THREE.MeshBasicMaterial({
+                map: texture,
+                transparent: true,
+                depthTest: true,
+                depthWrite: false,
+                polygonOffset: true,
+                polygonOffsetFactor: -4,
+                polygonOffsetUnits: -4,
+              });
+            }
+
+            const decalMesh = new THREE.Mesh(geo, mat);
+            decalMesh.renderOrder = 999;
+            decalMesh.userData._v = version;
+            decalMesh.userData.decalId = d.id;
+
+            rootScene.add(decalMesh);
+            meshesCreatedForDecal.push(decalMesh);
+          } catch (err) {
+            console.warn('DecalGeometry skip for submesh:', tMesh.name, err);
+          }
+        });
+
+        decalMeshesRef.current[d.id] = meshesCreatedForDecal;
 
         // For image decals: async load real image, then update texture
         if (d.type === 'image' && d.imageUrl) {
           if (!isCached) {
             loadImageToCanvas(d.imageUrl).then(imgCanvas => {
-              if (decalMeshesRef.current[d.id] === decalMesh) {
+              if (decalMeshesRef.current[d.id] === meshesCreatedForDecal) {
                 updateDecal(d.id, { v: Date.now() });
               }
             });
@@ -1191,7 +1276,7 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
         } else if (d.type === 'pattern' && d.imageUrl) {
           if (!isCached) {
             loadPatternToCanvas(d.imageUrl, d.color).then(imgCanvas => {
-              if (decalMeshesRef.current[d.id] === decalMesh) {
+              if (decalMeshesRef.current[d.id] === meshesCreatedForDecal) {
                 updateDecal(d.id, { v: Date.now() });
               }
             });
@@ -1202,15 +1287,19 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
       }
     });
     invalidate();
-  }, [decals, meshes, rootScene, invalidate, updateDecal]);
+  }, [decals, meshes, rootScene, invalidate, updateDecal, layersMetadata]);
 
   // Cleanup on unmount
   useEffect(() => {
     return () => {
-      Object.values(decalMeshesRef.current).forEach(m => {
-        rootScene.remove(m);
-        m.geometry.dispose();
-        m.material.dispose();
+      Object.values(decalMeshesRef.current).forEach(list => {
+        if (Array.isArray(list)) {
+          list.forEach(m => {
+            rootScene.remove(m);
+            m.geometry.dispose();
+            m.material.dispose();
+          });
+        }
       });
       decalMeshesRef.current = {};
     };
@@ -1218,15 +1307,19 @@ const Model = memo(function Model({ url, meshStates, onMeshesDetected, decals, s
 
   return (
     <group ref={meshRef} scale={1.8} onPointerDown={handleMeshClick}>
-      {meshes.map(m => (
-        <MeshPart key={m.uuid} node={m} state={meshStates[m.name]} finish={finish} globalPattern={globalPattern} />
-      ))}
+      {meshes.map(m => {
+        const meta = layersMetadata[m.name] || {};
+        const stateKey = meta.merge_parent || m.name;
+        return (
+          <MeshPart key={m.uuid} node={m} state={meshStates[stateKey]} finish={finish} globalPattern={globalPattern} />
+        );
+      })}
     </group>
   );
 })
 
 // ─── MAIN VIEWER ─────────────────────────────────────────────────────────────
-const ModelViewer = memo(({ modelUrl, meshStates, onMeshesDetected, decals, selectedDecalId, setSelectedDecalId, updateDecal, removeDecal, globalPattern, materialFinish, lightingPreset, mouseFollow }) => {
+const ModelViewer = memo(({ modelUrl, layersMetadata = {}, meshStates, onMeshesDetected, decals, selectedDecalId, setSelectedDecalId, updateDecal, removeDecal, globalPattern, materialFinish, lightingPreset, mouseFollow }) => {
   const [isDraggingHandle, setIsDraggingHandle] = React.useState(false);
   const selectedDecal = decals.find(d => d.id === selectedDecalId);
 
@@ -1240,6 +1333,7 @@ const ModelViewer = memo(({ modelUrl, meshStates, onMeshesDetected, decals, sele
           <Center>
             <Model
               url={modelUrl}
+              layersMetadata={layersMetadata}
               meshStates={meshStates}
               onMeshesDetected={onMeshesDetected}
               decals={decals}

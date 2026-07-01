@@ -64,30 +64,106 @@
             const listContainer = document.getElementById('layers-list-container');
             const existingMetadata = @json($builderModel->layers_metadata ?? (object)[]);
             const currentModelUrl = '{{ $builderModel->model_url }}';
+            let meshConfig = {};
 
-            function parseAndRenderGLTF(uniqueMeshes) {
+            function renderHiddenInputs() {
+                // Remove any previous hidden inputs
+                const existingHidden = document.querySelectorAll('.dynamic-hidden-input');
+                existingHidden.forEach(el => el.remove());
+
+                // Generate hidden inputs for each entry in meshConfig
+                Object.keys(meshConfig).forEach(meshName => {
+                    const conf = meshConfig[meshName];
+                    
+                    // Display name input
+                    const nameInput = document.createElement('input');
+                    nameInput.type = 'hidden';
+                    nameInput.className = 'dynamic-hidden-input';
+                    nameInput.name = `layers[${meshName}][display_name]`;
+                    nameInput.value = conf.display_name;
+                    listContainer.appendChild(nameInput);
+
+                    // Lock checkbox input (only if checked)
+                    if (conf.is_locked) {
+                        const lockInput = document.createElement('input');
+                        lockInput.type = 'hidden';
+                        lockInput.className = 'dynamic-hidden-input';
+                        lockInput.name = `layers[${meshName}][is_locked]`;
+                        lockInput.value = '1';
+                        listContainer.appendChild(lockInput);
+                    }
+
+                    // Merge parent input (if set)
+                    if (conf.merge_parent) {
+                        const parentInput = document.createElement('input');
+                        parentInput.type = 'hidden';
+                        parentInput.className = 'dynamic-hidden-input';
+                        parentInput.name = `layers[${meshName}][merge_parent]`;
+                        parentInput.value = conf.merge_parent;
+                        listContainer.appendChild(parentInput);
+                    }
+                });
+            }
+
+            function renderMeshList() {
                 listContainer.innerHTML = '';
-                if (uniqueMeshes.length === 0) {
-                    listContainer.innerHTML = '<div class="text-muted small text-center">No customizable meshes found in this model.</div>';
+                
+                // Find all independent / parent meshes (where merge_parent is not set or empty)
+                const parentMeshes = Object.keys(meshConfig).filter(m => !meshConfig[m].merge_parent);
+                
+                if (parentMeshes.length === 0) {
+                    listContainer.innerHTML = '<div class="text-muted small text-center py-3">No customizable meshes.</div>';
                     return;
                 }
 
-                uniqueMeshes.forEach(function(meshName) {
-                    const meta = existingMetadata[meshName] || {};
-                    const displayName = meta.display_name || meshName.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-                    const isLocked = !!meta.is_locked;
+                // List of all independent meshes (to populate dropdowns)
+                const independentMeshes = parentMeshes;
+
+                parentMeshes.forEach(function(meshName) {
+                    const conf = meshConfig[meshName];
+                    
+                    // Find children merged into this parent
+                    const children = Object.keys(meshConfig).filter(m => meshConfig[m].merge_parent === meshName);
+                    
+                    // Generate tags for children
+                    let childrenHtml = '';
+                    if (children.length > 0) {
+                        childrenHtml = '<div class="mt-2 d-flex flex-wrap gap-1 align-items-center"><span class="small text-muted me-1">Merged:</span>';
+                        children.forEach(child => {
+                            childrenHtml += `
+                                <span class="badge bg-secondary d-inline-flex align-items-center gap-1 p-2" style="font-size: 0.75rem;">
+                                    ${child}
+                                    <button type="button" class="btn-close btn-close-white btn-unmerge ms-1" data-child="${child}" style="font-size: 0.5rem; width: 0.5em; height: 0.5em;" title="Unmerge" aria-label="Close"></button>
+                                </span>
+                            `;
+                        });
+                        childrenHtml += '</div>';
+                    }
+
+                    // Dropdown to merge other meshes into this parent
+                    const availableToMerge = independentMeshes.filter(m => m !== meshName);
+                    let optionsHtml = '<option value="">+ Merge another mesh here...</option>';
+                    availableToMerge.forEach(m => {
+                        optionsHtml += `<option value="${m}">${m}</option>`;
+                    });
 
                     const html = `
-                        <div class="row align-items-center mb-3 pb-2 border-bottom">
-                            <div class="col-md-5">
-                                <strong class="text-secondary small d-block">${meshName}</strong>
-                            </div>
+                        <div class="row align-items-center mb-3 pb-3 border-bottom py-2" id="row-${meshName}">
                             <div class="col-md-4">
-                                <input type="text" name="layers[${meshName}][display_name]" value="${displayName}" class="form-control form-control-sm" placeholder="Display Name">
+                                <strong class="text-secondary small d-block">${meshName}</strong>
+                                ${childrenHtml}
                             </div>
                             <div class="col-md-3">
+                                <input type="text" data-mesh="${meshName}" class="form-control form-control-sm input-display-name" value="${conf.display_name}" placeholder="Display Name">
+                            </div>
+                            <div class="col-md-3">
+                                <select class="form-select form-select-sm select-add-merge" data-parent="${meshName}">
+                                    ${optionsHtml}
+                                </select>
+                            </div>
+                            <div class="col-md-2">
                                 <div class="form-check form-switch d-flex align-items-center gap-2">
-                                    <input type="checkbox" name="layers[${meshName}][is_locked]" class="form-check-input" id="lock-${meshName}" ${isLocked ? 'checked' : ''}>
+                                    <input type="checkbox" data-mesh="${meshName}" class="form-check-input check-lock" id="lock-${meshName}" ${conf.is_locked ? 'checked' : ''}>
                                     <label class="form-check-label small text-danger" for="lock-${meshName}">🔒 Lock</label>
                                 </div>
                             </div>
@@ -95,7 +171,65 @@
                     `;
                     listContainer.insertAdjacentHTML('beforeend', html);
                 });
+
+                renderHiddenInputs();
             }
+
+            function parseAndRenderGLTF(uniqueMeshes, isInitialLoad) {
+                meshConfig = {};
+                uniqueMeshes.forEach(function(meshName) {
+                    if (isInitialLoad && existingMetadata[meshName]) {
+                        const meta = existingMetadata[meshName];
+                        meshConfig[meshName] = {
+                            display_name: meta.display_name || meshName.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase()),
+                            is_locked: !!meta.is_locked,
+                            merge_parent: meta.merge_parent || null
+                        };
+                    } else {
+                        const friendlyName = meshName.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
+                        meshConfig[meshName] = {
+                            display_name: friendlyName,
+                            is_locked: false,
+                            merge_parent: null
+                        };
+                    }
+                });
+                renderMeshList();
+            }
+
+            // Set up event delegation on listContainer
+            listContainer.addEventListener('input', function(e) {
+                if (e.target.classList.contains('input-display-name')) {
+                    const mesh = e.target.dataset.mesh;
+                    meshConfig[mesh].display_name = e.target.value;
+                    renderHiddenInputs();
+                }
+            });
+
+            listContainer.addEventListener('change', function(e) {
+                if (e.target.classList.contains('check-lock')) {
+                    const mesh = e.target.dataset.mesh;
+                    meshConfig[mesh].is_locked = e.target.checked;
+                    renderHiddenInputs();
+                }
+                if (e.target.classList.contains('select-add-merge')) {
+                    const parent = e.target.dataset.parent;
+                    const child = e.target.value;
+                    if (child) {
+                        meshConfig[child].merge_parent = parent;
+                        renderMeshList();
+                    }
+                }
+            });
+
+            listContainer.addEventListener('click', function(e) {
+                const btn = e.target.closest('.btn-unmerge');
+                if (btn) {
+                    const child = btn.dataset.child;
+                    meshConfig[child].merge_parent = null;
+                    renderMeshList();
+                }
+            });
 
             // Load on initialization if model URL exists
             if (currentModelUrl) {
@@ -109,7 +243,7 @@
                             meshes.push(child.name);
                         }
                     });
-                    parseAndRenderGLTF(Array.from(new Set(meshes)));
+                    parseAndRenderGLTF(Array.from(new Set(meshes)), true);
                 }, undefined, function(error) {
                     console.error('Error loading current GLB:', error);
                     listContainer.innerHTML = '<div class="text-danger small">Error loading current model file from storage.</div>';
@@ -134,7 +268,7 @@
                                 meshes.push(child.name);
                             }
                         });
-                        parseAndRenderGLTF(Array.from(new Set(meshes)));
+                        parseAndRenderGLTF(Array.from(new Set(meshes)), false);
                     }, function(error) {
                         console.error('Error parsing uploaded GLB:', error);
                         listContainer.innerHTML = '<div class="text-danger small">Error parsing selected GLB file. Make sure it is valid.</div>';

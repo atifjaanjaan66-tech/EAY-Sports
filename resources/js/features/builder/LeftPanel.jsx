@@ -112,32 +112,34 @@ const LeftPanel = ({
 
             {isMeshesExpanded && (
               <div className="flex flex-col animate-in fade-in slide-in-from-top-1 duration-200">
-                {meshes.map((info, idx) => {
-                  const isActive = activeMesh === info.id;
-                  const meta = layersMetadata[info.id] || {};
-                  const displayName = meta.display_name || info.display;
-                  const isLocked = !!meta.is_locked;
+                {meshes
+                  .filter(info => !layersMetadata[info.id]?.merge_parent)
+                  .map((info, idx) => {
+                    const isActive = activeMesh === info.id;
+                    const meta = layersMetadata[info.id] || {};
+                    const displayName = meta.display_name || info.display;
+                    const isLocked = !!meta.is_locked;
 
-                  return (
-                    <button
-                      key={info.id}
-                      onClick={() => {
-                        setActiveMesh(info.id);
-                        if (isMobile) setIsSidebarOpen(false);
-                      }}
-                      className={`group flex items-center gap-3 px-6 py-4 md:py-1.5 transition-all text-left relative outline-none border-b border-gray-50/50 md:border-none
-                        ${isActive ? 'bg-blue-600/5 text-blue-600' : 'text-gray-500 hover:bg-gray-200/50 hover:text-gray-900'}`}
-                    >
-                      <HiOutlineCube size={16} className={isActive ? 'text-blue-600' : 'text-gray-300 group-hover:text-gray-400'} />
-                      <div className="flex flex-col leading-tight overflow-hidden flex-grow">
-                        <span className="text-[12px] md:text-[11px] font-medium truncate tracking-tight">{displayName}.obj</span>
-                        <span className="text-[8px] md:text-[7px] font-bold text-gray-300 uppercase tracking-widest">Asset Group {String(idx + 1).padStart(2, '0')}</span>
-                      </div>
-                      {isLocked && <HiOutlineLockClosed size={14} className="text-amber-500 flex-shrink-0" title="Locked by Admin" />}
-                      {isActive && <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-blue-600" />}
-                    </button>
-                  );
-                })}
+                    return (
+                      <button
+                        key={info.id}
+                        onClick={() => {
+                          setActiveMesh(info.id);
+                          if (isMobile) setIsSidebarOpen(false);
+                        }}
+                        className={`group flex items-center gap-3 px-6 py-4 md:py-1.5 transition-all text-left relative outline-none border-b border-gray-50/50 md:border-none
+                          ${isActive ? 'bg-blue-600/5 text-blue-600' : 'text-gray-500 hover:bg-gray-200/50 hover:text-gray-900'}`}
+                      >
+                        <HiOutlineCube size={16} className={isActive ? 'text-blue-600' : 'text-gray-300 group-hover:text-gray-400'} />
+                        <div className="flex flex-col leading-tight overflow-hidden flex-grow">
+                          <span className="text-[12px] md:text-[11px] font-medium truncate tracking-tight">{displayName}.obj</span>
+                          <span className="text-[8px] md:text-[7px] font-bold text-gray-300 uppercase tracking-widest">Asset Group {String(idx + 1).padStart(2, '0')}</span>
+                        </div>
+                        {isLocked && <HiOutlineLockClosed size={14} className="text-amber-500 flex-shrink-0" title="Locked by Admin" />}
+                        {isActive && <div className="absolute left-0 top-0 bottom-0 w-0.5 bg-blue-600" />}
+                      </button>
+                    );
+                  })}
               </div>
             )}
           </div>

@@ -58,6 +58,150 @@
             const fileInput = document.getElementById('modelFileInput');
             const container = document.getElementById('layers-config-section');
             const listContainer = document.getElementById('layers-list-container');
+            let meshConfig = {};
+
+            function renderHiddenInputs() {
+                // Remove any previous hidden inputs
+                const existingHidden = document.querySelectorAll('.dynamic-hidden-input');
+                existingHidden.forEach(el => el.remove());
+
+                // Generate hidden inputs for each entry in meshConfig
+                Object.keys(meshConfig).forEach(meshName => {
+                    const conf = meshConfig[meshName];
+                    
+                    // Display name input
+                    const nameInput = document.createElement('input');
+                    nameInput.type = 'hidden';
+                    nameInput.className = 'dynamic-hidden-input';
+                    nameInput.name = `layers[${meshName}][display_name]`;
+                    nameInput.value = conf.display_name;
+                    listContainer.appendChild(nameInput);
+
+                    // Lock checkbox input (only if checked)
+                    if (conf.is_locked) {
+                        const lockInput = document.createElement('input');
+                        lockInput.type = 'hidden';
+                        lockInput.className = 'dynamic-hidden-input';
+                        lockInput.name = `layers[${meshName}][is_locked]`;
+                        lockInput.value = '1';
+                        listContainer.appendChild(lockInput);
+                    }
+
+                    // Merge parent input (if set)
+                    if (conf.merge_parent) {
+                        const parentInput = document.createElement('input');
+                        parentInput.type = 'hidden';
+                        parentInput.className = 'dynamic-hidden-input';
+                        parentInput.name = `layers[${meshName}][merge_parent]`;
+                        parentInput.value = conf.merge_parent;
+                        listContainer.appendChild(parentInput);
+                    }
+                });
+            }
+
+            function renderMeshList() {
+                listContainer.innerHTML = '';
+                
+                // Find all independent / parent meshes (where merge_parent is not set or empty)
+                const parentMeshes = Object.keys(meshConfig).filter(m => !meshConfig[m].merge_parent);
+                
+                if (parentMeshes.length === 0) {
+                    listContainer.innerHTML = '<div class="text-muted small text-center py-3">No customizable meshes.</div>';
+                    return;
+                }
+
+                // List of all independent meshes (to populate dropdowns)
+                const independentMeshes = parentMeshes;
+
+                parentMeshes.forEach(function(meshName) {
+                    const conf = meshConfig[meshName];
+                    
+                    // Find children merged into this parent
+                    const children = Object.keys(meshConfig).filter(m => meshConfig[m].merge_parent === meshName);
+                    
+                    // Generate tags for children
+                    let childrenHtml = '';
+                    if (children.length > 0) {
+                        childrenHtml = '<div class="mt-2 d-flex flex-wrap gap-1 align-items-center"><span class="small text-muted me-1">Merged:</span>';
+                        children.forEach(child => {
+                            childrenHtml += `
+                                <span class="badge bg-secondary d-inline-flex align-items-center gap-1 p-2" style="font-size: 0.75rem;">
+                                    ${child}
+                                    <button type="button" class="btn-close btn-close-white btn-unmerge ms-1" data-child="${child}" style="font-size: 0.5rem; width: 0.5em; height: 0.5em;" title="Unmerge" aria-label="Close"></button>
+                                </span>
+                            `;
+                        });
+                        childrenHtml += '</div>';
+                    }
+
+                    // Dropdown to merge other meshes into this parent
+                    const availableToMerge = independentMeshes.filter(m => m !== meshName);
+                    let optionsHtml = '<option value="">+ Merge another mesh here...</option>';
+                    availableToMerge.forEach(m => {
+                        optionsHtml += `<option value="${m}">${m}</option>`;
+                    });
+
+                    const html = `
+                        <div class="row align-items-center mb-3 pb-3 border-bottom py-2" id="row-${meshName}">
+                            <div class="col-md-4">
+                                <strong class="text-secondary small d-block">${meshName}</strong>
+                                ${childrenHtml}
+                            </div>
+                            <div class="col-md-3">
+                                <input type="text" data-mesh="${meshName}" class="form-control form-control-sm input-display-name" value="${conf.display_name}" placeholder="Display Name">
+                            </div>
+                            <div class="col-md-3">
+                                <select class="form-select form-select-sm select-add-merge" data-parent="${meshName}">
+                                    ${optionsHtml}
+                                </select>
+                            </div>
+                            <div class="col-md-2">
+                                <div class="form-check form-switch d-flex align-items-center gap-2">
+                                    <input type="checkbox" data-mesh="${meshName}" class="form-check-input check-lock animate-all" id="lock-${meshName}" ${conf.is_locked ? 'checked' : ''}>
+                                    <label class="form-check-label small text-danger" for="lock-${meshName}">🔒 Lock</label>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    listContainer.insertAdjacentHTML('beforeend', html);
+                });
+
+                renderHiddenInputs();
+            }
+
+            // Set up event delegation on listContainer
+            listContainer.addEventListener('input', function(e) {
+                if (e.target.classList.contains('input-display-name')) {
+                    const mesh = e.target.dataset.mesh;
+                    meshConfig[mesh].display_name = e.target.value;
+                    renderHiddenInputs();
+                }
+            });
+
+            listContainer.addEventListener('change', function(e) {
+                if (e.target.classList.contains('check-lock')) {
+                    const mesh = e.target.dataset.mesh;
+                    meshConfig[mesh].is_locked = e.target.checked;
+                    renderHiddenInputs();
+                }
+                if (e.target.classList.contains('select-add-merge')) {
+                    const parent = e.target.dataset.parent;
+                    const child = e.target.value;
+                    if (child) {
+                        meshConfig[child].merge_parent = parent;
+                        renderMeshList();
+                    }
+                }
+            });
+
+            listContainer.addEventListener('click', function(e) {
+                const btn = e.target.closest('.btn-unmerge');
+                if (btn) {
+                    const child = btn.dataset.child;
+                    meshConfig[child].merge_parent = null;
+                    renderMeshList();
+                }
+            });
 
             fileInput.addEventListener('change', function(e) {
                 const file = e.target.files[0];
@@ -85,26 +229,17 @@
                             return;
                         }
 
+                        meshConfig = {};
                         uniqueMeshes.forEach(function(meshName) {
                             const friendlyName = meshName.replace(/_/g, ' ').replace(/\b\w/g, c => c.toUpperCase());
-                            const html = `
-                                <div class="row align-items-center mb-3 pb-2 border-bottom">
-                                    <div class="col-md-5">
-                                        <strong class="text-secondary small d-block">${meshName}</strong>
-                                    </div>
-                                    <div class="col-md-4">
-                                        <input type="text" name="layers[${meshName}][display_name]" value="${friendlyName}" class="form-control form-control-sm" placeholder="Display Name">
-                                    </div>
-                                    <div class="col-md-3">
-                                        <div class="form-check form-switch d-flex align-items-center gap-2">
-                                            <input type="checkbox" name="layers[${meshName}][is_locked]" class="form-check-input animate-all" id="lock-${meshName}">
-                                            <label class="form-check-label small text-danger" for="lock-${meshName}">🔒 Lock</label>
-                                        </div>
-                                    </div>
-                                </div>
-                            `;
-                            listContainer.insertAdjacentHTML('beforeend', html);
+                            meshConfig[meshName] = {
+                                display_name: friendlyName,
+                                is_locked: false,
+                                merge_parent: null
+                            };
                         });
+
+                        renderMeshList();
                     }, function(error) {
                         console.error('Error parsing GLB:', error);
                         listContainer.innerHTML = '<div class="text-danger small">Error parsing GLB file. Make sure it is a valid glTF file.</div>';
