@@ -148,7 +148,7 @@ export const builderSlice = createSlice({
         type: decal.type || 'text',
         text: decal.text || 'TEXT',
         imageUrl: decal.imageUrl || null,
-        color: '#ffffff',
+        color: decal.type === 'pattern' ? 'original' : '#ffffff',
         font: 'Outfit',
         decalScale: decal.type === 'image' ? 0.12 : decal.type === 'pattern' ? 0.8 : 0.15,
         decalScaleX: decal.type === 'image' ? 0.12 : decal.type === 'pattern' ? 0.8 : 0.15,

@@ -51,6 +51,8 @@ class SecurityHeaders
             "media-src 'self' data: https: http:",
             "object-src 'none'",
             "frame-src 'self' https://maps.google.com https://www.google.com",
+            "worker-src 'self' blob: https://www.gstatic.com",
+            "child-src 'self' blob: https://www.gstatic.com",
         ];
 
         // If local development, allow Vite Dev Server HMR
@@ -58,9 +60,9 @@ class SecurityHeaders
             // Under local env, allow any local loopback/ports for assets & HMR to prevent browser matching issues
             $directives[1] .= " http: https: ws: wss: http://localhost:* http://127.0.0.1:*";
             $directives[2] .= " http: https: ws: wss: http://localhost:* http://127.0.0.1:*";
-            $directives[] = "connect-src 'self' ws: wss: http: https:";
+            $directives[] = "connect-src 'self' ws: wss: http: https: blob:";
         } else {
-            $directives[] = "connect-src 'self' https:";
+            $directives[] = "connect-src 'self' https: blob:";
         }
 
         return implode('; ', $directives);

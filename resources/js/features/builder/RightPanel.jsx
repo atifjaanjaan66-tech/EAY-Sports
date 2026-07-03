@@ -274,18 +274,34 @@ const MeshProperties = ({
 
               {/* Pattern Tint Color */}
               <div>
-                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest mb-3">Pattern Tint Color</p>
+                <div className="flex items-center justify-between mb-3">
+                  <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Pattern Tint Color</p>
+                  <button
+                    onClick={() => updateDecal(selectedPattern.id, { color: 'original' })}
+                    className={`text-[8.5px] font-bold uppercase px-2.5 py-1.5 transition-all border cursor-pointer ${
+                      selectedPattern.color === 'original'
+                        ? 'border-blue-600 text-blue-600 bg-blue-50/20'
+                        : 'border-gray-200 text-gray-500 hover:border-gray-300 bg-white'
+                    }`}
+                  >
+                    Original Colors
+                  </button>
+                </div>
                 <ColorGrid selected={selectedPattern.color} onSelect={(val) => updateDecal(selectedPattern.id, { color: val })} />
               </div>
 
               {/* Sizing & Stretching */}
               <div className="space-y-4 pt-4 border-t border-gray-200">
-                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">Sizing & Stretching</p>
+                <p className="text-[9px] font-bold text-gray-400 uppercase tracking-widest">
+                  {selectedPattern.type === 'pattern' ? 'Pattern Repeat / Density' : 'Sizing & Stretching'}
+                </p>
 
                 {/* Uniform Scale */}
                 <div>
                   <div className="flex items-center justify-between mb-2">
-                    <span className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider">Overall Scale (Uniform)</span>
+                    <span className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider">
+                      {selectedPattern.type === 'pattern' ? 'Pattern Density / Repeat' : 'Overall Scale (Uniform)'}
+                    </span>
                     <span className="text-[10px] font-semibold text-blue-600">{((selectedPattern.decalScale || 0.8) * 100).toFixed(0)}%</span>
                   </div>
                   <input
@@ -297,44 +313,52 @@ const MeshProperties = ({
                     value={selectedPattern.decalScale || 0.8}
                     onChange={(e) => {
                       const v = parseFloat(e.target.value);
-                      updateDecal(selectedPattern.id, { decalScale: v, decalScaleX: v, decalScaleY: v });
+                      if (selectedPattern.type === 'pattern') {
+                        updateDecal(selectedPattern.id, { decalScale: v });
+                      } else {
+                        updateDecal(selectedPattern.id, { decalScale: v, decalScaleX: v, decalScaleY: v });
+                      }
                     }}
                   />
                 </div>
 
-                {/* Horizontal Stretch (Width) */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider">Width (Horizontal Stretch)</span>
-                    <span className="text-[10px] font-semibold text-blue-600">{((selectedPattern.decalScaleX !== undefined ? selectedPattern.decalScaleX : (selectedPattern.decalScale || 0.8)) * 100).toFixed(0)}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="0.03"
-                    max="4.0"
-                    step="0.01"
-                    className="w-full h-1.5 bg-gray-200 rounded-none appearance-none cursor-pointer accent-blue-600"
-                    value={selectedPattern.decalScaleX !== undefined ? selectedPattern.decalScaleX : (selectedPattern.decalScale || 0.8)}
-                    onChange={(e) => updateDecal(selectedPattern.id, { decalScaleX: parseFloat(e.target.value) })}
-                  />
-                </div>
+                {selectedPattern.type !== 'pattern' && (
+                  <>
+                    {/* Horizontal Stretch (Width) */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider">Width (Horizontal Stretch)</span>
+                        <span className="text-[10px] font-semibold text-blue-600">{((selectedPattern.decalScaleX !== undefined ? selectedPattern.decalScaleX : (selectedPattern.decalScale || 0.8)) * 100).toFixed(0)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0.03"
+                        max="4.0"
+                        step="0.01"
+                        className="w-full h-1.5 bg-gray-200 rounded-none appearance-none cursor-pointer accent-blue-600"
+                        value={selectedPattern.decalScaleX !== undefined ? selectedPattern.decalScaleX : (selectedPattern.decalScale || 0.8)}
+                        onChange={(e) => updateDecal(selectedPattern.id, { decalScaleX: parseFloat(e.target.value) })}
+                      />
+                    </div>
 
-                {/* Vertical Stretch (Height) */}
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider">Height (Vertical Stretch)</span>
-                    <span className="text-[10px] font-semibold text-blue-600">{((selectedPattern.decalScaleY !== undefined ? selectedPattern.decalScaleY : (selectedPattern.decalScale || 0.8)) * 100).toFixed(0)}%</span>
-                  </div>
-                  <input
-                    type="range"
-                    min="0.03"
-                    max="4.0"
-                    step="0.01"
-                    className="w-full h-1.5 bg-gray-200 rounded-none appearance-none cursor-pointer accent-blue-600"
-                    value={selectedPattern.decalScaleY !== undefined ? selectedPattern.decalScaleY : (selectedPattern.decalScale || 0.8)}
-                    onChange={(e) => updateDecal(selectedPattern.id, { decalScaleY: parseFloat(e.target.value) })}
-                  />
-                </div>
+                    {/* Vertical Stretch (Height) */}
+                    <div>
+                      <div className="flex items-center justify-between mb-2">
+                        <span className="text-[9px] font-semibold text-gray-500 uppercase tracking-wider">Height (Vertical Stretch)</span>
+                        <span className="text-[10px] font-semibold text-blue-600">{((selectedPattern.decalScaleY !== undefined ? selectedPattern.decalScaleY : (selectedPattern.decalScale || 0.8)) * 100).toFixed(0)}%</span>
+                      </div>
+                      <input
+                        type="range"
+                        min="0.03"
+                        max="4.0"
+                        step="0.01"
+                        className="w-full h-1.5 bg-gray-200 rounded-none appearance-none cursor-pointer accent-blue-600"
+                        value={selectedPattern.decalScaleY !== undefined ? selectedPattern.decalScaleY : (selectedPattern.decalScale || 0.8)}
+                        onChange={(e) => updateDecal(selectedPattern.id, { decalScaleY: parseFloat(e.target.value) })}
+                      />
+                    </div>
+                  </>
+                )}
               </div>
 
               {/* Edge Blending (Gradient Fade) */}
