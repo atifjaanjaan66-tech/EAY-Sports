@@ -72,6 +72,7 @@ Route::get('/api/auth/me',       [StoreAuthController::class, 'me'])->name('api.
 Route::post('/api/auth/profile', [StoreAuthController::class, 'updateProfile'])->name('api.auth.profile');
 Route::post('/api/auth/profile-image', [StoreAuthController::class, 'updateProfileImage'])->name('api.auth.profile-image');
 Route::post('/api/auth/settings', [StoreAuthController::class, 'updateSettings'])->name('api.auth.settings');
+Route::post('/api/decal/upload', [OrderController::class, 'uploadDecal'])->name('api.decal.upload');
 
 // Orders — requires auth
 Route::middleware('auth')->group(function () {

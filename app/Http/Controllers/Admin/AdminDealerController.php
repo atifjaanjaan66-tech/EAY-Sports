@@ -54,7 +54,7 @@ class AdminDealerController extends Controller
     {
         $data = $request->validate([
             'name' => 'required|string|max:255',
-            'phone' => 'nullable|string',
+            'phone' => ['nullable', 'string', new \App\Rules\PhoneValidation],
             'address' => 'nullable|string',
             'email' => 'required|email|unique:users,email',
             'password' => 'required|string|min:6|confirmed',
@@ -112,7 +112,7 @@ class AdminDealerController extends Controller
         $user = User::where('role', 'dealer')->findOrFail($id);
         $request->validate([
             'name' => 'required|string|max:255',
-            'phone' => 'nullable|string',
+            'phone' => ['nullable', 'string', new \App\Rules\PhoneValidation],
             'address' => 'nullable|string',
             'email' => 'required|email|unique:users,email,' . $user->id,
             'city' => 'nullable|string',

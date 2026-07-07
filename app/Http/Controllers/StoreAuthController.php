@@ -159,7 +159,7 @@ class StoreAuthController extends Controller
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'last_name' => ['nullable', 'string', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:255'],
+            'phone' => ['nullable', 'string', new \App\Rules\PhoneValidation],
         ]);
 
         $user->update([

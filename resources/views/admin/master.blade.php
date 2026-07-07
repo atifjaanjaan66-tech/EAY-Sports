@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title') - {{ config('app.name', 'Wash House') }}</title>
 
-    <link rel="icon" type="image/jpeg" href="{{ asset('assets/img/favicon.jpg') }}">
+    <link rel="icon" type="image/png" href="{{ asset('eay-logo.png') }}">
 
     <meta name="robots" content="noindex, nofollow">
 

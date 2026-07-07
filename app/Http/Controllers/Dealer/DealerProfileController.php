@@ -38,7 +38,7 @@ class DealerProfileController extends Controller
 
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'phone' => ['required', 'string', 'max:255'],
+            'phone' => ['required', 'string', new \App\Rules\PhoneValidation],
             'address' => ['required', 'string', 'max:500'],
             'city' => ['required', 'string', 'max:255'],
         ]);

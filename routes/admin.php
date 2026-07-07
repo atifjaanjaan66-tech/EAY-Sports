@@ -72,6 +72,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Customer Orders
         Route::get('/orders',          [\App\Http\Controllers\Admin\AdminOrderController::class, 'index'])->name('orders.index');
         Route::get('/orders/{id}',     [\App\Http\Controllers\Admin\AdminOrderController::class, 'show'])->name('orders.show');
+        Route::get('/orders/{id}/pdf',   [\App\Http\Controllers\Admin\AdminOrderController::class, 'pdf'])->name('orders.pdf');
         Route::post('/orders/{id}/status', [\App\Http\Controllers\Admin\AdminOrderController::class, 'updateStatus'])->name('orders.updateStatus');
 
         // Dealer Applications
@@ -83,6 +84,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Dealer Orders (admin view)
         Route::get('/dealer-orders',           [\App\Http\Controllers\Admin\DealerOrderAdminController::class, 'index'])->name('dealer-orders.index');
         Route::get('/dealer-orders/{id}',      [\App\Http\Controllers\Admin\DealerOrderAdminController::class, 'show'])->name('dealer-orders.show');
+        Route::get('/dealer-orders/{id}/pdf',   [\App\Http\Controllers\Admin\DealerOrderAdminController::class, 'pdf'])->name('dealer-orders.pdf');
         Route::post('/dealer-orders/{id}/status', [\App\Http\Controllers\Admin\DealerOrderAdminController::class, 'updateStatus'])->name('dealer-orders.updateStatus');
     });
 });

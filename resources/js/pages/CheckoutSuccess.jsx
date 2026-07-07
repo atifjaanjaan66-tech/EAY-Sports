@@ -29,7 +29,7 @@ export default function CheckoutSuccess({ order }) {
             background-color: white !important;
             color: black !important;
           }
-          nav, footer, .no-print {
+          header, nav, footer, .no-print {
             display: none !important;
           }
           .print-container {

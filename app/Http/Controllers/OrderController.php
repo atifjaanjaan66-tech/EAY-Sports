@@ -228,6 +228,8 @@ class OrderController extends Controller
                     Log::error('Failed to send dealer wholesale order notification: ' . $e->getMessage());
                 }
 
+                session(['placed_dealer_order_id' => $order->id]);
+
                 return response()->json([
                     'success' => true,
                     'message' => 'Wholesale order placed successfully!',
@@ -346,6 +348,8 @@ class OrderController extends Controller
                     Log::error('Failed to send customer retail order confirmation email: ' . $e->getMessage());
                 }
 
+                session(['placed_order_id' => $order->id]);
+
                 return response()->json([
                     'success' => true,
                     'message' => 'Order placed successfully!',
@@ -381,29 +385,51 @@ class OrderController extends Controller
      */
     public function successPage($type, $id)
     {
-        if (!Auth::check()) {
-            return redirect()->route('auth')->with('error', 'Please login to view receipt.');
+        $sessionPlacedId = ($type === 'dealer') ? session('placed_dealer_order_id') : session('placed_order_id');
+        $isAuthorized = false;
+        $order = null;
+
+        if ($type === 'dealer') {
+            $order = \App\Models\DealerOrder::with('items')->find($id);
+            if ($order) {
+                if ($sessionPlacedId && (int)$sessionPlacedId === (int)$order->id) {
+                    $isAuthorized = true;
+                } elseif (Auth::check() && $order->dealer_id === Auth::id()) {
+                    $isAuthorized = true;
+                }
+            }
+        } else {
+            $order = Order::with('items')->find($id);
+            if ($order) {
+                if ($sessionPlacedId && (int)$sessionPlacedId === (int)$order->id) {
+                    $isAuthorized = true;
+                } elseif (Auth::check() && $order->user_id === Auth::id()) {
+                    $isAuthorized = true;
+                }
+            }
+        }
+
+        if (!$isAuthorized) {
+            if (!Auth::check()) {
+                return redirect()->route('auth')->with('error', 'Please login to view receipt.');
+            }
+            abort(403, 'Unauthorized access to order.');
         }
 
         $user = Auth::user();
 
         if ($type === 'dealer') {
-            $order = \App\Models\DealerOrder::with('items')->find($id);
-            if (!$order || $order->dealer_id !== $user->id) {
-                abort(403, 'Unauthorized access to order.');
-            }
-
             // Map order data
             $mappedOrder = [
                 'order_id' => '#B2B-' . $order->id,
                 'type' => 'dealer',
                 'date' => $order->created_at->format('M d, Y h:i A'),
-                'billing_name' => $user->name . ' ' . $user->last_name,
-                'billing_email' => $user->email,
+                'billing_name' => ($user ? ($user->name . ' ' . $user->last_name) : 'Wholesale Partner'),
+                'billing_email' => ($user ? $user->email : ''),
                 'shipping_address' => $order->shipping_address,
                 'city' => $order->city,
                 'zip_code' => '',
-                'phone' => $user->phone ?? '',
+                'phone' => ($user ? ($user->phone ?? '') : ''),
                 'payment_method' => 'Cash on Delivery',
                 'notes' => $order->notes,
                 'subtotal' => (float) $order->total_price,
@@ -424,11 +450,6 @@ class OrderController extends Controller
                 })
             ];
         } else {
-            $order = Order::with('items')->find($id);
-            if (!$order || $order->user_id !== $user->id) {
-                abort(403, 'Unauthorized access to order.');
-            }
-
             // Map order data
             $mappedOrder = [
                 'order_id' => '#' . (1000 + $order->id),
@@ -464,5 +485,21 @@ class OrderController extends Controller
         }
 
         return Inertia::render('CheckoutSuccess', ['order' => $mappedOrder]);
+    }
+
+    /**
+     * Upload custom decal/logo image.
+     */
+    public function uploadDecal(\Illuminate\Http\Request $request)
+    {
+        if ($request->hasFile('file')) {
+            $file = $request->file('file');
+            $path = $file->store('order_decals', 'public');
+            return response()->json([
+                'success' => true,
+                'url' => asset('storage/' . $path)
+            ]);
+        }
+        return response()->json(['success' => false, 'message' => 'No file uploaded'], 400);
     }
 }

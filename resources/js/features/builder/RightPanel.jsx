@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { toast } from 'react-hot-toast';
 import { BiCube, BiPalette, BiText, BiImage, BiCart, BiWater, BiFlag, BiFootball, BiChevronRight, BiPlus, BiTrash, BiMapAlt, BiDna, BiBug, BiCamera, BiUserCircle, BiGhost, BiStar, BiHeart } from 'react-icons/bi';
 import { HiOutlineSparkles, HiOutlinePhotograph, HiOutlineCube, HiOutlineLightningBolt, HiOutlineColorSwatch, HiOutlineCursorClick, HiOutlineAdjustments, HiOutlineUserAdd, HiOutlineTrash, HiOutlinePlus, HiOutlineMinus, HiOutlineChevronDown, HiOutlineCloudUpload, HiOutlineLockClosed } from 'react-icons/hi';
 import { VscSymbolColor } from 'react-icons/vsc';
@@ -204,8 +205,31 @@ const MeshProperties = ({
                 className="hidden"
                 onChange={e => {
                   if (e.target.files?.[0]) {
-                    const url = URL.createObjectURL(e.target.files[0]);
-                    addDecal('pattern', 'Pattern Layer', url);
+                    const file = e.target.files[0];
+                    const toastId = toast.loading('Uploading pattern...');
+                    const formData = new FormData();
+                    formData.append('file', file);
+
+                    fetch('/api/decal/upload', {
+                      method: 'POST',
+                      headers: {
+                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+                      },
+                      body: formData
+                    })
+                      .then(res => res.json())
+                      .then(data => {
+                        if (data.success && data.url) {
+                          toast.success('Pattern uploaded!', { id: toastId });
+                          addDecal('pattern', 'Pattern Layer', data.url);
+                        } else {
+                          toast.error('Failed to upload pattern.', { id: toastId });
+                        }
+                      })
+                      .catch(err => {
+                        console.error('Pattern upload error:', err);
+                        toast.error('Upload error occurred.', { id: toastId });
+                      });
                     e.target.value = '';
                   }
                 }}
@@ -524,12 +548,15 @@ const MeshProperties = ({
           )}
         </div>
       </div>
+      {/* Scroll spacer to guarantee Chrome/Edge scrollbar scrolling past the bottom */}
+      <div className="h-28 flex-shrink-0" />
     </div>
   );
 };
 
 const NamesNumbersTab = ({ decals, selectedDecalId, setSelectedDecalId, addDecal, updateDecal, removeDecal }) => {
-  const selected = decals.find(d => d.id === selectedDecalId);
+  const textDecals = decals.filter(d => d.type === 'text');
+  const selected = textDecals.find(d => d.id === selectedDecalId);
   const [localText, setLocalText] = useState('');
   const [openSection, setOpenSection] = useState('font');
   const isLocked = !selected;
@@ -584,10 +611,10 @@ const NamesNumbersTab = ({ decals, selectedDecalId, setSelectedDecalId, addDecal
       <div className="p-6 bg-white border-b border-gray-50">
         <h3 className="text-[9px] font-semibold text-gray-400 uppercase tracking-widest mb-4 flex items-center justify-between">
           <span>Active Text Layers</span>
-          <span className="text-[8px] bg-gray-100 px-2 py-0.5 rounded-none text-gray-400 border border-gray-100">{decals.length} TOTAL</span>
+          <span className="text-[8px] bg-gray-100 px-2 py-0.5 rounded-none text-gray-400 border border-gray-100">{textDecals.length} TOTAL</span>
         </h3>
         <div className="space-y-1.5">
-          {decals.map((d, i) => (
+          {textDecals.map((d, i) => (
             <div
               key={d.id}
               onClick={() => setSelectedDecalId(d.id)}
@@ -604,7 +631,7 @@ const NamesNumbersTab = ({ decals, selectedDecalId, setSelectedDecalId, addDecal
               </div>
             </div>
           ))}
-          {decals.length === 0 && (
+          {textDecals.length === 0 && (
             <div className="text-center py-10 border border-dashed border-gray-100 rounded-none bg-gray-50/30">
               <p className="text-[8px] font-semibold text-gray-300 uppercase tracking-widest">No Text Layers Added</p>
             </div>
@@ -846,8 +873,32 @@ const LogosFlagsTab = ({ decals, selectedDecalId, setSelectedDecalId, addDecal, 
   const handleUpload = (e) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const url = URL.createObjectURL(file);
-    addDecal('image', file.name.replace(/\.[^.]+$/, ''), url);
+
+    const toastId = toast.loading('Uploading logo...');
+    const formData = new FormData();
+    formData.append('file', file);
+
+    fetch('/api/decal/upload', {
+      method: 'POST',
+      headers: {
+        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
+      },
+      body: formData
+    })
+      .then(res => res.json())
+      .then(data => {
+        if (data.success && data.url) {
+          toast.success('Logo uploaded!', { id: toastId });
+          addDecal('image', file.name.replace(/\.[^.]+$/, ''), data.url);
+        } else {
+          toast.error('Failed to upload logo.', { id: toastId });
+        }
+      })
+      .catch(err => {
+        console.error('Logo upload error:', err);
+        toast.error('Upload error occurred.', { id: toastId });
+      });
+
     e.target.value = '';
   };
 

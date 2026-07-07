@@ -36,7 +36,7 @@ class CheckoutRequest extends FormRequest
             'shipping_address' => ['required', 'string'],
             'city'             => ['required', 'string', 'max:255'],
             'zip_code'         => ['required', 'string', 'max:255'],
-            'phone'            => ['required', 'string'],
+            'phone'            => ['required', 'string', new \App\Rules\PhoneValidation],
             'payment_method'   => ['nullable', 'string'],
             'notes'            => ['nullable', 'string'],
             'subtotal'         => ['required', 'numeric', 'min:0'],

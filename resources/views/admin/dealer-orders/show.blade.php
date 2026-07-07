@@ -12,9 +12,12 @@
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/geometries/DecalGeometry.js"></script>
 
-    <div class="mb-4">
+    <div class="mb-4 d-flex justify-content-between align-items-center">
         <a href="{{ route('admin.dealer-orders.index') }}" class="btn btn-sm btn-outline-secondary">
             <i class="bi bi-chevron-left me-1"></i> Back to Orders Log
+        </a>
+        <a href="{{ route('admin.dealer-orders.pdf', $order->id) }}" target="_blank" class="btn btn-sm btn-danger d-flex align-items-center gap-1.5 fw-bold shadow-sm">
+            <i class="bi bi-file-earmark-pdf-fill"></i> Generate PDF Invoice
         </a>
     </div>
 
@@ -152,6 +155,7 @@
                                                     const container = document.getElementById('three-container-{{ $item->id }}');
                                                     const modelUrl = '{{ $item->model_url }}';
                                                     const meshStates = @json($item->savedDesign->design_data['meshStates'] ?? []);
+                                                    const layersMetadata = @json($item->layers_metadata ?? []);
                                                     const decals = @json($item->savedDesign->design_data['decals'] ?? []);
                                                     const materialFinish = '{{ $item->savedDesign->design_data['materialFinish'] ?? 'matte' }}';
                                                     const lightingPreset = '{{ $item->savedDesign->design_data['lightingPreset'] ?? 'city' }}';
@@ -167,7 +171,8 @@
                                                     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
                                                     renderer.outputEncoding = THREE.sRGBEncoding;
                                                     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-                                                    renderer.toneMappingExposure = 0.85;
+                                                    renderer.toneMappingExposure = 1.0;
+                                                    renderer.physicallyCorrectLights = true;
                                                     container.appendChild(renderer.domElement);
 
                                                     // Load HDRi Environment Map to match builder lighting/coloration perfectly
@@ -175,16 +180,16 @@
                                                     pmremGenerator.compileEquirectangularShader();
 
                                                     const presetUrls = {
-                                                        city: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/potsdamer_platz_1k.hdr',
-                                                        sunset: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/venice_sunset_1k.hdr',
-                                                        dawn: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/kiara_1_dawn_1k.hdr',
-                                                        night: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/glowing_passage_out_1k.hdr',
-                                                        warehouse: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/empty_warehouse_01_1k.hdr',
-                                                        forest: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/forest_slope_1k.hdr',
-                                                        apartment: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/shanghai_bund_1k.hdr',
-                                                        studio: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/studio_small_03_1k.hdr',
-                                                        park: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/rooftop_night_1k.hdr',
-                                                        lobby: 'https://raw.githubusercontent.com/pmndrs/3d-assets/main/hdri/morning_sanitary_landfill_1k.hdr'
+                                                        city: 'https://rawcdn.githack.com/pmndrs/3d-assets/aa6948a84141cf759e5f212d62b1f33f954ec575/hdri/potsdamer_platz_1k.hdr',
+                                                        sunset: 'https://rawcdn.githack.com/pmndrs/3d-assets/aa6948a84141cf759e5f212d62b1f33f954ec575/hdri/venice_sunset_1k.hdr',
+                                                        dawn: 'https://rawcdn.githack.com/pmndrs/3d-assets/aa6948a84141cf759e5f212d62b1f33f954ec575/hdri/kiara_1_dawn_1k.hdr',
+                                                        night: 'https://rawcdn.githack.com/pmndrs/3d-assets/aa6948a84141cf759e5f212d62b1f33f954ec575/hdri/glowing_passage_out_1k.hdr',
+                                                        warehouse: 'https://rawcdn.githack.com/pmndrs/3d-assets/aa6948a84141cf759e5f212d62b1f33f954ec575/hdri/empty_warehouse_01_1k.hdr',
+                                                        forest: 'https://rawcdn.githack.com/pmndrs/3d-assets/aa6948a84141cf759e5f212d62b1f33f954ec575/hdri/forest_slope_1k.hdr',
+                                                        apartment: 'https://rawcdn.githack.com/pmndrs/3d-assets/aa6948a84141cf759e5f212d62b1f33f954ec575/hdri/shanghai_bund_1k.hdr',
+                                                        studio: 'https://rawcdn.githack.com/pmndrs/3d-assets/aa6948a84141cf759e5f212d62b1f33f954ec575/hdri/studio_small_03_1k.hdr',
+                                                        park: 'https://rawcdn.githack.com/pmndrs/3d-assets/aa6948a84141cf759e5f212d62b1f33f954ec575/hdri/rooftop_night_1k.hdr',
+                                                        lobby: 'https://rawcdn.githack.com/pmndrs/3d-assets/aa6948a84141cf759e5f212d62b1f33f954ec575/hdri/morning_sanitary_landfill_1k.hdr'
                                                     };
 
                                                     const hdriUrl = presetUrls[lightingPreset] || presetUrls.city;
@@ -196,18 +201,22 @@
                                                         pmremGenerator.dispose();
                                                     });
 
-                                                    const ambientLight = new THREE.AmbientLight('#ffffff', lightingPreset === 'night' ? 0.1 : 0.4);
+                                                    const intensityFactor = (lightingPreset === 'night') ? 0.2 : (lightingPreset === 'studio') ? 1.5 : 1.0;
+
+                                                    const ambientLight = new THREE.AmbientLight('#ffffff', 0.8 * intensityFactor);
                                                     scene.add(ambientLight);
 
-                                                    const spotLight = new THREE.SpotLight('#ffffff', lightingPreset === 'studio' ? 1.5 : 0.8);
-                                                    spotLight.position.set(10, 15, 10);
-                                                    spotLight.angle = 0.3;
-                                                    spotLight.penumbra = 1;
-                                                    scene.add(spotLight);
+                                                    const keyLight = new THREE.DirectionalLight('#ffffff', 0.8 * intensityFactor);
+                                                    keyLight.position.set(5, 5, 5);
+                                                    scene.add(keyLight);
 
-                                                    const dirLight = new THREE.DirectionalLight('#ffffff', lightingPreset === 'night' ? 0.05 : 0.3);
-                                                    dirLight.position.set(-5, 5, -5);
-                                                    scene.add(dirLight);
+                                                    const fillLight = new THREE.DirectionalLight('#ffffff', 0.4 * intensityFactor);
+                                                    fillLight.position.set(-5, 5, 5);
+                                                    scene.add(fillLight);
+
+                                                    const backLight = new THREE.DirectionalLight('#ffffff', 0.3 * intensityFactor);
+                                                    backLight.position.set(0, 5, -5);
+                                                    scene.add(backLight);
 
                                                     const controls = new THREE.OrbitControls(camera, renderer.domElement);
                                                     controls.enableDamping = true;
@@ -244,15 +253,16 @@
                                                                     node.material.side = THREE.DoubleSide;
                                                                 }
                                                                 
-                                                                const state = meshStates[node.name] || meshStates[node.name + '.obj'];
+                                                                const meta = layersMetadata[node.name] || layersMetadata[node.name + '.obj'] || {};
+                                                                const stateKey = meta.merge_parent || node.name;
+                                                                const state = meshStates[stateKey] || meshStates[stateKey + '.obj'];
                                                                 if (state) {
                                                                     const color = state.color || '#ffffff';
-                                                                    const mat = new THREE.MeshStandardMaterial({
-                                                                        color: new THREE.Color(color),
-                                                                        roughness: materialFinish === 'gloss' ? 0.1 : materialFinish === 'metallic' ? 0.2 : 0.8,
-                                                                        metalness: materialFinish === 'metallic' ? 0.8 : 0.0,
-                                                                        side: THREE.DoubleSide,
-                                                                    });
+                                                                    const mat = node.material.clone();
+                                                                    mat.color.set(color).convertSRGBToLinear();
+                                                                    mat.roughness = materialFinish === 'gloss' ? 0.1 : materialFinish === 'metallic' ? 0.2 : 0.8;
+                                                                    mat.metalness = materialFinish === 'metallic' ? 0.8 : 0.0;
+                                                                    mat.side = THREE.DoubleSide;
                                                                     
                                                                     if (state.pUrl) {
                                                                         const textureLoader = new THREE.TextureLoader();
@@ -293,21 +303,124 @@
                                                         
                                                         decals.forEach(function(d) {
                                                             if (!d.worldPoint || !d.worldNormal) return;
-                                                            const targetMesh = meshesMap[d.meshId];
-                                                            if (!targetMesh) return;
+                                                            
+                                                            // Find all meshes in the same merged group
+                                                            const targetMeshes = [];
+                                                            model.traverse(function(m) {
+                                                                if (m.isMesh) {
+                                                                    const mMeta = layersMetadata[m.name] || layersMetadata[m.name + '.obj'] || {};
+                                                                    const dMeta = layersMetadata[d.meshId] || layersMetadata[d.meshId + '.obj'] || {};
+                                                                    
+                                                                    let isTarget = false;
+                                                                    if (m.name === d.meshId || m.name + '.obj' === d.meshId) {
+                                                                        isTarget = true;
+                                                                    } else if (mMeta.merge_parent === d.meshId || mMeta.merge_parent + '.obj' === d.meshId) {
+                                                                        isTarget = true;
+                                                                    } else if (dMeta.merge_parent === m.name || dMeta.merge_parent + '.obj' === m.name) {
+                                                                        isTarget = true;
+                                                                    } else if (mMeta.merge_parent && mMeta.merge_parent === dMeta.merge_parent) {
+                                                                        isTarget = true;
+                                                                    }
+                                                                    
+                                                                    if (isTarget) {
+                                                                        targetMeshes.push(m);
+                                                                    }
+                                                                }
+                                                            });
+
+                                                            if (targetMeshes.length === 0) return;
                                                             
                                                             try {
                                                                 let canvas;
-                                                                if (d.type === 'image' && d.imageUrl) {
+                                                                if (d.type === 'pattern' && d.imageUrl) {
+                                                                    canvas = document.createElement('canvas');
+                                                                    canvas.width = 1024;
+                                                                    canvas.height = 1024;
+                                                                    const ctx = canvas.getContext('2d');
+                                                                    ctx.clearRect(0, 0, 1024, 1024);
+                                                                    
+                                                                    const img = new Image();
+                                                                    if (d.imageUrl && !d.imageUrl.startsWith('data:')) {
+                                                                        img.crossOrigin = 'anonymous';
+                                                                    }
+                                                                    img.onload = function() {
+                                                                        ctx.clearRect(0, 0, 1024, 1024);
+                                                                        ctx.drawImage(img, 0, 0, 1024, 1024);
+                                                                        
+                                                                        try {
+                                                                            var imgData = ctx.getImageData(0, 0, 1024, 1024);
+                                                                            var data = imgData.data;
+                                                                            
+                                                                            var hasAlphaChannel = false;
+                                                                            for (var i = 3; i < data.length; i += 4) {
+                                                                                if (data[i] < 220) { hasAlphaChannel = true; break; }
+                                                                            }
+                                                                            
+                                                                            var isOriginal = !d.color || d.color === 'original';
+                                                                            var tintR = 255, tintG = 255, tintB = 255;
+                                                                            if (!isOriginal && d.color) {
+                                                                                var tc = new THREE.Color(d.color);
+                                                                                tintR = Math.round(tc.r * 255);
+                                                                                tintG = Math.round(tc.g * 255);
+                                                                                tintB = Math.round(tc.b * 255);
+                                                                            }
+                                                                            
+                                                                            if (hasAlphaChannel) {
+                                                                                if (!isOriginal) {
+                                                                                    for (var i = 0; i < data.length; i += 4) {
+                                                                                        if (data[i + 3] > 0) {
+                                                                                            data[i] = tintR;
+                                                                                            data[i + 1] = tintG;
+                                                                                            data[i + 2] = tintB;
+                                                                                        }
+                                                                                    }
+                                                                                }
+                                                                            } else {
+                                                                                var r0 = data[0], g0 = data[1], b0 = data[2];
+                                                                                var isBgWhite = (r0 + g0 + b0) / 3 > 127;
+                                                                                
+                                                                                for (var i = 0; i < data.length; i += 4) {
+                                                                                    var r = data[i], g = data[i+1], b = data[i+2], alpha = data[i+3];
+                                                                                    if (alpha === 0) continue;
+                                                                                    var val = (r + g + b) / 3;
+                                                                                    
+                                                                                    if (isBgWhite) {
+                                                                                        var alphaFactor;
+                                                                                        if (val > 235) { alphaFactor = 0; }
+                                                                                        else if (val < 180) { alphaFactor = 255; }
+                                                                                        else { alphaFactor = Math.round(255 * (1.0 - (val - 180) / (235 - 180))); }
+                                                                                        data[i + 3] = alphaFactor;
+                                                                                        if (!isOriginal) { data[i] = tintR; data[i+1] = tintG; data[i+2] = tintB; }
+                                                                                    } else {
+                                                                                        var alphaFactor;
+                                                                                        if (val < 20) { alphaFactor = 0; }
+                                                                                        else if (val > 75) { alphaFactor = 255; }
+                                                                                        else { alphaFactor = Math.round(255 * ((val - 20) / (75 - 20))); }
+                                                                                        data[i + 3] = alphaFactor;
+                                                                                        if (!isOriginal) { data[i] = tintR; data[i+1] = tintG; data[i+2] = tintB; }
+                                                                                    }
+                                                                                }
+                                                                            }
+                                                                            ctx.putImageData(imgData, 0, 0);
+                                                                        } catch(e) {
+                                                                            console.error("Pattern processing error:", e);
+                                                                            ctx.clearRect(0, 0, 1024, 1024);
+                                                                            ctx.drawImage(img, 0, 0, 1024, 1024);
+                                                                        }
+                                                                        texture.needsUpdate = true;
+                                                                    };
+                                                                    img.src = d.imageUrl;
+                                                                } else if (d.type === 'image' && d.imageUrl) {
                                                                     canvas = document.createElement('canvas');
                                                                     canvas.width = 512;
                                                                     canvas.height = 512;
                                                                     const ctx = canvas.getContext('2d');
-                                                                    ctx.fillStyle = 'rgba(200,200,200,0.3)';
-                                                                    ctx.fillRect(0, 0, 512, 512);
+                                                                    ctx.clearRect(0, 0, 512, 512);
                                                                     
                                                                     const img = new Image();
-                                                                    img.crossOrigin = 'anonymous';
+                                                                    if (d.imageUrl && !d.imageUrl.startsWith('data:')) {
+                                                                        img.crossOrigin = 'anonymous';
+                                                                    }
                                                                     img.onload = function() {
                                                                         ctx.clearRect(0, 0, 512, 512);
                                                                         const scale = Math.min(512 / img.width, 512 / img.height) * 0.85;
@@ -379,6 +492,12 @@
                                                                 }
                                                                 
                                                                 const texture = new THREE.CanvasTexture(canvas);
+                                                                texture.colorSpace = THREE.SRGBColorSpace;
+                                                                
+                                                                if (d.type === 'pattern') {
+                                                                    texture.wrapS = THREE.RepeatWrapping;
+                                                                    texture.wrapT = THREE.RepeatWrapping;
+                                                                }
                                                                 
                                                                 const point = new THREE.Vector3().fromArray(d.worldPoint);
                                                                 const normal = new THREE.Vector3().fromArray(d.worldNormal);
@@ -389,27 +508,134 @@
                                                                 const right = new THREE.Vector3().crossVectors(up, normal).normalize();
                                                                 const newUp = new THREE.Vector3().crossVectors(normal, right).normalize();
                                                                 const m4 = new THREE.Matrix4().makeBasis(right, newUp, normal);
+                                                                const rotation = d.rotation || 0;
+                                                                const mRotation = new THREE.Matrix4().makeRotationZ(rotation);
+                                                                m4.multiply(mRotation);
                                                                 const orientation = new THREE.Euler().setFromRotationMatrix(m4);
                                                                 
-                                                                const s = d.decalScale || 0.15;
-                                                                const decalSize = d.type === 'image'
-                                                                    ? new THREE.Vector3(s, s, 0.3)
-                                                                    : new THREE.Vector3(s, s * 0.25, 0.3);
+                                                                var sx, sy, decalSize;
+                                                                if (d.type === 'pattern') {
+                                                                    sx = d.patternCoverageX || (d.decalScaleX !== undefined ? d.decalScaleX : 1.0);
+                                                                    sy = d.patternCoverageY || (d.decalScaleY !== undefined ? d.decalScaleY : 1.0);
+                                                                    decalSize = new THREE.Vector3(sx, sy, 3.0);
+                                                                } else if (d.type === 'image') {
+                                                                    sx = d.decalScaleX !== undefined ? d.decalScaleX : (d.decalScale || 0.15);
+                                                                    sy = d.decalScaleY !== undefined ? d.decalScaleY : (d.decalScale || 0.15);
+                                                                    decalSize = new THREE.Vector3(sx, sy, 0.3);
+                                                                } else {
+                                                                    sx = d.decalScaleX !== undefined ? d.decalScaleX : (d.decalScale || 0.15);
+                                                                    sy = d.decalScaleY !== undefined ? d.decalScaleY : (d.decalScale || 0.15);
+                                                                    decalSize = new THREE.Vector3(sx, sy * 0.25, 0.3);
+                                                                }
                                                                     
                                                                 const DecalGeo = THREE.DecalGeometry || window.DecalGeometry;
-                                                                const geo = new DecalGeo(targetMesh, point, orientation, decalSize);
-                                                                const mat = new THREE.MeshBasicMaterial({
-                                                                    map: texture,
-                                                                    transparent: true,
-                                                                    depthTest: true,
-                                                                    depthWrite: false,
-                                                                    polygonOffset: true,
-                                                                    polygonOffsetFactor: -4,
-                                                                    polygonOffsetUnits: -4,
+                                                                
+                                                                targetMeshes.forEach(function(targetMesh) {
+                                                                    try {
+                                                                        const geo = new DecalGeo(targetMesh, point, orientation, decalSize);
+                                                                        
+                                                                        const localMatrix = targetMesh.matrixWorld.clone().invert();
+                                                                        geo.applyMatrix4(localMatrix);
+                                                                        
+                                                                        var mat;
+                                                                        if (d.type === 'pattern') {
+                                                                            var repeatFactor = 8.0 / Math.max(0.05, d.decalScale || 0.8);
+                                                                            var quaternion = new THREE.Quaternion().setFromEuler(orientation);
+                                                                            var targetMeshMatrixWorldInv = targetMesh.matrixWorld.clone().invert();
+                                                                            var decalMatrixWorld = new THREE.Matrix4().compose(point, quaternion, decalSize);
+                                                                            var decalMatrixLocal = targetMeshMatrixWorldInv.clone().multiply(decalMatrixWorld);
+                                                                            var decalMatrixLocalInv = decalMatrixLocal.clone().invert();
+                                                                            
+                                                                            mat = new THREE.ShaderMaterial({
+                                                                                uniforms: {
+                                                                                    map: { value: texture },
+                                                                                    uRepeat: { value: repeatFactor },
+                                                                                    uDecalMatrixInv: { value: decalMatrixLocalInv },
+                                                                                    uDecalSize: { value: decalSize },
+                                                                                    uFadeTop: { value: d.pFadeTop || 0.0 },
+                                                                                    uFadeBottom: { value: d.pFadeBottom || 0.0 },
+                                                                                    uFadeLeft: { value: d.pFadeLeft || 0.0 },
+                                                                                    uFadeRight: { value: d.pFadeRight || 0.0 },
+                                                                                },
+                                                                                vertexShader: [
+                                                                                    'uniform mat4 uDecalMatrixInv;',
+                                                                                    'varying vec2 vUv;',
+                                                                                    'varying vec3 vDecalLocalPos;',
+                                                                                    'varying vec3 vDecalLocalNormal;',
+                                                                                    'void main() {',
+                                                                                    '  vUv = uv;',
+                                                                                    '  vDecalLocalPos = (uDecalMatrixInv * vec4(position, 1.0)).xyz;',
+                                                                                    '  vDecalLocalNormal = normalize((uDecalMatrixInv * vec4(normal, 0.0)).xyz);',
+                                                                                    '  gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0);',
+                                                                                    '}'
+                                                                                ].join('\n'),
+                                                                                fragmentShader: [
+                                                                                    'uniform sampler2D map;',
+                                                                                    'uniform float uRepeat;',
+                                                                                    'uniform vec3 uDecalSize;',
+                                                                                    'uniform float uFadeTop;',
+                                                                                    'uniform float uFadeBottom;',
+                                                                                    'uniform float uFadeLeft;',
+                                                                                    'uniform float uFadeRight;',
+                                                                                    'varying vec2 vUv;',
+                                                                                    'varying vec3 vDecalLocalPos;',
+                                                                                    'varying vec3 vDecalLocalNormal;',
+                                                                                    'void main() {',
+                                                                                    '  vec3 unscaledPos = vDecalLocalPos * uDecalSize;',
+                                                                                    '  vec3 unscaledNormal = normalize(vDecalLocalNormal * uDecalSize);',
+                                                                                    '  vec3 blending = abs(unscaledNormal);',
+                                                                                    '  blending = pow(blending, vec3(16.0));',
+                                                                                    '  blending = blending / (blending.x + blending.y + blending.z);',
+                                                                                    '  vec2 uvX = unscaledPos.zy;',
+                                                                                    '  vec2 uvY = unscaledPos.xz;',
+                                                                                    '  vec2 uvZ = unscaledPos.xy;',
+                                                                                    '  vec2 tiledUvX = uvX * uRepeat;',
+                                                                                    '  vec2 tiledUvY = uvY * uRepeat;',
+                                                                                    '  vec2 tiledUvZ = uvZ * uRepeat;',
+                                                                                    '  vec4 colX = texture2D(map, tiledUvX);',
+                                                                                    '  vec4 colY = texture2D(map, tiledUvY);',
+                                                                                    '  vec4 colZ = texture2D(map, tiledUvZ);',
+                                                                                    '  vec4 texColor;',
+                                                                                    '  if (blending.z >= blending.x && blending.z >= blending.y) {',
+                                                                                    '    texColor = colZ;',
+                                                                                    '  } else if (blending.x >= blending.y && blending.x >= blending.z) {',
+                                                                                    '    texColor = colX;',
+                                                                                    '  } else {',
+                                                                                    '    texColor = colY;',
+                                                                                    '  }',
+                                                                                    '  float alpha = texColor.a;',
+                                                                                    '  if (uFadeTop > 0.001) { alpha *= smoothstep(1.0, 1.0 - uFadeTop, vUv.y); }',
+                                                                                    '  if (uFadeBottom > 0.001) { alpha *= smoothstep(0.0, uFadeBottom, vUv.y); }',
+                                                                                    '  if (uFadeLeft > 0.001) { alpha *= smoothstep(0.0, uFadeLeft, 1.0 - vUv.x); }',
+                                                                                    '  if (uFadeRight > 0.001) { alpha *= smoothstep(1.0, 1.0 - uFadeRight, 1.0 - vUv.x); }',
+                                                                                    '  gl_FragColor = vec4(texColor.rgb, alpha);',
+                                                                                    '}'
+                                                                                ].join('\n'),
+                                                                                transparent: true,
+                                                                                depthTest: true,
+                                                                                depthWrite: false,
+                                                                                polygonOffset: true,
+                                                                                polygonOffsetFactor: -1,
+                                                                                polygonOffsetUnits: -1,
+                                                                            });
+                                                                        } else {
+                                                                            mat = new THREE.MeshBasicMaterial({
+                                                                                map: texture,
+                                                                                transparent: true,
+                                                                                depthTest: true,
+                                                                                depthWrite: false,
+                                                                                polygonOffset: true,
+                                                                                polygonOffsetFactor: -1,
+                                                                                polygonOffsetUnits: -1,
+                                                                            });
+                                                                        }
+                                                                        const decalMesh = new THREE.Mesh(geo, mat);
+                                                                        decalMesh.renderOrder = 999;
+                                                                        targetMesh.add(decalMesh);
+                                                                    } catch(subMeshDecalErr) {
+                                                                        console.error("Error loading decal onto submesh:", subMeshDecalErr);
+                                                                    }
                                                                 });
-                                                                const decalMesh = new THREE.Mesh(geo, mat);
-                                                                decalMesh.renderOrder = 999;
-                                                                viewerGroup.add(decalMesh);
                                                             } catch(decalErr) {
                                                                 console.error("Error loading decal onto 3D model:", decalErr);
                                                             }
@@ -459,30 +685,66 @@
                                                 </div>
                                             @endif
 
-                                            @if(isset($item->savedDesign->design_data['meshStates']))
-                                                <div class="mb-3">
-                                                    <span class="text-secondary fw-bold d-block mb-1.5" style="font-size: 10px; text-transform: uppercase;">Component Colors</span>
-                                                    <div class="row g-2">
-                                                        @foreach($item->savedDesign->design_data['meshStates'] as $meshId => $state)
-                                                            @if(isset($state['color']))
-                                                                <div class="col-sm-6">
-                                                                    <div class="bg-white border rounded p-2 d-flex align-items-center gap-2">
-                                                                        <span class="d-inline-block rounded-circle border" style="width: 14px; height: 14px; background-color: {{ $state['color'] }}; flex-shrink: 0;"></span>
-                                                                        <div class="text-truncate" style="font-size: 10.5px;">
-                                                                            <span class="fw-bold text-dark">{{ ucwords(str_replace('_', ' ', str_replace('.obj', '', $meshId))) }}</span>
-                                                                            @if(isset($state['pUrl']) && $state['pUrl'])
-                                                                                <div class="text-indigo-600" style="font-size: 9px; font-weight: 600;">
-                                                                                    Tiled Overlay Txtr
-                                                                                </div>
-                                                                            @endif
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            @endif
-                                                        @endforeach
-                                                    </div>
-                                                </div>
-                                            @endif
+                                            @if(isset($item->layers_metadata) && count($item->layers_metadata) > 0)
+                                                 <div class="mb-3">
+                                                     <span class="text-secondary fw-bold d-block mb-1.5" style="font-size: 10px; text-transform: uppercase;">Component Colors</span>
+                                                     <div class="row g-2">
+                                                         @foreach($item->layers_metadata as $meshId => $meta)
+                                                             @if(!empty($meta['merge_parent']))
+                                                                 @continue
+                                                             @endif
+                                                             @php
+                                                                 $stateKey = $meta['merge_parent'] ?? $meshId;
+                                                                 $state = $item->savedDesign->design_data['meshStates'][$stateKey] 
+                                                                       ?? $item->savedDesign->design_data['meshStates'][$stateKey . '.obj'] 
+                                                                       ?? $item->savedDesign->design_data['meshStates'][str_replace('.obj', '', $stateKey)] 
+                                                                       ?? [];
+                                                                 $color = $state['color'] ?? '#ffffff';
+                                                                 $displayName = $meta['display_name'] ?? $meta['display'] ?? ucwords(str_replace('_', ' ', str_replace('.obj', '', $meshId)));
+                                                             @endphp
+                                                             <div class="col-sm-6">
+                                                                 <div class="bg-white border rounded p-2 d-flex align-items-center gap-2">
+                                                                     <span class="d-inline-block rounded-circle border" style="width: 14px; height: 14px; background-color: {{ $color }}; flex-shrink: 0;"></span>
+                                                                     <div class="text-truncate" style="font-size: 10.5px;">
+                                                                         <span class="fw-bold text-dark">{{ $displayName }}</span>
+                                                                         @if(isset($state['pUrl']) && $state['pUrl'])
+                                                                             <div class="text-indigo-600" style="font-size: 9px; font-weight: 600;">
+                                                                                 Tiled Overlay Txtr
+                                                                             </div>
+                                                                         @endif
+                                                                     </div>
+                                                                 </div>
+                                                             </div>
+                                                         @endforeach
+                                                     </div>
+                                                 </div>
+                                             @elseif(isset($item->savedDesign->design_data['meshStates']))
+                                                 <div class="mb-3">
+                                                     <span class="text-secondary fw-bold d-block mb-1.5" style="font-size: 10px; text-transform: uppercase;">Component Colors</span>
+                                                     <div class="row g-2">
+                                                         @foreach($item->savedDesign->design_data['meshStates'] as $meshId => $state)
+                                                             @if(isset($state['color']))
+                                                                 @php
+                                                                     $displayName = ucwords(str_replace('_', ' ', str_replace('.obj', '', $meshId)));
+                                                                 @endphp
+                                                                 <div class="col-sm-6">
+                                                                     <div class="bg-white border rounded p-2 d-flex align-items-center gap-2">
+                                                                         <span class="d-inline-block rounded-circle border" style="width: 14px; height: 14px; background-color: {{ $state['color'] }}; flex-shrink: 0;"></span>
+                                                                         <div class="text-truncate" style="font-size: 10.5px;">
+                                                                             <span class="fw-bold text-dark">{{ $displayName }}</span>
+                                                                             @if(isset($state['pUrl']) && $state['pUrl'])
+                                                                                 <div class="text-indigo-600" style="font-size: 9px; font-weight: 600;">
+                                                                                     Tiled Overlay Txtr
+                                                                                 </div>
+                                                                             @endif
+                                                                         </div>
+                                                                     </div>
+                                                                 </div>
+                                                             @endif
+                                                         @endforeach
+                                                     </div>
+                                                 </div>
+                                             @endif
 
                                             @php
                                                 $textDecals = array_filter($item->savedDesign->design_data['decals'] ?? [], function($d) { return ($d['type'] ?? 'text') === 'text'; });

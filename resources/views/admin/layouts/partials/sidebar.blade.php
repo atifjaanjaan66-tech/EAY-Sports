@@ -348,7 +348,7 @@
             Settings
         </a> --}}
 
-        <form method="POST" action="" class="px-3 mb-3 mt-3">
+        <form method="POST" action="{{ route('admin.logout') }}" class="px-3 mb-3 mt-3">
             @csrf
             <button type="submit"
                 class="btn btn-outline-danger w-100 d-flex align-items-center justify-content-center">

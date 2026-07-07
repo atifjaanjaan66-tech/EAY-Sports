@@ -1033,7 +1033,7 @@ const Model = memo(function Model({ url, layersMetadata = {}, meshStates, onMesh
       const raycaster = new THREE.Raycaster();
       raycaster.set(shootOrigin, shootDir);
 
-      const hits = raycaster.intersectObject(targetMesh, true);
+      const hits = raycaster.intersectObject(targetMesh, true).filter(h => h.object === targetMesh);
       if (hits.length > 0) {
         const hit = hits[0];
         const wn = hit.face.normal.clone()
@@ -1130,7 +1130,11 @@ const Model = memo(function Model({ url, layersMetadata = {}, meshStates, onMesh
         const list = decalMeshesRef.current[id];
         if (list) {
           list.forEach(m => {
-            rootScene.remove(m);
+            if (m.parent) {
+              m.parent.remove(m);
+            } else {
+              rootScene.remove(m);
+            }
             m.geometry.dispose();
             m.material.dispose();
           });
@@ -1154,7 +1158,11 @@ const Model = memo(function Model({ url, layersMetadata = {}, meshStates, onMesh
       // Remove old version
       if (existingList) {
         existingList.forEach(m => {
-          rootScene.remove(m);
+          if (m.parent) {
+            m.parent.remove(m);
+          } else {
+            rootScene.remove(m);
+          }
           m.geometry.dispose();
           m.material.dispose();
         });
@@ -1220,9 +1228,11 @@ const Model = memo(function Model({ url, layersMetadata = {}, meshStates, onMesh
           sx = d.decalScaleX !== undefined ? d.decalScaleX : (d.decalScale || 0.15);
           sy = d.decalScaleY !== undefined ? d.decalScaleY : (d.decalScale || 0.15);
         }
+        // Use a shallow depth (0.3m) for text and image decals so they do not bleed through to the back body.
+        // Keep 3.0m for patterns since they are meant to project all the way through to both panels.
         const decalSize = (d.type === 'image' || d.type === 'pattern')
-          ? new THREE.Vector3(sx, sy, 1.0)
-          : new THREE.Vector3(sx, sy * 0.25, 1.0);
+          ? new THREE.Vector3(sx, sy, d.type === 'pattern' ? 3.0 : 0.3)
+          : new THREE.Vector3(sx, sy * 0.25, 0.3);
 
         // Find all meshes in the same merged group
         const targetMeshes = meshes.filter(m => {
@@ -1250,9 +1260,9 @@ const Model = memo(function Model({ url, layersMetadata = {}, meshStates, onMesh
 
             let mat;
             if (d.type === 'pattern') {
-              // Scale repeat factor by the physical width (sx) so pattern elements (hexagons/dots)
-              // maintain a small, consistent size in 3D space regardless of merged geometry size.
-              const repeatFactor = (sx * 8.0) / Math.max(0.05, d.decalScale || 0.8);
+              // Calculate repeat factor as constant frequency in repeats-per-meter (no sx multiplier).
+              // This guarantees identical pattern size and aspect ratio across all meshes regardless of size.
+              const repeatFactor = 8.0 / Math.max(0.05, d.decalScale || 0.8);
 
               // Calculate the inverse transformation matrix of the decal to get local coordinate spaces in shader
               const quaternion = new THREE.Quaternion().setFromEuler(orientation);
@@ -1281,9 +1291,11 @@ const Model = memo(function Model({ url, layersMetadata = {}, meshStates, onMesh
                   varying vec3 vDecalLocalNormal;
                   void main() {
                     vUv = uv;
-                    vDecalLocalPos = (uDecalMatrixInv * vec4(position, 1.0)).xyz;
-                    vDecalLocalNormal = normalize((uDecalMatrixInv * vec4(normal, 0.0)).xyz);
-                    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+                    vec4 worldPos = modelMatrix * vec4(position, 1.0);
+                    vec4 worldNormal = modelMatrix * vec4(normal, 0.0);
+                    vDecalLocalPos = (uDecalMatrixInv * worldPos).xyz;
+                    vDecalLocalNormal = normalize((uDecalMatrixInv * worldNormal).xyz);
+                    gl_Position = projectionMatrix * viewMatrix * worldPos;
                   }
                 `,
                 fragmentShader: `
@@ -1302,22 +1314,22 @@ const Model = memo(function Model({ url, layersMetadata = {}, meshStates, onMesh
                   varying vec3 vDecalLocalPos;
                   varying vec3 vDecalLocalNormal;
                   void main() {
-                    // 1. Calculate triplanar blending weights based on local surface normal
-                    // Use a high exponent (16.0) to make transition extremely sharp, preventing top/bottom (Y) projection
-                    // from blending on front/back panels during minor folds/wrinkles.
-                    vec3 blending = abs(normalize(vDecalLocalNormal));
+                    // 1. Multiply local coordinates by decal size to get uniform physical dimensions (in meters)
+                    vec3 unscaledPos = vDecalLocalPos * uDecalSize;
+
+                    // 2. Calculate unscaled local surface normal to prevent scale-distortion from affecting blending weights
+                    // (otherwise thin decals with small 'sy' values distort the normal towards the Y axis, selecting the wrong projection)
+                    vec3 unscaledNormal = normalize(vDecalLocalNormal * uDecalSize);
+                    vec3 blending = abs(unscaledNormal);
                     blending = pow(blending, vec3(16.0));
                     blending = blending / (blending.x + blending.y + blending.z);
 
-                    // 2. Multiply local coordinates by decal size to get uniform physical dimensions (in meters)
-                    vec3 unscaledPos = vDecalLocalPos * uDecalSize;
+                    // 3. Project with absolute physical scale (in meters) to guarantee uniform size on all meshes
+                    vec2 uvX = unscaledPos.zy;
+                    vec2 uvY = unscaledPos.xz;
+                    vec2 uvZ = unscaledPos.xy;
 
-                    // 3. Project with uniform scale (matching the front Z projection's scale)
-                    vec2 uvX = vec2(unscaledPos.z / uDecalSize.x, unscaledPos.y / uDecalSize.y) + vec2(0.5);
-                    vec2 uvY = vec2(unscaledPos.x / uDecalSize.x, unscaledPos.z / uDecalSize.y) + vec2(0.5);
-                    vec2 uvZ = vec2(unscaledPos.x / uDecalSize.x, unscaledPos.y / uDecalSize.y) + vec2(0.5);
-
-                    // Tile/repeat the pattern
+                    // Tile/repeat the pattern uniformly in meters
                     vec2 tiledUvX = uvX * uRepeat;
                     vec2 tiledUvY = uvY * uRepeat;
                     vec2 tiledUvZ = uvZ * uRepeat;
@@ -1346,26 +1358,26 @@ const Model = memo(function Model({ url, layersMetadata = {}, meshStates, onMesh
                       alpha *= smoothstep(0.0, uFadeBottom, vUv.y);
                     }
                     if (uFadeLeft > 0.001) {
-                      alpha *= smoothstep(0.0, uFadeLeft, vUv.x);
+                      alpha *= smoothstep(0.0, uFadeLeft, 1.0 - vUv.x);
                     }
                     if (uFadeRight > 0.001) {
-                      alpha *= smoothstep(1.0, 1.0 - uFadeRight, vUv.x);
+                      alpha *= smoothstep(1.0, 1.0 - uFadeRight, 1.0 - vUv.x);
                     }
                     
                     if (uFadeTopLeft > 0.001) {
-                      float distTL = length(vUv - vec2(0.0, 1.0));
+                      float distTL = length(vUv - vec2(1.0, 1.0));
                       alpha *= smoothstep(0.0, uFadeTopLeft, distTL);
                     }
                     if (uFadeTopRight > 0.001) {
-                      float distTR = length(vUv - vec2(1.0, 1.0));
+                      float distTR = length(vUv - vec2(0.0, 1.0));
                       alpha *= smoothstep(0.0, uFadeTopRight, distTR);
                     }
                     if (uFadeBottomLeft > 0.001) {
-                      float distBL = length(vUv - vec2(0.0, 0.0));
+                      float distBL = length(vUv - vec2(1.0, 0.0));
                       alpha *= smoothstep(0.0, uFadeBottomLeft, distBL);
                     }
                     if (uFadeBottomRight > 0.001) {
-                      float distBR = length(vUv - vec2(1.0, 0.0));
+                      float distBR = length(vUv - vec2(0.0, 0.0));
                       alpha *= smoothstep(0.0, uFadeBottomRight, distBR);
                     }
                     
@@ -1376,8 +1388,8 @@ const Model = memo(function Model({ url, layersMetadata = {}, meshStates, onMesh
                 depthTest: true,
                 depthWrite: false,
                 polygonOffset: true,
-                polygonOffsetFactor: -4,
-                polygonOffsetUnits: -4,
+                polygonOffsetFactor: d.type === 'pattern' ? -1.0 : (d.type === 'image' ? -2.0 : -3.0),
+                polygonOffsetUnits: d.type === 'pattern' ? -1.0 : (d.type === 'image' ? -2.0 : -3.0),
               });
             } else {
               mat = new THREE.MeshBasicMaterial({
@@ -1386,17 +1398,22 @@ const Model = memo(function Model({ url, layersMetadata = {}, meshStates, onMesh
                 depthTest: true,
                 depthWrite: false,
                 polygonOffset: true,
-                polygonOffsetFactor: -4,
-                polygonOffsetUnits: -4,
+                polygonOffsetFactor: d.type === 'pattern' ? -1.0 : (d.type === 'image' ? -2.0 : -3.0),
+                polygonOffsetUnits: d.type === 'pattern' ? -1.0 : (d.type === 'image' ? -2.0 : -3.0),
               });
             }
 
+            // Transform the geometry vertices back to the target mesh's local space
+            // so the decal rotates, translates, and scales automatically with the target mesh.
+            const localMatrix = tMesh.matrixWorld.clone().invert();
+            geo.applyMatrix4(localMatrix);
+
             const decalMesh = new THREE.Mesh(geo, mat);
-            decalMesh.renderOrder = 999;
+            decalMesh.renderOrder = d.type === 'pattern' ? 997 : (d.type === 'image' ? 998 : 999);
             decalMesh.userData._v = version;
             decalMesh.userData.decalId = d.id;
 
-            rootScene.add(decalMesh);
+            tMesh.add(decalMesh);
             meshesCreatedForDecal.push(decalMesh);
           } catch (err) {
             console.warn('DecalGeometry skip for submesh:', tMesh.name, err);
@@ -1436,7 +1453,11 @@ const Model = memo(function Model({ url, layersMetadata = {}, meshStates, onMesh
       Object.values(decalMeshesRef.current).forEach(list => {
         if (Array.isArray(list)) {
           list.forEach(m => {
-            rootScene.remove(m);
+            if (m.parent) {
+              m.parent.remove(m);
+            } else {
+              rootScene.remove(m);
+            }
             m.geometry.dispose();
             m.material.dispose();
           });

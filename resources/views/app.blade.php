@@ -8,6 +8,7 @@
         <meta name="description" content="Premium custom sportswear and athletic gear from EAY Sports. Design your own jerseys, team uniforms, hoodies, and more.">
 
         <title inertia>{{ config('app.name', 'EAY Sports') }}</title>
+        <link rel="icon" type="image/png" href="{{ asset('eay-logo.png') }}">
 
         <!-- Fonts -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
